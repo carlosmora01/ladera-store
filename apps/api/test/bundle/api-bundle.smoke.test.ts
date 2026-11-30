@@ -48,9 +48,12 @@ describe('Lambda bundles', () => {
     expect(JSON.parse(result.body)).toEqual({ status: 'ok' });
   });
 
-  it('answers a Delete from dist/seed/index.mjs without touching AWS', () => {
-    expect(runBundle('seed', "const result = await handler({ RequestType: 'Delete' });")).toEqual({
-      PhysicalResourceId: 'ladera-store-catalog-seed',
+  it('answers a Delete from dist/seed/index.mjs with the stack id, without touching AWS', () => {
+    const body =
+      "const result = await handler({ RequestType: 'Delete', PhysicalResourceId: 'stack-resource-id' });";
+
+    expect(runBundle('seed', body)).toEqual({
+      PhysicalResourceId: 'stack-resource-id',
       Data: { created: 0 },
     });
   });
