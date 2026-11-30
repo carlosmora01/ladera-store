@@ -48,6 +48,19 @@ export interface QuoteSnapshot {
   readonly totalInCents: number;
 }
 
+/** De 1 a `MAX_COFFEES_PER_ORDER` líneas y ningún café repetido. */
+export function checkOrderLines(lines: readonly OrderLine[]): Result<readonly OrderLine[], InvalidOrder> {
+  if (lines.length < 1 || lines.length > MAX_COFFEES_PER_ORDER) {
+    return err(
+      invalidOrder('items', `An order needs from 1 to ${String(MAX_COFFEES_PER_ORDER)} different coffees.`),
+    );
+  }
+  if (new Set(lines.map((line) => line.productId)).size !== lines.length) {
+    return err(invalidOrder('items', 'A coffee can appear only once in an order.'));
+  }
+  return ok(lines);
+}
+
 export class Quote {
   private constructor(
     readonly lines: readonly QuoteLine[],
@@ -62,14 +75,8 @@ export class Quote {
     lines: readonly OrderLine[],
     items: readonly CatalogItem[],
   ): Result<Quote, InvalidOrder | ProductNotFound | OutOfStock> {
-    if (lines.length < 1 || lines.length > MAX_COFFEES_PER_ORDER) {
-      return err(
-        invalidOrder('items', `An order needs from 1 to ${String(MAX_COFFEES_PER_ORDER)} different coffees.`),
-      );
-    }
-    if (new Set(lines.map((line) => line.productId)).size !== lines.length) {
-      return err(invalidOrder('items', 'A coffee can appear only once in an order.'));
-    }
+    const checked = checkOrderLines(lines);
+    if (!checked.ok) return checked;
 
     const catalog = new Map(items.map((item) => [item.productId, item]));
     const quoted: QuoteLine[] = [];

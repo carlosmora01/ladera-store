@@ -1,6 +1,9 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { CustomerContact } from '../../../../src/modules/checkout/domain/customer-contact.value-object.js';
+import {
+  CustomerContact,
+  normalizeEmail,
+} from '../../../../src/modules/checkout/domain/customer-contact.value-object.js';
 import { unwrap, unwrapErr } from './checkout.fixtures.js';
 
 const valid = { fullName: 'Ana María Torres', email: 'ana@correo.com', phone: '3001234567' };
@@ -34,6 +37,13 @@ describe('CustomerContact', () => {
     const contact = unwrap(CustomerContact.create({ ...valid, email: '  Ana.Torres@Correo.COM ' }));
 
     expect(contact.email).toBe('ana.torres@correo.com');
+  });
+
+  it('normalizeEmail is the rule the contact applies: trimmed and lowercase', () => {
+    expect(normalizeEmail('  Ana.Torres@Correo.COM ')).toBe('ana.torres@correo.com');
+    expect(unwrap(CustomerContact.create({ ...valid, email: '  Ana.Torres@Correo.COM ' })).email).toBe(
+      normalizeEmail('  Ana.Torres@Correo.COM '),
+    );
   });
 
   it('rejects an email that is not valid', () => {

@@ -152,6 +152,21 @@ describe('SettleTransaction', () => {
     expect(view.card).toEqual(VISA);
   });
 
+  it('execute is for gateway notices: it ignores a request to close as the store', async () => {
+    const harness = await placePending();
+    const caller = {
+      reference: REFERENCE,
+      status: 'ERROR',
+      closedBy: 'store',
+      reason: 'By the caller',
+    } as const;
+
+    const view = unwrap(await harness.settleTransaction.execute(caller));
+
+    expect(view).toMatchObject({ status: 'ERROR', reason: null });
+    expect((await harness.transactions.findById('tx-1'))?.transaction.closedBy).toBe('gateway');
+  });
+
   it('does not undo a settlement because the notice failed', async () => {
     const harness = await placePending();
     harness.notifier.failing = true;

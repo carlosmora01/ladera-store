@@ -64,11 +64,17 @@ interface Change {
 export class SettleTransaction {
   constructor(private readonly deps: SettleTransactionDeps) {}
 
-  execute(input: SettleInput): AsyncResult<OwnerTransactionView, TransactionNotFound> {
-    return this.resolve(input).map(({ stored }) => toOwnerTransactionView(stored));
+  /** Un estado de la pasarela; cerrar por la tienda va por `resolve`. */
+  execute(
+    input: Omit<SettleInput, 'closedBy' | 'reason'>,
+  ): AsyncResult<OwnerTransactionView, TransactionNotFound> {
+    const { reference, chargeId, status, card } = input;
+    return this.resolve({ reference, chargeId, status, card }).map(({ stored }) =>
+      toOwnerTransactionView(stored),
+    );
   }
 
-  /** Como `execute`, pero entrega la transacción guardada y si hubo cambio. */
+  /** Resuelve y entrega la transacción guardada y si hubo cambio; admite el cierre por la tienda. */
   resolve(input: SettleInput): AsyncResult<Resolution, TransactionNotFound> {
     return AsyncResult.from(this.settle(input, 1));
   }
@@ -137,7 +143,7 @@ export class SettleTransaction {
     return input.chargeId === undefined ? null : this.deps.transactions.findByChargeId(input.chargeId);
   }
 
-  // El cobro y la tarjeta que trae el aviso se anotan antes de resolver; un lote no puede tocar dos veces la transacción.
+  // Anota antes, en su propio lote, el cobro y la tarjeta que trae el aviso.
   private async adoptCharge(
     stored: StoredTransaction,
     charge: { readonly chargeId?: string; readonly card?: CardSummary },
@@ -155,7 +161,7 @@ export class SettleTransaction {
     return result.ok ? { transaction: charged, delivery: stored.delivery } : staleOrThrow(result.error);
   }
 
-  // Sin stock para un pago tardío, la transacción se resuelve igual: la entrega queda en espera.
+  // Si no alcanza el stock de un pago tardío, escribe otra vez sin apartarlo y deja la entrega en ON_HOLD.
   private async write(
     stored: StoredTransaction,
     change: Change,
@@ -176,16 +182,18 @@ export class SettleTransaction {
       ...(delivery === undefined ? {} : { delivery }),
     });
     const result = await batch.commit();
-    if (result.ok) return { transaction, delivery: delivery ?? stored.delivery };
+    if (result.ok) {
+      if (stockOnHold) {
+        this.deps.logger.error('Paid without stock', {
+          transactionId: transaction.id,
+          code: 'PAID_WITHOUT_STOCK',
+        });
+      }
+      return { transaction, delivery: delivery ?? stored.delivery };
+    }
 
     const onlyStock = result.error.conflicts.every(({ tag }) => tag.startsWith(STOCK_TAG_PREFIX));
-    if (effects.reReserveStock && !stockOnHold && onlyStock) {
-      this.deps.logger.error('Paid without stock', {
-        transactionId: transaction.id,
-        code: 'PAID_WITHOUT_STOCK',
-      });
-      return this.write(stored, change, now, true);
-    }
+    if (effects.reReserveStock && !stockOnHold && onlyStock) return this.write(stored, change, now, true);
     return staleOrThrow(result.error);
   }
 

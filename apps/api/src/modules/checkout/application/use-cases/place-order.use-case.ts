@@ -20,6 +20,7 @@ import type { Quote } from '../../domain/quote.value-object.js';
 import { Reference } from '../../domain/reference.value-object.js';
 import { ShippingAddress } from '../../domain/shipping-address.value-object.js';
 import { Transaction } from '../../domain/transaction.entity.js';
+import { requestFingerprint } from '../request-fingerprint.js';
 import type { CustomerRepository } from '../ports/customer-repository.port.js';
 import type { ChargeOutcome, ChargeRequest, PaymentGateway } from '../ports/payment-gateway.port.js';
 import type { ReferenceGenerator } from '../ports/reference-generator.port.js';
@@ -93,7 +94,7 @@ export class PlaceOrder {
 
   execute(input: PlaceOrderInput): AsyncResult<PlaceOrderOutput, PlaceOrderError> {
     const requestHash = this.fingerprint(input);
-    // Primero la clave: una repetición no se cotiza ni choca con el stock que ya apartó.
+    // Si la clave ya existe, responde con su transacción sin cotizar.
     return AsyncResult.from(this.findReplay(input.idempotencyKey, requestHash)).andThen<
       PlaceOrderOutput,
       PlaceOrderError
@@ -251,12 +252,10 @@ export class PlaceOrder {
     return `CUS-${this.deps.hasher.sha256Hex(email).slice(0, 20)}`;
   }
 
-  /** Lo que identifica el cuerpo del pedido: todo menos la clave. */
+  /** La huella del pedido: todo menos la clave de idempotencia. */
   private fingerprint(input: PlaceOrderInput): string {
     const { items, expectedTotalInCents, customer, shipping, payment } = input;
-    return this.deps.hasher.sha256Hex(
-      canonicalJson({ items, expectedTotalInCents, customer, shipping, payment }),
-    );
+    return requestFingerprint(this.deps.hasher, { items, expectedTotalInCents, customer, shipping, payment });
   }
 }
 
@@ -290,16 +289,4 @@ function chargeRequestOf(transaction: Transaction, payment: PlaceOrderInput['pay
     acceptanceToken: payment.acceptanceToken,
     personalAuthToken: payment.personalAuthToken,
   };
-}
-
-/** JSON con las claves de cada objeto ordenadas: el mismo cuerpo da siempre el mismo texto. */
-function canonicalJson(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
-  if (typeof value === 'object' && value !== null) {
-    const entries = Object.entries(value)
-      .filter(([, inner]) => inner !== undefined)
-      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-    return `{${entries.map(([key, inner]) => `${JSON.stringify(key)}:${canonicalJson(inner)}`).join(',')}}`;
-  }
-  return JSON.stringify(value);
 }

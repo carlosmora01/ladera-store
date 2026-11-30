@@ -7,7 +7,7 @@ import {
   REFERENCE_SUFFIX_LENGTH,
 } from '../../../domain/reference.value-object.js';
 
-/** Referencias al azar con el generador criptográfico de Node: no se pueden enumerar. */
+/** Referencias al azar con `crypto.randomInt`. */
 export class RandomReferenceGenerator implements ReferenceGenerator {
   constructor(private readonly pick: (maximum: number) => number = (maximum) => randomInt(maximum)) {}
 

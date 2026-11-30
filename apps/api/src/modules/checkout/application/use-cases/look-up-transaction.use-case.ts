@@ -1,5 +1,6 @@
 import { AsyncResult, err, ok, type Result } from '../../../../shared/domain/result.js';
 import { transactionNotFound, type TransactionNotFound } from '../../domain/checkout.errors.js';
+import { normalizeEmail } from '../../domain/customer-contact.value-object.js';
 import { Reference } from '../../domain/reference.value-object.js';
 import type { StoredTransaction, TransactionRepository } from '../ports/transaction-repository.port.js';
 import { toOwnerTransactionView, type OwnerTransactionView } from '../views/transaction.view.js';
@@ -24,7 +25,7 @@ export class LookUpTransaction {
   }): Promise<Result<StoredTransaction, TransactionNotFound>> {
     const parsed = Reference.parse(reference);
     const stored = parsed.ok ? await this.transactions.findByReference(parsed.value.value) : null;
-    const isOwner = stored?.transaction.customer.email === email.trim().toLowerCase();
+    const isOwner = stored?.transaction.customer.email === normalizeEmail(email);
     return stored !== null && isOwner ? ok(stored) : err(transactionNotFound());
   }
 }

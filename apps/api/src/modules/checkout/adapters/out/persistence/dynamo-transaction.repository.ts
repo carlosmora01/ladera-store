@@ -3,12 +3,16 @@ import { GetCommand, QueryCommand, UpdateCommand, type DynamoDBDocumentClient } 
 
 import {
   asDynamoBatch,
-  type Condition,
   type DynamoWriteBatch,
 } from '../../../../../shared/adapters/out/dynamo.unit-of-work.js';
 import type { WriteBatch } from '../../../../../shared/application/ports/unit-of-work.port.js';
 import { setAttributes } from '../../../../../shared/infrastructure/dynamodb/item-update.expression.js';
-import { TABLE, type Item, type Key } from '../../../../../shared/infrastructure/dynamodb/table.js';
+import {
+  TABLE,
+  type Condition,
+  type Item,
+  type Key,
+} from '../../../../../shared/infrastructure/dynamodb/table.js';
 import {
   TRANSACTION_WRITE_TAGS,
   type PendingCursor,
