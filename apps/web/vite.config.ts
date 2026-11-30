@@ -12,7 +12,7 @@ export default defineConfig({
     sourcemap: true,
     // La CSP no admite `data:`: ningún recurso se convierte en URL de datos.
     assetsInlineLimit: 0,
-    // Con la máquina cargada (CI) el aviso de tiempos de Rolldown ensucia la salida del verify.
+    // Silencia el aviso de tiempos de plugins de Rolldown.
     rolldownOptions: { checks: { bundlerTimings: false } },
   },
 });
