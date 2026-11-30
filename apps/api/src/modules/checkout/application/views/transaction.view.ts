@@ -42,7 +42,7 @@ export interface PublicTransactionView extends TransactionBaseView {
   } | null;
 }
 
-/** `ana@correo.com` pasa a `a***@correo.com`. */
+/** `ana@example.com` pasa a `a***@example.com`. */
 export function maskEmail(email: string): string {
   const at = email.lastIndexOf('@');
   return `${email.slice(0, 1)}***${email.slice(at)}`;

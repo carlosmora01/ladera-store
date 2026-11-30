@@ -11,14 +11,14 @@ describe('LookUpTransaction', () => {
     const found = unwrap(
       await lookUpTransaction.execute({
         reference: placed.reference.toLowerCase(),
-        email: ' ANA@correo.com ',
+        email: ' ANA@example.com ',
       }),
     );
 
     expect(found).toEqual(placed);
     expect(found.customer).toEqual({
       fullName: 'Ana María Torres',
-      email: 'ana@correo.com',
+      email: 'ana@example.com',
       phone: '3001234567',
     });
     expect(found.shipping.address).toBe('Carrera 7 # 71-21');
@@ -28,12 +28,12 @@ describe('LookUpTransaction', () => {
     const { placeOrder, lookUpTransaction } = await setUpCheckout();
     const { reference } = unwrap(await placeOrder.execute(anOrder())).transaction;
 
-    const wrongEmail = unwrapErr(await lookUpTransaction.execute({ reference, email: 'otra@correo.com' }));
+    const wrongEmail = unwrapErr(await lookUpTransaction.execute({ reference, email: 'otra@example.com' }));
     const unknownReference = unwrapErr(
-      await lookUpTransaction.execute({ reference: 'LAD-ZZZZZZZZZZ', email: 'ana@correo.com' }),
+      await lookUpTransaction.execute({ reference: 'LAD-ZZZZZZZZZZ', email: 'ana@example.com' }),
     );
     const malformedReference = unwrapErr(
-      await lookUpTransaction.execute({ reference: 'not a reference', email: 'ana@correo.com' }),
+      await lookUpTransaction.execute({ reference: 'not a reference', email: 'ana@example.com' }),
     );
 
     expect(wrongEmail).toMatchObject({ code: 'TRANSACTION_NOT_FOUND', kind: 'not_found' });

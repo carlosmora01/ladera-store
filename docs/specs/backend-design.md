@@ -395,7 +395,8 @@ Patrones de acceso (ninguno usa `Scan`; el rol de la función ni siquiera tiene 
 | Leer productos para cotizar | `BatchGetItem` de los ids del carrito | eventual (la condición de la escritura decide) |
 | Pagar: apartar stock + transacción + referencia + cliente + idempotencia | un `TransactWriteItems` | — |
 | Leer una transacción con su entrega | `Query PK = TRANSACTION#<id>` (trae los dos ítems) | fuerte |
-| Buscar por referencia (consulta del pedido, webhook) | `GetItem REFERENCE#…` y luego la transacción | fuerte |
+| Buscar por referencia (consulta del pedido) | `GetItem REFERENCE#…` y luego la transacción | fuerte |
+| Buscar la transacción de un aviso de la pasarela (webhook) | `GetItem CHARGE#<chargeId>` y luego la transacción | fuerte |
 | Resolver un pago (aprobar, rechazar, anular) | un `TransactWriteItems` condicionado al estado | — |
 | Transacciones pendientes para el barrido | `Query GSI1 PK = PENDING`, `SK < hace 2 minutos`, con límite y cursor (el barrido recorre páginas) | eventual |
 | Repetición de una petición de pago | `GetItem IDEMPOTENCY#…` (antes de cotizar, y de nuevo si la escritura chocó con esa clave) | fuerte |
@@ -446,7 +447,7 @@ Validaciones que piden las situaciones reales:
   personales).
 - **Tamaño**: cuerpos de hasta 16 KB; cadenas con longitud máxima en cada esquema.
 - **Datos personales en respuestas**: `GET /transactions/{id}` devuelve el correo enmascarado
-  (`a***@correo.com`) y la ciudad de la entrega, no la dirección; quien tiene solo el enlace no ve los
+  (`a***@example.com`) y la ciudad de la entrega, no la dirección; quien tiene solo el enlace no ve los
   datos completos. `POST /transactions/lookup`, que prueba conocer el correo, devuelve todo.
 - **Sin datos personales en la URL**: la consulta del pedido es `POST` con cuerpo, para que el correo no
   quede en registros de acceso.

@@ -60,7 +60,7 @@ export function aShippingAddress(): ShippingAddress {
 
 export function aCustomer(): CustomerContact & { customerId: string } {
   const contact = unwrap(
-    CustomerContact.create({ fullName: 'Ana María Torres', email: 'Ana@Correo.com', phone: '3001234567' }),
+    CustomerContact.create({ fullName: 'Ana María Torres', email: 'Ana@Example.com', phone: '3001234567' }),
   );
   return { ...contact, customerId: 'CUS-1a2b3c4d5e6f7a8b9c0d' };
 }

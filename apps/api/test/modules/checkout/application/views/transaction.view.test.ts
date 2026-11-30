@@ -4,11 +4,11 @@ import { maskEmail } from '../../../../../src/modules/checkout/application/views
 
 describe('maskEmail', () => {
   it('keeps the first letter and the domain', () => {
-    expect(maskEmail('ana@correo.com')).toBe('a***@correo.com');
-    expect(maskEmail('carlos.mora@empresa.co')).toBe('c***@empresa.co');
+    expect(maskEmail('ana@example.com')).toBe('a***@example.com');
+    expect(maskEmail('camila.rojas@example.org')).toBe('c***@example.org');
   });
 
   it('masks a one-letter name the same way', () => {
-    expect(maskEmail('a@correo.com')).toBe('a***@correo.com');
+    expect(maskEmail('a@example.com')).toBe('a***@example.com');
   });
 });

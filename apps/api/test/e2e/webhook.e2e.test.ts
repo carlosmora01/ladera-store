@@ -21,7 +21,7 @@ describe('the payment gateway webhook', () => {
 
   const lookup = async () =>
     ownerTransactionViewSchema.parse(
-      (await post(api, '/api/v1/transactions/lookup', { reference, email: 'ana@correo.com' })).json(),
+      (await post(api, '/api/v1/transactions/lookup', { reference, email: 'ana@example.com' })).json(),
     );
 
   // Un pedido con la tarjeta lenta: queda PENDING y la pasarela avisa después.

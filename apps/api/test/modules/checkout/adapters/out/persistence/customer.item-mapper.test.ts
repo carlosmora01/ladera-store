@@ -8,7 +8,7 @@ import {
 
 const purchase = {
   customerId: 'CUS-1',
-  email: 'ana@correo.com',
+  email: 'ana@example.com',
   fullName: 'Ana Torres',
   phone: '3001234567',
   at: new Date('2026-12-01T15:00:00.000Z'),
@@ -17,10 +17,10 @@ const purchase = {
 describe('customer item mapper', () => {
   it('writes the customer under its normalized email, first and last purchase being the same day one', () => {
     expect(toCustomerItem(purchase)).toEqual({
-      PK: 'CUSTOMER#ana@correo.com',
+      PK: 'CUSTOMER#ana@example.com',
       SK: 'CUSTOMER',
       customerId: 'CUS-1',
-      email: 'ana@correo.com',
+      email: 'ana@example.com',
       fullName: 'Ana Torres',
       phone: '3001234567',
       firstPurchaseAt: '2026-12-01T15:00:00.000Z',

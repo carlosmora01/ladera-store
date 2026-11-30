@@ -76,7 +76,7 @@ describe('checkout over HTTP (in-memory adapters)', () => {
 
     const lookup = await post(api, '/api/v1/transactions/lookup', {
       reference: transaction.reference,
-      email: 'ANA@correo.com',
+      email: 'ANA@example.com',
     });
 
     expect(lookup.statusCode).toBe(200);
@@ -192,8 +192,8 @@ describe('checkout over HTTP (in-memory adapters)', () => {
     const response = await get(api, `/api/v1/transactions/${id}`);
 
     expect(response.statusCode).toBe(200);
-    expect(publicTransactionViewSchema.parse(response.json()).email).toBe('a***@correo.com');
-    for (const personal of ['Carrera 7', 'Torre B', '3001234567', 'Ana María', 'ana@correo.com']) {
+    expect(publicTransactionViewSchema.parse(response.json()).email).toBe('a***@example.com');
+    for (const personal of ['Carrera 7', 'Torre B', '3001234567', 'Ana María', 'ana@example.com']) {
       expect(response.body).not.toContain(personal);
     }
   });
@@ -210,11 +210,11 @@ describe('checkout over HTTP (in-memory adapters)', () => {
 
     const wrongEmail = await post(api, '/api/v1/transactions/lookup', {
       reference,
-      email: 'otra@correo.com',
+      email: 'otra@example.com',
     });
     const unknown = await post(api, '/api/v1/transactions/lookup', {
       reference: 'LAD-ZZZZZZZZZZ',
-      email: 'ana@correo.com',
+      email: 'ana@example.com',
     });
 
     expect(wrongEmail.statusCode).toBe(404);
