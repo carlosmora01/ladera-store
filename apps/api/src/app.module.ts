@@ -4,6 +4,7 @@ import { CompositionModule } from './composition/composition.module.js';
 import type { Container } from './composition/container.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { CheckoutModule } from './modules/checkout/checkout.module.js';
+import { PaymentsModule } from './modules/payments/payments.module.js';
 import { HealthController } from './shared/adapters/in/http/health.controller.js';
 
 @Module({ controllers: [HealthController] })
@@ -12,7 +13,7 @@ export class AppModule {
   static register(container: Container): DynamicModule {
     return {
       module: AppModule,
-      imports: [CompositionModule.register(container), CatalogModule, CheckoutModule],
+      imports: [CompositionModule.register(container), CatalogModule, CheckoutModule, PaymentsModule],
     };
   }
 }

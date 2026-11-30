@@ -59,7 +59,7 @@ describe('validation over HTTP', () => {
     const failure = response.json<Failure>();
     expect(failure.error.code).toBe('VALIDATION_FAILED');
     expect(pathsOf(failure)).toContain(path);
-    expect(api.gateway.charges).toHaveLength(0);
+    expect(api.charges()).toBe(0);
   });
 
   it('rejects a field that the contract does not have, and does not echo its value', async () => {

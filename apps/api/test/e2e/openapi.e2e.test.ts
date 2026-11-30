@@ -52,6 +52,7 @@ describe('the OpenAPI document', () => {
         'POST /api/v1/checkout/quotes',
         'POST /api/v1/transactions',
         'POST /api/v1/transactions/lookup',
+        'POST /api/v1/webhooks/payment-gateway',
       ].sort(),
     );
   });
@@ -80,6 +81,12 @@ describe('the OpenAPI document', () => {
     const operation = document.paths['/api/v1/products/{productId}']?.get;
 
     expect(Object.keys(operation?.responses ?? {})).toEqual(expect.arrayContaining(['200', '400', '404']));
+  });
+
+  it('the webhook declares 200, 400 and 401', () => {
+    const operation = document.paths['/api/v1/webhooks/payment-gateway']?.post;
+
+    expect(Object.keys(operation?.responses ?? {})).toEqual(expect.arrayContaining(['200', '400', '401']));
   });
 
   it('POST /transactions requires the Idempotency-Key header and answers 201, 200, 409 and 422', () => {

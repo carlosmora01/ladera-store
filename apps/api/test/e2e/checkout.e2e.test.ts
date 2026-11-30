@@ -136,7 +136,7 @@ describe('checkout over HTTP (in-memory adapters)', () => {
     expect(second.statusCode).toBe(200);
     expect(second.headers['idempotent-replayed']).toBe('true');
     expect(second.json()).toEqual(first.json());
-    expect(api.gateway.charges).toHaveLength(1);
+    expect(api.charges()).toBe(1);
   });
 
   it('the same Idempotency-Key with another body answers 422', async () => {
@@ -166,7 +166,7 @@ describe('checkout over HTTP (in-memory adapters)', () => {
         details: { quote: { total: { amountInCents: GEISHA_ORDER_TOTAL } } },
       },
     });
-    expect(api.gateway.charges).toHaveLength(0);
+    expect(api.charges()).toBe(0);
     expect(await stockOfGeisha(api)).toBe(3);
   });
 
