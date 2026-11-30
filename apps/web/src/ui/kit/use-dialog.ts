@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -8,12 +8,14 @@ export function useDialog<T extends HTMLElement>(onEscape?: () => void): RefObje
   const ref = useRef<T>(null);
   const escapeRef = useRef(onEscape);
   escapeRef.current = onEscape;
+  // Se toma al renderizar: al montarse, la página de atrás queda `inert` y suelta el foco.
+  const [opener] = useState(() =>
+    document.activeElement instanceof HTMLElement ? document.activeElement : null,
+  );
 
   useEffect(() => {
     const node = ref.current;
     if (!node) return;
-    const active = document.activeElement;
-    const previouslyFocused = active instanceof HTMLElement ? active : null;
     const { overflow } = document.body.style;
     document.body.style.overflow = 'hidden';
 
@@ -43,9 +45,9 @@ export function useDialog<T extends HTMLElement>(onEscape?: () => void): RefObje
     return () => {
       document.removeEventListener('keydown', onKeyDown);
       document.body.style.overflow = overflow;
-      previouslyFocused?.focus({ preventScroll: true });
+      opener?.focus({ preventScroll: true });
     };
-  }, []);
+  }, [opener]);
 
   return ref;
 }

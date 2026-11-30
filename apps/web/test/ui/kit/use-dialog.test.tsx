@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
+import { useLayoutEffect } from 'react';
 import userEvent from '@testing-library/user-event';
 
 import { useDialog } from '../../../src/ui/kit/use-dialog';
@@ -25,6 +26,14 @@ function Page({ open, onEscape }: { open: boolean; onEscape?: () => void }) {
       <button type="button">Fuera</button>
     </>
   );
+}
+
+/** Como la página que queda `inert` al abrir el diálogo: el navegador le quita el foco antes de los efectos. */
+function BlursOnOpen({ open }: { open: boolean }) {
+  useLayoutEffect(() => {
+    if (open && document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  }, [open]);
+  return null;
 }
 
 function EmptyDialog() {
@@ -123,6 +132,24 @@ describe('useDialog', () => {
 
     rerender(<Page open={false} />);
     expect(document.body.style.overflow).toBe('scroll');
+    expect(opener).toHaveFocus();
+  });
+
+  it('gives the focus back to the opener even when the page lost it as the dialog opened', () => {
+    const page = (open: boolean) => (
+      <>
+        <button type="button">Abrir</button>
+        <BlursOnOpen open={open} />
+        {open && <Dialog />}
+      </>
+    );
+    const { rerender } = render(page(false));
+    const opener = screen.getByRole('button', { name: 'Abrir' });
+    opener.focus();
+
+    rerender(page(true));
+    rerender(page(false));
+
     expect(opener).toHaveFocus();
   });
 

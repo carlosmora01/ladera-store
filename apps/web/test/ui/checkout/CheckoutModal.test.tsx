@@ -6,6 +6,7 @@ import {
   CVC,
   DELIVERY,
   continueButton,
+  field,
   fillCard,
   modal,
   setup,
@@ -42,6 +43,18 @@ describe('CheckoutModal, dialog', () => {
     expect(screen.getByRole('list', { name: 'Paso 1 de 4' })).toBeInTheDocument();
     expect(screen.getByText('Geisha, 1 bolsa')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Tarjeta de crédito' })).toHaveFocus();
+  });
+
+  it('brings the field that gets the focus fully into view', async () => {
+    const user = setup();
+    const scrollIntoView = jest.spyOn(Element.prototype, 'scrollIntoView');
+    render(modal());
+
+    await user.click(field('CVC'));
+
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+    expect(scrollIntoView.mock.contexts).toContain(field('CVC'));
+    scrollIntoView.mockRestore();
   });
 
   it('the card number and CVC never reach onSubmit', async () => {

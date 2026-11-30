@@ -1,3 +1,5 @@
+import type { FocusEvent } from 'react';
+
 import type { CardSummary, LegalTerms } from '../../domain/checkout';
 import type { CardForm, DeliveryForm } from '../../domain/validation';
 import { cx } from '../kit/class-names';
@@ -9,6 +11,11 @@ import { DeliveryStep } from './DeliveryStep';
 import { useCheckoutForm, type SubmittedDetails } from './use-checkout-form';
 
 export type { SubmittedDetails } from './use-checkout-form';
+
+/** Deja a la vista el campo que recibe el foco, también cuando el teclado del celular achica el espacio. */
+function revealFocused(event: FocusEvent<HTMLFormElement>): void {
+  event.target.scrollIntoView({ block: 'nearest' });
+}
 
 interface Props {
   /** Resumen del pedido, p. ej. "3 cafés, 5 bolsas". */
@@ -93,7 +100,13 @@ export function CheckoutModal({
           <StepIndicator current={step} />
         </header>
 
-        <form id="checkout-form" className={styles.body} onSubmit={form.handleSubmit} noValidate>
+        <form
+          id="checkout-form"
+          className={styles.body}
+          onSubmit={form.handleSubmit}
+          onFocus={revealFocused}
+          noValidate
+        >
           <div ref={form.bodyRef} key={step} className={cx(styles.step, stepClass)}>
             {notice && step === 1 && (
               <p className={styles.notice} role="status">
