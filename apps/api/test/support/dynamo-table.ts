@@ -1,6 +1,12 @@
 import { randomUUID } from 'node:crypto';
 
-import { CreateTableCommand, DeleteTableCommand } from '@aws-sdk/client-dynamodb';
+import {
+  CreateTableCommand,
+  DeleteTableCommand,
+  DynamoDBClient,
+  ResourceInUseException,
+  ResourceNotFoundException,
+} from '@aws-sdk/client-dynamodb';
 import type { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import { afterAll, beforeAll, describe } from '@jest/globals';
 
@@ -13,29 +19,74 @@ const endpoint = process.env.DYNAMODB_TEST_ENDPOINT;
 /** `describe` para las suites que necesitan DynamoDB Local. */
 export const describeWithDynamo = endpoint === undefined ? describe.skip : describe;
 
-const TABLE_HOOK_TIMEOUT_MS = 30_000;
+const REGION = 'us-east-1';
+// Crear y borrar tablas puede tardar más que los tiempos límite del cliente del API.
+const ADMIN_TIMEOUTS = {
+  connectionTimeout: 5_000,
+  requestTimeout: 10_000,
+  throwOnRequestTimeout: true,
+} as const;
+export const TABLE_HOOK_TIMEOUT_MS = 45_000;
 
 export interface DynamoTable {
   readonly client: DynamoDBDocumentClient;
   readonly tableName: string;
 }
 
-/** Una tabla con nombre aleatorio para la suite: se crea antes de la primera prueba y se borra al final. */
+export interface TestTable extends DynamoTable {
+  /** Borra la tabla y cierra sus clientes. */
+  drop(): Promise<void>;
+}
+
+/** Una tabla con nombre aleatorio y el cliente del API para usarla. */
+export async function createTestTable(): Promise<TestTable> {
+  if (endpoint === undefined) throw new Error('DYNAMODB_TEST_ENDPOINT is not set: use describeWithDynamo.');
+  const admin = new DynamoDBClient({
+    region: REGION,
+    endpoint,
+    credentials: { accessKeyId: 'local', secretAccessKey: 'local' },
+    maxAttempts: 3,
+    requestHandler: ADMIN_TIMEOUTS,
+  });
+  const client = createDocumentClient({ region: REGION, endpoint });
+  const tableName = `ladera-test-${randomUUID()}`;
+  const close = (): void => {
+    client.destroy();
+    admin.destroy();
+  };
+
+  try {
+    await admin.send(new CreateTableCommand(createTableInput(tableName)));
+  } catch (error) {
+    // Un reenvío del SDK tras una respuesta lenta encuentra la tabla ya creada.
+    if (!(error instanceof ResourceInUseException)) {
+      close();
+      throw error;
+    }
+  }
+
+  const drop = async (): Promise<void> => {
+    try {
+      await admin.send(new DeleteTableCommand({ TableName: tableName }));
+    } catch (error) {
+      if (!(error instanceof ResourceNotFoundException)) throw error;
+    } finally {
+      close();
+    }
+  };
+  return { client, tableName, drop };
+}
+
+/** Una tabla propia de la suite: se crea antes de la primera prueba y se borra al final. */
 export function useDynamoTable(): () => DynamoTable {
-  let table: DynamoTable | undefined;
+  let table: TestTable | undefined;
 
   beforeAll(async () => {
-    if (endpoint === undefined) throw new Error('DYNAMODB_TEST_ENDPOINT is not set: use describeWithDynamo.');
-    const client = createDocumentClient({ region: 'us-east-1', endpoint });
-    const tableName = `ladera-test-${randomUUID()}`;
-    await client.send(new CreateTableCommand(createTableInput(tableName)));
-    table = { client, tableName };
+    table = await createTestTable();
   }, TABLE_HOOK_TIMEOUT_MS);
 
   afterAll(async () => {
-    if (table === undefined) return;
-    await table.client.send(new DeleteTableCommand({ TableName: table.tableName }));
-    table.client.destroy();
+    await table?.drop();
   }, TABLE_HOOK_TIMEOUT_MS);
 
   return () => {
