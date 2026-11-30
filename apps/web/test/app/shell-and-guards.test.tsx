@@ -1,5 +1,5 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 
 import { createFakeStoreApi } from '../../src/adapters/fake/fake-store-api.adapter';
 import { memoryStorage } from '../../src/adapters/storage/memory.storage';
@@ -22,12 +22,12 @@ describe('the shell', () => {
     const heading = await screen.findByRole('heading', { name: 'Cafés de un solo lote' });
     expect(heading.closest('[inert]')).toBeNull();
 
-    await router.navigate('/carrito');
+    await act(() => router.navigate('/carrito'));
     await waitFor(() => {
       expect(heading.closest('[inert]')).not.toBeNull();
     });
 
-    await router.navigate('/');
+    await act(() => router.navigate('/'));
     await waitFor(() => {
       expect(heading.closest('[inert]')).toBeNull();
     });
@@ -50,11 +50,11 @@ describe('the shell', () => {
     await screen.findByRole('heading', { name: 'Cafés de un solo lote' });
     scrollTo.mockClear();
 
-    await router.navigate('/carrito', { state: { background: { pathname: '/' } } });
-    await router.navigate('/');
+    await act(() => router.navigate('/carrito', { state: { background: { pathname: '/' } } }));
+    await act(() => router.navigate('/'));
     expect(scrollTo).not.toHaveBeenCalled();
 
-    await router.navigate('/cafes/geisha-narino');
+    await act(() => router.navigate('/cafes/geisha-narino'));
     await waitFor(() => {
       expect(scrollTo).toHaveBeenCalledWith(0, 0);
     });
@@ -85,7 +85,9 @@ describe('the settled payment notice', () => {
     expect(
       await screen.findByText('Tu pago LAD-7K2Q9DXM4P quedó aprobado. Ya estamos preparando tu café.'),
     ).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Ver pedido' }));
+    const toast = screen.getByText(/Tu pago LAD-7K2Q9DXM4P quedó aprobado/).closest('[role="status"]');
+    if (!(toast instanceof HTMLElement)) throw new Error('The notice is missing');
+    await user.click(within(toast).getByRole('button', { name: 'Ver pedido' }));
 
     expect(pathname(router)).toBe('/pedido');
     expect(store.getState().payment.lastSettled?.toastPending).toBe(false);

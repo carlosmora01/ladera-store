@@ -48,6 +48,7 @@ export async function seedPendingPayment(
   storeApi: FakeStoreApi,
   storage: KeyValueStorage,
   now: number,
+  before: UnknownAction[] = [],
 ): Promise<{ current: CurrentPayment; transaction: Transaction }> {
   const items = [{ productId: PINK, quantity: 2 }];
   const request = await requestFor(storeApi, items, SLOW_TOKEN);
@@ -61,6 +62,6 @@ export async function seedPendingPayment(
     items,
     card: { brand: 'VISA', last4: '0002' },
   };
-  saveSeed(storage, now, [paymentStarted(current)]);
+  saveSeed(storage, now, [...before, paymentStarted(current)]);
   return { current, transaction };
 }

@@ -4,6 +4,7 @@ import { useParams } from 'react-router';
 import { cartCount, quantityInCart } from '../../domain/cart';
 import { api } from '../../store/api';
 import { cartActions } from '../../store/cart.slice';
+import { checkoutActions } from '../../store/checkout.slice';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { paymentActions } from '../../store/payment.slice';
 import { selectCartLines, selectHasPendingPayment } from '../../store/selectors';
@@ -62,7 +63,11 @@ export function ProductScreen(): ReactElement {
       onAdd={(quantity) => {
         dispatch(cartActions.itemAdded({ productId: product.id, quantity, stock: product.stock }));
       }}
-      onBuyNow={() => undefined}
+      onBuyNow={(quantity) => {
+        const source = { type: 'direct', productId: product.id, quantity } as const;
+        dispatch(checkoutActions.started(source));
+        navigation.openCheckout(source);
+      }}
       onOpenCart={navigation.openCart}
       onOpenProduct={navigation.openProduct}
       onOpenOrder={() => {
