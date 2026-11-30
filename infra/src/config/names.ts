@@ -1,5 +1,4 @@
-// Única fuente de los nombres de recursos, parámetros y salidas. Nada de esto se escribe como literal
-// en otro archivo: cambiar un nombre es cambiarlo aquí.
+// Única fuente de los nombres de recursos, parámetros y salidas.
 
 export const REGION = 'us-east-1';
 // Calificador por defecto de `cdk bootstrap`: nombra los roles y el bucket de CDK.

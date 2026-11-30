@@ -29,7 +29,6 @@ function parseOptions(): Options | undefined {
     }
     return { siteUrl: site, apiEndpoint: api, publicApiUrl: publicApi, domain };
   } catch {
-    // El mensaje de parseArgs repite lo escrito: solo se muestra el uso.
     return undefined;
   }
 }

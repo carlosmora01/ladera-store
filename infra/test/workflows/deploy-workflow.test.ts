@@ -98,7 +98,6 @@ describe('deploy.yml', () => {
     expect(check).toContain('HOSTED_ZONE_ID: ${{ vars.HOSTED_ZONE_ID }}');
     expect(check).toContain('[ -z "$DOMAIN_NAME" ] || [ -z "$HOSTED_ZONE_ID" ]');
     expect(check).toContain('::notice::');
-    // Es un aviso: no cuenta como variable que falta.
     expect(check).not.toMatch(/for name in [^;]*DOMAIN_NAME/);
   });
 

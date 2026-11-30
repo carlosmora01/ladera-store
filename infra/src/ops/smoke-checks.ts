@@ -61,7 +61,7 @@ const healthMissing: Check['missing'] = (response, contentType) =>
     ['Cache-Control no-store', (response.headers.get('cache-control') ?? '').includes('no-store')],
   ]);
 
-// El valor codificado comprueba que la función devuelve la consulta tal como llegó.
+// Consulta con un valor codificado: debe volver igual.
 const WWW_PATH = '/cafes/smoke-redirect?smoke=1&q=a%20b%26c';
 
 // Las comprobaciones del dominio propio: solo corren si se pasan sus datos.
@@ -181,9 +181,9 @@ function mediaTypeOf(response: Response): string {
   return MEDIA_TYPE.test(mediaType) ? mediaType : 'unknown';
 }
 
-// Mensajes fijos: un error de red puede traer el host.
+// Mensajes fijos, sin el host.
 function failureDetail(error: unknown, timeoutMs: number): string {
-  // Sin `instanceof`: el error puede venir de otro contexto (Jest).
+  // Sin `instanceof`: el error puede venir de otro contexto.
   const name = typeof error === 'object' && error !== null && 'name' in error ? error.name : '';
   return name === 'TimeoutError' || name === 'AbortError'
     ? `timed out after ${String(timeoutMs)} ms`
@@ -235,7 +235,7 @@ async function runCheck(check: Check, input: SmokeInput, timeoutMs: number): Pro
   }
 }
 
-/** Las siete comprobaciones, en orden, y las del dominio propio si se piden. Un error de red o un tiempo límite cuenta como fallo, no como excepción. */
+/** Las siete comprobaciones, más las del dominio propio si se piden. */
 export async function runSmokeChecks(input: SmokeInput): Promise<SmokeResult[]> {
   const timeoutMs = input.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   return Promise.all([...CHECKS, ...domainChecks(input)].map((check) => runCheck(check, input, timeoutMs)));

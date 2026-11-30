@@ -55,7 +55,7 @@ function createHeadersPolicy(
   });
 }
 
-/** Cabeceras de la SPA: su CSP deja a la pasarela solo en `connect-src`. */
+/** Cabeceras de la SPA. */
 export function createSiteHeadersPolicy(
   scope: Construct,
   id: string,

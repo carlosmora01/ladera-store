@@ -1,7 +1,4 @@
-// Lanza Jest en modo ESM igual en Windows y Linux. `--experimental-vm-modules` hace falta para los
-// módulos ES; su ExperimentalWarning se silencia para dejar la salida limpia. Va por NODE_OPTIONS para
-// que también lo hereden los procesos de Jest. Jest se resuelve con Node, así que sirve aunque
-// node_modules esté hoisted en la raíz del monorepo.
+// Lanza Jest en modo ESM (`--experimental-vm-modules`) igual en Windows y Linux, por NODE_OPTIONS.
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 

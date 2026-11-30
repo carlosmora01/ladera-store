@@ -79,7 +79,7 @@ describe('buildSiteContentSecurityPolicy', () => {
   });
 
   it('rejects a host with a semicolon, which would inject a CSP directive', () => {
-    // WHATWG acepta ';' en el host: `.origin` lo devolvería tal cual.
+    // El analizador URL acepta ';' en el host.
     const origin = new URL('https://a;script-src.example/v1').origin;
 
     expect(origin).toContain(';');

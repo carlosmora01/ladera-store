@@ -18,7 +18,6 @@ export interface StageSettings {
   readonly sensitiveRouteThrottle: ThrottleSettings;
 }
 
-// Lo que cambia entre etapas es solo la retención y las protecciones de borrado.
 export const STAGE_SETTINGS: Readonly<Record<Stage, StageSettings>> = {
   dev: {
     logRetention: RetentionDays.TWO_WEEKS,
@@ -36,5 +35,5 @@ export const STAGE_SETTINGS: Readonly<Record<Stage, StageSettings>> = {
   },
 };
 
-// Rutas que crean o consultan pagos: tienen su propio límite, más bajo.
+// Rutas de pago y de consulta, con su propio límite.
 export const SENSITIVE_ROUTES = ['POST /api/v1/transactions', 'POST /api/v1/transactions/lookup'] as const;

@@ -1,4 +1,4 @@
-// Jest en modo ESM: @swc/jest compila los .ts a módulos ES. Sin decoradores ni dependencias solo-ESM.
+// Jest en modo ESM: @swc/jest compila los .ts a módulos ES.
 export default {
   transform: {
     '^.+\\.ts$': [
@@ -18,6 +18,6 @@ export default {
   coverageThreshold: {
     global: { lines: 80, branches: 80, functions: 80, statements: 80 },
   },
-  // Sintetizar una pila y arrancar procesos con tsx es lento con la máquina cargada.
+  // Sintetizar pilas y arrancar procesos con tsx es lento.
   testTimeout: 120_000,
 };

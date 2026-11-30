@@ -8,7 +8,7 @@ import { CHECK_NAMES, failedNames, resultNamed } from './smoke-results.js';
 
 const PUBLIC_API_CHECK = 'public API answers on its own domain';
 const WWW_CHECK = 'www redirects to the apex';
-// El valor codificado muestra cómo entrega CloudFront la consulta a la función.
+// Consulta con un valor codificado.
 const REDIRECT_PATH = '/cafes/smoke-redirect?smoke=1&q=a%20b%26c';
 const WWW_URL = `https://www.${TEST_DOMAIN}${REDIRECT_PATH}`;
 const APEX_URL = `https://${TEST_DOMAIN}${REDIRECT_PATH}`;
@@ -69,12 +69,12 @@ describe('runSmokeChecks with a custom domain', () => {
       siteUrl: fake.siteUrl,
       apiEndpoint: fake.apiEndpoint,
       domain: TEST_DOMAIN,
-      // La URL pública del API apunta al servidor que rechaza las llamadas directas.
+      // La URL pública apunta al servidor que rechaza las llamadas directas.
       publicApiUrl: fake.apiEndpoint,
     };
     const replies = {
       wrongPlace: new Response(null, { status: 301, headers: { location: 'https://elsewhere.example/' } }),
-      // El valor decodificado: así se vería si CloudFront entregara la consulta sin codificar.
+      // La consulta decodificada.
       decoded: new Response(null, {
         status: 301,
         headers: { location: `https://${TEST_DOMAIN}/cafes/smoke-redirect?smoke=1&q=a b&c` },

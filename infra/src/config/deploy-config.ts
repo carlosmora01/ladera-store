@@ -4,22 +4,20 @@ import { GATEWAY_ORIGIN_PATTERN } from '../edge/content-security-policy.js';
 import { STAGES, WWW_SUBDOMAIN } from './names.js';
 import type { Stage } from './names.js';
 
-// Todo lo que cambia entre cuentas, o no puede estar en el repo, llega por variables de entorno.
-
 export interface BootstrapDeployConfig {
   readonly target: 'bootstrap';
   readonly account: string;
   readonly alertEmail: string;
-  /** `dueño/repo`, exacto: de aquí sale la condición `sub` del rol de despliegue. */
+  /** `dueño/repo`, exacto. */
   readonly githubRepository: string;
   readonly deployEnvironments: readonly Stage[];
   readonly monthlyBudgetUsd: number;
 }
 
 export interface CustomDomain {
-  /** Dominio raíz en minúsculas: sirve la tienda y, con `www.` y `api.`, sus subdominios. */
+  /** Dominio raíz en minúsculas. */
   readonly domainName: string;
-  /** Id de la zona pública de Route 53 que ya existe en la cuenta. */
+  /** Id de la zona pública de Route 53. */
   readonly hostedZoneId: string;
 }
 
@@ -41,10 +39,7 @@ interface Problem {
   readonly reason: string;
 }
 
-/**
- * Error de configuración de despliegue: la entrada de CDK lo captura y lo imprime sin traza.
- * Nombra las variables y nunca sus valores (pueden ser secretos).
- */
+/** Error de configuración de despliegue: nombra las variables, nunca sus valores. */
 export class DeployConfigError extends Error {
   readonly variables: readonly string[];
 
@@ -141,13 +136,13 @@ interface Gateway {
   readonly origin: string;
 }
 
-// Solo HTTPS, sin usuario ni clave, sin `?` ni `#`: la URL va a la función y su origen a la CSP.
+// Solo HTTPS, sin usuario, clave, `?` ni `#`.
 function parseGateway(value: string): Gateway | undefined {
   if (value.includes('?') || value.includes('#')) return undefined;
   try {
     const url = new URL(value);
     if (url.protocol !== 'https:' || url.username !== '' || url.password !== '') return undefined;
-    // El analizador URL acepta `;` en el host: el origen va a la CSP y debe ser `https://host[:puerto]`.
+    // El analizador URL acepta `;` en el host.
     if (!GATEWAY_ORIGIN_PATTERN.test(url.origin)) return undefined;
     return { baseUrl: value, origin: url.origin };
   } catch {

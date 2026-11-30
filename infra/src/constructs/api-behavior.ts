@@ -25,7 +25,7 @@ export interface ApiBehaviorInput {
 
 /** Lleva todo al API HTTP: sin caché, todos los métodos y con la cabecera secreta de origen. */
 export function createApiBehavior(scope: Construct, input: ApiBehaviorInput): BehaviorOptions {
-  // CloudFormation resuelve el parámetro en cada despliegue: en la plantilla solo está su nombre.
+  // En la plantilla solo queda el nombre del parámetro.
   const originSecret = StringParameter.valueForStringParameter(
     scope,
     parameterNames(input.stage).originVerifySecret,

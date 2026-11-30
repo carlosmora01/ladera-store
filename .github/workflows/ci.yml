@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      # Historial completo: la guardia de nombres revisa también los mensajes de commit.
+      # Historial completo: check:names revisa los mensajes de commit.
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
@@ -27,7 +27,7 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run depcruise -w apps/api
-      # Pruebas con cobertura: aquí se hace cumplir el mínimo de 80 % de cada workspace.
+      # Con cobertura: mínimo de 80 % por workspace.
       - run: npm run test:cov
       - name: Synthesize the bootstrap stack (example configuration)
         run: npm run synth -w infra

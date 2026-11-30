@@ -25,7 +25,6 @@ function buildBootstrap(app: App, config: BootstrapDeployConfig): readonly Stack
 function buildStage(app: App, config: StageDeployConfig): readonly Stack[] {
   const stage = config.target;
   const settings = STAGE_SETTINGS[stage];
-  // Falla antes de crear nada si falta un paquete.
   const assets = resolveLambdaAssets(config.lambdaAssetsDir);
   const common = {
     env: { account: config.account, region: REGION },

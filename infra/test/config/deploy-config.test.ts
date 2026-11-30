@@ -131,7 +131,7 @@ describe('loadDeployConfig', () => {
   });
 
   it('rejects a gateway host with a semicolon, naming the variable and never the value', () => {
-    // WHATWG acepta ';' en el host: sin esta regla el origen inyectaría una directiva en la CSP.
+    // El analizador URL acepta ';' en el host.
     for (const value of ['https://a;script-src.example/v1', 'https://a;b.example']) {
       const error = failureOf({ ...stageEnv, PAYMENT_GATEWAY_BASE_URL: value });
 
