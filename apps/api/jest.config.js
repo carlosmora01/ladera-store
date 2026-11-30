@@ -22,6 +22,9 @@ export default {
   // Los imports relativos llevan extensión `.js`; Jest los resuelve al archivo `.ts`.
   moduleNameMapper: { '^(\\.{1,2}/.*)\\.js$': '$1' },
   testMatch: ['<rootDir>/test/**/*.test.ts'],
+  // DynamoDB Local en Docker para las suites de DynamoDB: el mismo archivo lo arranca y lo apaga.
+  globalSetup: '<rootDir>/test/support/dynamodb-local.ts',
+  globalTeardown: '<rootDir>/test/support/dynamodb-local.ts',
   coverageProvider: 'v8',
   // Los puertos son solo tipos: no tienen código que cubrir.
   collectCoverageFrom: ['src/**/*.ts', '!src/main.ts', '!src/**/*.port.ts'],
