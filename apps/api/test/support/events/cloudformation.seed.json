@@ -1,0 +1,12 @@
+{
+  "RequestType": "Create",
+  "ServiceToken": "arn:aws:lambda:us-east-1:123456789012:function:ladera-store-dev-seed-provider",
+  "ResponseURL": "https://cloudformation-custom-resource-response-useast1.s3.amazonaws.com/example",
+  "StackId": "arn:aws:cloudformation:us-east-1:123456789012:stack/ladera-store-dev/0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+  "RequestId": "6d7e8f90-a1b2-c3d4-e5f6-0718293a4b5c",
+  "LogicalResourceId": "CatalogSeed",
+  "ResourceType": "Custom::CatalogSeed",
+  "ResourceProperties": {
+    "ServiceToken": "arn:aws:lambda:us-east-1:123456789012:function:ladera-store-dev-seed-provider"
+  }
+}

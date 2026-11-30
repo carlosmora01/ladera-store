@@ -27,8 +27,14 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run depcruise -w apps/api
+      # El OpenAPI versionado es el que genera la app.
+      - run: npm run openapi -w apps/api
+      - run: git diff --exit-code apps/api/openapi.json
       # Pruebas con cobertura: aquí se hace cumplir el mínimo de 80 % de cada workspace.
       - run: npm run test:cov
+      # Los paquetes de las funciones Lambda y su prueba de humo.
+      - run: npm run bundle -w apps/api
+      - run: npm run test:bundle -w apps/api
       - name: Synthesize the bootstrap stack (example configuration)
         run: npm run synth -w infra
         env:
