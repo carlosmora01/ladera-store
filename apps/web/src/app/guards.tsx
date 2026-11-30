@@ -1,0 +1,41 @@
+import type { ReactElement, ReactNode } from 'react';
+import { Navigate, useLocation } from 'react-router';
+
+import { useAppSelector } from '../store/hooks';
+import { selectCheckoutLines, selectCheckoutReady, selectCurrentPayment } from '../store/selectors';
+import { resolveBackground } from './navigation';
+import { useNow } from './ports-context';
+import { paymentPath, productPath } from './route-paths';
+
+/** Redirige conservando la página de fondo del overlay. */
+function useRedirect() {
+  const location = useLocation();
+  const source = useAppSelector((state) => state.checkout.source);
+  return (to: string): ReactElement => (
+    <Navigate to={to} replace state={{ background: resolveBackground(location, source) }} />
+  );
+}
+
+/** Con un pago en curso no se vuelve a pagar: se lleva a su estado. */
+export function RequirePaymentIdle({ children }: { children: ReactNode }): ReactElement {
+  const redirect = useRedirect();
+  const current = useAppSelector(selectCurrentPayment);
+  return current ? redirect(paymentPath(current.transactionId)) : <>{children}</>;
+}
+
+/** Sin nada que pagar se vuelve al carrito, o al café en una compra directa. */
+export function RequireCheckoutLines({ children }: { children: ReactNode }): ReactElement {
+  const redirect = useRedirect();
+  const lines = useAppSelector(selectCheckoutLines);
+  const source = useAppSelector((state) => state.checkout.source);
+  if (lines.length > 0) return <>{children}</>;
+  return redirect(source.type === 'direct' ? productPath(source.productId) : '/carrito');
+}
+
+/** Sin entrega, tarjeta vigente y aceptación no hay resumen: se vuelve a los datos. */
+export function RequireCheckoutReady({ children }: { children: ReactNode }): ReactElement {
+  const redirect = useRedirect();
+  const now = useNow();
+  const ready = useAppSelector((state) => selectCheckoutReady(state, now()));
+  return ready ? <>{children}</> : redirect('/pago/datos');
+}
