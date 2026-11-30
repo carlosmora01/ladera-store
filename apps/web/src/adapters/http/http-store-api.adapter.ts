@@ -1,0 +1,108 @@
+import type { z } from 'zod';
+
+import type { CartLine } from '../../domain/cart';
+import { ConnectionError } from '../../ports/port.errors';
+import type { StoreApi } from '../../ports/store-api.port';
+import { productListSchema, quoteSchema, transactionSchema } from './api.schemas';
+import { toProduct, toQuote, toStoreApiError, toTransaction } from './api.mappers';
+import { fetchJson, type FetchLike } from './fetch-json';
+
+const DEFAULT_TIMEOUTS = { defaultMs: 10_000, placeOrderMs: 20_000 };
+
+interface Call {
+  method: 'GET' | 'POST';
+  path: string;
+  body?: unknown;
+  headers?: Record<string, string>;
+  timeoutMs: number;
+}
+
+export function createHttpStoreApi(options: {
+  baseUrl: string;
+  fetch: FetchLike;
+  timeouts?: { defaultMs: number; placeOrderMs: number };
+}): StoreApi {
+  const baseUrl = options.baseUrl.replace(/\/+$/, '');
+  const { defaultMs, placeOrderMs } = options.timeouts ?? DEFAULT_TIMEOUTS;
+
+  /** Pide, valida un 2xx con el esquema y convierte los errores. */
+  async function send<T>(
+    schema: z.ZodType<T>,
+    call: Call,
+  ): Promise<{ data: T; status: number; headers: Headers }> {
+    const hasBody = call.body !== undefined;
+    const { status, headers, body } = await fetchJson(options.fetch, `${baseUrl}${call.path}`, {
+      method: call.method,
+      headers: {
+        Accept: 'application/json',
+        ...(hasBody ? { 'Content-Type': 'application/json' } : {}),
+        ...call.headers,
+      },
+      ...(hasBody ? { body: JSON.stringify(call.body) } : {}),
+      cache: 'no-store',
+      credentials: 'same-origin',
+      timeoutMs: call.timeoutMs,
+    });
+    if (status < 200 || status >= 300) throw toStoreApiError(status, body);
+    const parsed = schema.safeParse(body);
+    if (!parsed.success) throw new ConnectionError('invalid-response');
+    return { data: parsed.data, status, headers };
+  }
+
+  const items = (lines: readonly CartLine[]) =>
+    lines.map(({ productId, quantity }) => ({ productId, quantity }));
+
+  return {
+    async listProducts() {
+      const { data } = await send(productListSchema, {
+        method: 'GET',
+        path: '/products',
+        timeoutMs: defaultMs,
+      });
+      return data.map(toProduct);
+    },
+
+    async quoteOrder(lines) {
+      const { data } = await send(quoteSchema, {
+        method: 'POST',
+        path: '/checkout/quotes',
+        body: { items: items(lines) },
+        timeoutMs: defaultMs,
+      });
+      return toQuote(data);
+    },
+
+    async placeOrder(request, idempotencyKey) {
+      const { data, status, headers } = await send(transactionSchema, {
+        method: 'POST',
+        path: '/transactions',
+        body: request,
+        headers: { 'Idempotency-Key': idempotencyKey },
+        timeoutMs: placeOrderMs,
+      });
+      return {
+        transaction: toTransaction(data),
+        replayed: status === 200 && headers.get('Idempotent-Replayed') === 'true',
+      };
+    },
+
+    async getTransaction(transactionId) {
+      const { data } = await send(transactionSchema, {
+        method: 'GET',
+        path: `/transactions/${encodeURIComponent(transactionId)}`,
+        timeoutMs: defaultMs,
+      });
+      return toTransaction(data);
+    },
+
+    async lookUpTransaction(query) {
+      const { data } = await send(transactionSchema, {
+        method: 'POST',
+        path: '/transactions/lookup',
+        body: { reference: query.reference, email: query.email },
+        timeoutMs: defaultMs,
+      });
+      return toTransaction(data);
+    },
+  };
+}
