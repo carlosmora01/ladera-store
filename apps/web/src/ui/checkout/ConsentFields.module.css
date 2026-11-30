@@ -1,0 +1,65 @@
+.consents {
+  display: grid;
+  gap: var(--s3);
+  margin: var(--s1) 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.terms {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--s2) var(--s3);
+  align-items: start;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+
+.docPending {
+  font-weight: 600;
+}
+
+.legalError {
+  font-size: var(--text-xs);
+  font-weight: 550;
+  color: var(--cherry);
+}
+
+.legalError button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.terms input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.terms a {
+  color: var(--violet);
+  font-weight: 600;
+  text-underline-offset: 2px;
+}
+
+.termsInvalid input {
+  outline: 2px solid var(--cherry);
+  outline-offset: 2px;
+}
+
+.termsError {
+  grid-column: 2;
+  font-size: var(--text-xs);
+  font-weight: 550;
+  color: var(--cherry);
+}
