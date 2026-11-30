@@ -27,8 +27,28 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run depcruise -w apps/api
+      # El OpenAPI versionado es el que genera la app.
+      - run: npm run openapi -w apps/api
+      - run: git diff --exit-code apps/api/openapi.json
       # Pruebas con cobertura: aquí se hace cumplir el mínimo de 80 % de cada workspace.
       - run: npm run test:cov
+      # Los paquetes de las funciones Lambda y su prueba de humo.
+      - run: npm run bundle -w apps/api
+      - run: npm run test:bundle -w apps/api
       # Build del web en modo `ci` (con dobles) y guardia de la CSP: el build no lleva nada en línea.
       - run: npm run build:ci -w apps/web
       - run: npm run check:dist -w apps/web
+      - name: Synthesize the bootstrap stack (example configuration)
+        run: npm run synth -w infra
+        env:
+          DEPLOY_TARGET: bootstrap
+          AWS_ACCOUNT_ID: '123456789012'
+          ALERT_EMAIL: alerts@example.com
+      - name: Synthesize the dev stacks (stub bundles, example configuration)
+        run: npm run synth -w infra
+        env:
+          DEPLOY_TARGET: dev
+          AWS_ACCOUNT_ID: '123456789012'
+          ALERT_EMAIL: alerts@example.com
+          PAYMENT_GATEWAY_BASE_URL: https://api.payment-gateway.example/v1
+          LAMBDA_ASSETS_DIR: test/fixtures/lambda-assets

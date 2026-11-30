@@ -1,0 +1,30 @@
+{
+  "name": "@ladera/infra",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Ladera Store infrastructure: AWS CDK app in TypeScript.",
+  "scripts": {
+    "cdk": "cdk",
+    "synth": "cdk synth --quiet --no-notices",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test": "node scripts/run-jest.mjs",
+    "test:cov": "node scripts/run-jest.mjs --coverage",
+    "smoke": "tsx bin/smoke.ts",
+    "verify": "npm run typecheck && npm run lint && npm run test:cov"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "2.278.0",
+    "constructs": "10.8.1"
+  },
+  "devDependencies": {
+    "@jest/globals": "30.5.2",
+    "@swc/core": "1.16.22",
+    "@swc/jest": "0.2.39",
+    "@types/node": "24.19.4",
+    "aws-cdk": "2.1149.0",
+    "jest": "30.5.2",
+    "tsx": "4.23.15"
+  }
+}

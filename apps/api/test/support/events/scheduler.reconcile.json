@@ -1,0 +1,11 @@
+{
+  "version": "0",
+  "id": "5b1c2d3e-4f50-6172-8394-a5b6c7d8e9f0",
+  "detail-type": "Scheduled Event",
+  "source": "aws.scheduler",
+  "account": "123456789012",
+  "time": "2026-12-01T15:05:00Z",
+  "region": "us-east-1",
+  "resources": ["arn:aws:scheduler:us-east-1:123456789012:schedule/default/ladera-store-dev-reconcile"],
+  "detail": {}
+}
