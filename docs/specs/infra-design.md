@@ -262,8 +262,8 @@ Por qué esos tiempos:
 - `api`, 25 s: arranque en frío (meta de 1,5 s), lecturas y escrituras de DynamoDB (3 s cada una como
   máximo, y un pago hace varias alrededor del cobro), el cobro (hasta 15 s, el tiempo límite de la pasarela en
   el backend) y la resolución. Queda por debajo de los 30 s del API HTTP y de CloudFront.
-- `reconcile`, 4 min: hasta 25 transacciones por ronda; si la pasarela no responde, 25 × 8 s son 200 s. Es
-  menos que el intervalo de 5 minutos, así que dos rondas no se pisan.
+- `reconcile`, 4 min: hasta 10 transacciones por ronda; si la pasarela no responde, 10 × 15 s son 150 s. Es
+  menos que los 4 minutos y que el intervalo de 5 minutos, así que dos rondas no se pisan.
 - `seed`, 1 min: seis escrituras.
 
 Ninguna tiene concurrencia reservada. Cada una tiene su grupo de logs explícito, con la retención de la
