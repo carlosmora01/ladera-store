@@ -1,6 +1,7 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 
 import { StoreHeader } from '../../../src/ui/kit/StoreHeader';
 
@@ -9,7 +10,9 @@ const noop = () => undefined;
 type HeaderProps = Parameters<typeof StoreHeader>[0];
 
 const header = (props: Partial<HeaderProps> = {}) => (
-  <StoreHeader cartCount={0} onOpenCart={noop} onGoToCatalog={noop} onOpenOrder={noop} {...props} />
+  <MemoryRouter>
+    <StoreHeader cartCount={0} onOpenCart={noop} onGoToCatalog={noop} onOpenOrder={noop} {...props} />
+  </MemoryRouter>
 );
 
 describe('StoreHeader', () => {

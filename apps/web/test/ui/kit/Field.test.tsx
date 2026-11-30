@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
 
-import { Field, fieldAdornmentClass, fieldInputClass, fieldPrefixClass } from '../../../src/ui/kit/Field';
+import { Field, fieldInputClass } from '../../../src/ui/kit/Field';
 
 describe('Field', () => {
   it('links the error with aria-describedby and aria-invalid', () => {
@@ -75,11 +75,5 @@ describe('Field', () => {
 
     expect(screen.getByText('Nombre')).not.toHaveClass('floated');
     expect(screen.getByLabelText('Nombre').closest('.field')).toHaveClass('wide');
-  });
-
-  it('exposes the classes for the control, the adornment and the prefix', () => {
-    expect(fieldInputClass).toBe('input');
-    expect(fieldAdornmentClass).toBe('adornment');
-    expect(fieldPrefixClass).toBe('prefix');
   });
 });

@@ -1,12 +1,15 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 
 import { StoreFooter } from '../../../src/ui/kit/StoreFooter';
 import { money } from '../../support/money-text';
 
 const footer = (onOpenOrder: () => void = () => undefined) => (
-  <StoreFooter onOpenOrder={onOpenOrder} deliveryFeeText="$ 9.000" />
+  <MemoryRouter>
+    <StoreFooter onOpenOrder={onOpenOrder} deliveryFeeText="$ 9.000" />
+  </MemoryRouter>
 );
 
 describe('StoreFooter', () => {
