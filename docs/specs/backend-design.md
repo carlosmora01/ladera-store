@@ -112,9 +112,10 @@ librerías, y escribirlo deja ver que se entiende el patrón. Ver «Casos de uso
 ### Validación en el borde
 
 Zod en todos los bordes: peticiones HTTP, avisos de la pasarela, respuestas de la pasarela, variables de
-entorno e ítems leídos de DynamoDB. En HTTP, con `nestjs-zod` (DTOs a partir de esquemas y su documento
-OpenAPI). Si su integración con Swagger no funciona con la versión de Nest del proyecto, el plan B es
-`class-validator` solo en los DTOs HTTP, manteniendo Zod en lo demás.
+entorno e ítems leídos de DynamoDB. En HTTP, con un pipe propio explícito por parámetro
+(`new ZodValidationPipe(schema)`), y el documento OpenAPI a partir del JSON Schema nativo de Zod 4
+(`z.toJSONSchema`). Se descartó `nestjs-zod` porque su última versión no soporta Nest 12. De paso, nada
+depende de los metadatos de los decoradores, que esbuild no genera.
 
 ### Confirmación del pago
 
@@ -287,23 +288,22 @@ src/
       domain/              charge.value-object.ts · gateway-event.entity.ts
                            charge-status.mapping.ts · payments.errors.ts
       application/
-        ports/             gateway-api.port.ts · gateway-secrets.port.ts · hasher.port.ts
-                           payment-results.port.ts
+        ports/             gateway-api.port.ts · gateway-secrets.port.ts · payment-results.port.ts
         use-cases/         charge-card · fetch-charge · handle-gateway-event   (.use-case.ts)
       adapters/
         in/http/           gateway-webhook.controller.ts · gateway-event.dto.ts
         out/gateway/       http-gateway.api.ts · fake-gateway.api.ts · gateway-transaction.mapper.ts
-        out/crypto/        node-hasher.ts
         out/secrets/       ssm-gateway.secrets.ts · env-gateway.secrets.ts
       payments.wiring.ts
       payments.module.ts
   shared/
     domain/                result.ts · domain-error.ts · money.value-object.ts
-    application/ports/     clock.port.ts · id-generator.port.ts · logger.port.ts
+    application/ports/     clock.port.ts · id-generator.port.ts · logger.port.ts · hasher.port.ts
                            unit-of-work.port.ts
     adapters/
-      in/http/             domain-error.filter.ts · result.response.ts · health.controller.ts
-      out/                 system.clock.ts · uuid-v7.generator.ts · json.logger.ts
+      in/http/             domain-error.filter.ts · result.response.ts · zod-validation.pipe.ts
+                           health.controller.ts
+      out/                 system.clock.ts · uuid-v7.generator.ts · json.logger.ts · node.hasher.ts
                            dynamo.unit-of-work.ts · in-memory.unit-of-work.ts
     infrastructure/
       config/              app-config.schema.ts · load-app-config.ts
@@ -343,8 +343,8 @@ execute(input: PlaceOrderInput): AsyncResult<PlaceOrderOutcome, PlaceOrderError>
 
 - **Errores esperados del negocio** viajan como valores en el carril de error: un café agotado, un total
   que cambió, una clave de idempotencia reutilizada, una transacción que no existe. Son objetos con `code`
-  estable (el contrato con el cliente), `kind` (`validation`, `not_found`, `conflict`, `unprocessable`) y
-  `details`. Cada caso de uso declara su unión de errores, así que el compilador sabe todo lo que puede
+  estable (el contrato con el cliente), `kind` (`validation`, `not_found`, `conflict`, `unprocessable`,
+  `unauthorized`) y `details`. Cada caso de uso declara su unión de errores, así que el compilador sabe todo lo que puede
   salir mal.
 - **Fallas de infraestructura** (DynamoDB caído, un error de programación) no son parte del negocio:
   lanzan una excepción que sube hasta el filtro global, que responde `500` o `503` con un código genérico y
@@ -356,8 +356,8 @@ Los puertos siguen la misma regla: un repositorio devuelve `Result` cuando el fa
 ### De `Result` a HTTP, en un solo lugar
 
 El controlador entrega el `Result` a `result.response.ts`: si es `Ok`, responde con el estado de la ruta;
-si es `Err`, el filtro traduce el `kind` (`validation` → 400, `not_found` → 404, `conflict` → 409,
-`unprocessable` → 422). Ningún controlador arma respuestas de error a mano.
+si es `Err`, el filtro traduce el `kind` (`validation` → 400, `unauthorized` → 401, `not_found` → 404,
+`conflict` → 409, `unprocessable` → 422). Ningún controlador arma respuestas de error a mano.
 
 Forma de todo error:
 
@@ -692,7 +692,8 @@ El diseño del frontend se actualiza con estos cambios respecto al mockup:
 - Tres módulos (`catalog`, `checkout`, `payments`) con una unidad de trabajo compartida.
 - Nest solo en el borde; núcleo cableado a mano en `composition/`.
 - `Result` propio; errores esperados como valores, fallas de infraestructura como excepciones.
-- Zod en todos los bordes con `nestjs-zod` (con plan B).
+- Zod en todos los bordes con un pipe propio explícito (`nestjs-zod` no soporta Nest 12); el `Hasher`
+  vive en `shared` porque lo usan `checkout` (idempotencia) y `payments` (firmas).
 - Cotización en el backend y `expectedTotalInCents` para no cobrar un total distinto al visto.
 - Referencias aleatorias en vez de consecutivas; consulta del pedido por `POST`.
 - Correo enmascarado en `GET /transactions/{id}`.
