@@ -29,3 +29,6 @@ jobs:
       - run: npm run depcruise -w apps/api
       # Pruebas con cobertura: aquí se hace cumplir el mínimo de 80 % de cada workspace.
       - run: npm run test:cov
+      # Build del web en modo `ci` (con dobles) y guardia de la CSP: el build no lleva nada en línea.
+      - run: npm run build:ci -w apps/web
+      - run: npm run check:dist -w apps/web
