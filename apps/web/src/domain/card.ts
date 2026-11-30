@@ -71,3 +71,13 @@ export const BRAND_LABEL: Record<CardBrand, string> = {
   MASTERCARD: 'Mastercard',
   UNKNOWN: 'Tarjeta',
 };
+
+export type CardField = 'number' | 'cvc' | 'expiry' | 'holder';
+
+const CARD_FIELDS: readonly CardField[] = ['number', 'cvc', 'expiry', 'holder'];
+
+/** El campo de la tarjeta que dice un error (por ejemplo, el de la pasarela); `null` si no dice ninguno. */
+export function cardFieldOf(error: unknown): CardField | null {
+  if (typeof error !== 'object' || error === null || !('field' in error)) return null;
+  return CARD_FIELDS.find((field) => field === error.field) ?? null;
+}

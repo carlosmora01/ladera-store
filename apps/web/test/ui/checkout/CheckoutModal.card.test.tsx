@@ -2,6 +2,7 @@ import { describe, expect, it, jest } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
 
 import type { CardForm } from '../../../src/domain/validation';
+import { GatewayError } from '../../../src/ports/port.errors';
 import type { CardSummary } from '../../../src/domain/checkout';
 
 import {
@@ -142,6 +143,48 @@ describe('CheckoutModal, card step', () => {
 
     resolve(SUMMARY);
     expect(await screen.findByRole('heading', { name: 'Datos de entrega' })).toBeInTheDocument();
+  });
+
+  it("a gateway rejection of the number says 'Esta tarjeta no se puede usar.' on that field", async () => {
+    const user = setup();
+    const onTokenize = jest
+      .fn<(card: CardForm) => Promise<CardSummary>>()
+      .mockRejectedValue(new GatewayError('rejected', 'number'));
+    render(modal({ onTokenize }));
+
+    await fillCard(user);
+    await user.click(continueButton('Continuar a la entrega'));
+
+    expect(await screen.findByText('Esta tarjeta no se puede usar.')).toBeInTheDocument();
+    expect(field('Número de la tarjeta')).toHaveAttribute('aria-invalid', 'true');
+    expect(field('Número de la tarjeta')).toHaveFocus();
+    expect(screen.queryByText(/No pudimos verificar la tarjeta/)).not.toBeInTheDocument();
+
+    await user.clear(field('Número de la tarjeta'));
+    expect(screen.queryByText('Esta tarjeta no se puede usar.')).not.toBeInTheDocument();
+  });
+
+  it('marks the cvc, the expiry and the holder when the gateway rejects them', async () => {
+    const cases = [
+      ['cvc', 'CVC', 'Revisa el código de seguridad.'],
+      ['expiry', 'Vence', 'Revisa la fecha de vencimiento.'],
+      ['holder', 'Nombre como aparece en la tarjeta', 'Revisa el nombre del titular.'],
+    ] as const;
+
+    for (const [rejected, label, text] of cases) {
+      const user = setup();
+      const onTokenize = jest
+        .fn<(card: CardForm) => Promise<CardSummary>>()
+        .mockRejectedValue(new GatewayError('rejected', rejected));
+      const { unmount } = render(modal({ onTokenize }));
+
+      await fillCard(user);
+      await user.click(continueButton('Continuar a la entrega'));
+
+      expect(await screen.findByText(text)).toBeInTheDocument();
+      expect(field(label)).toHaveAttribute('aria-invalid', 'true');
+      unmount();
+    }
   });
 
   it("a tokenization failure says 'No pudimos verificar la tarjeta. Revisa los datos o inténtalo de nuevo.'", async () => {

@@ -282,9 +282,10 @@ de `apps/api/openapi.json`, comprueba en compilación que los esquemas los cumpl
   `data.id`, `data.brand`, `data.last_four` y `data.expires_at` si viene.
 - **Tiempo límite** de 10 s en cada llamada, con `AbortController` y `setTimeout` (no
   `AbortSignal.timeout`, que Safari 15 no tiene).
-- **Tarjetas del sandbox:** `4242 4242 4242 4242` aprueba, `4111 1111 1111 1111` rechaza y cualquier otra
-  termina en error (una Mastercard de prueba no se aprueba). La tarjeta lenta (`4000 0000 0000 0002`)
-  existe solo con los dobles.
+- **Tarjetas del sandbox:** `4242 4242 4242 4242` aprueba, `4111 1111 1111 1111` rechaza,
+  `2303 7799 5100 0297` (Mastercard) aprueba y `2303 7799 5100 0354` (Mastercard) termina en error. El
+  sandbox rechaza en la tokenización los números que parecen reales, como `5555 5555 5555 4444`. La tarjeta
+  lenta (`4000 0000 0000 0002`) existe solo con los dobles.
 - **El camino del número.** El formulario vive en el estado local de `CheckoutModal`. Al continuar, la UI
   llama a `onTokenize`, que la pantalla toma de `useTokenizeCard()` (lee la pasarela del contexto de
   puertos). En cuanto hay token, el formulario se vacía y Redux recibe solo el `CardSummary`

@@ -41,6 +41,17 @@ describe('how a payment settles', () => {
     expect(await stockOf(api, PINK)).toBe(22);
   });
 
+  it('the Mastercard 0297 settles APPROVED and 0354 settles ERROR', async () => {
+    const { api, clock } = setup();
+    const approved = await api.placeOrder(await requestFor(api, pinkOnly, 'tok_fake_abcd1234_0297'), 'key-1');
+    const failed = await api.placeOrder(await requestFor(api, pinkOnly, 'tok_fake_abcd1234_0354'), 'key-2');
+
+    clock.now += 2_600;
+
+    expect((await api.getTransaction(approved.transaction.id)).status).toBe('APPROVED');
+    expect((await api.getTransaction(failed.transaction.id)).status).toBe('ERROR');
+  });
+
   it('1111 settles DECLINED and gives the stock back', async () => {
     const { api, clock } = setup();
     const { transaction } = await api.placeOrder(await requestFor(api, pinkOnly, DECLINED_TOKEN), 'key-1');

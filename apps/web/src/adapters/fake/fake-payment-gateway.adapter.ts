@@ -62,7 +62,11 @@ export function createFakePaymentGateway(
     async tokenizeCard(card: CardForm, signal): Promise<CardSummary> {
       await pause(signal);
       failIfScheduled('tokenizeCard');
-      if (Object.keys(validateCard(card, new Date(now()))).length > 0) throw new GatewayError('rejected');
+      const invalid = validateCard(card, new Date(now()));
+      const field = (['number', 'expiry', 'cvc', 'holder'] as const).find(
+        (name) => invalid[name] !== undefined,
+      );
+      if (field) throw new GatewayError('rejected', field);
       const last4 = lastFour(card.number);
       return {
         token: `tok_fake_${randomToken()}_${last4}`,

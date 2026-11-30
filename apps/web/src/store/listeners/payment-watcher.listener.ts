@@ -49,7 +49,7 @@ export function registerPaymentWatcher(
             listenerApi.dispatch(
               paymentSettled({ transaction, settledAt: now(), source: current.source, items: current.items }),
             );
-            listenerApi.dispatch(api.util.invalidateTags(['Product', 'Quote']));
+            listenerApi.dispatch(api.util.invalidateTags(['Product', 'Quote', 'LegalTerms']));
             return;
           }
         } catch (error) {

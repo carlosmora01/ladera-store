@@ -64,7 +64,7 @@ async function call<T>(
 export const api = createApi({
   reducerPath: 'api',
   baseQuery: fakeBaseQuery<ApiError>(),
-  tagTypes: ['Product', 'Quote'],
+  tagTypes: ['Product', 'Quote', 'LegalTerms'],
   endpoints: (build) => ({
     // eslint-disable-next-line @typescript-eslint/no-invalid-void-type
     listProducts: build.query<Product[], void>({
@@ -75,6 +75,7 @@ export const api = createApi({
     getLegalTerms: build.query<LegalTerms, void>({
       queryFn: (_arg, { extra, signal }) =>
         call(extra, (ports) => ports.paymentGateway.getLegalTerms(signal)),
+      providesTags: ['LegalTerms'],
       keepUnusedDataFor: 1_800,
     }),
     quoteOrder: build.query<Quote, readonly CartLine[]>({

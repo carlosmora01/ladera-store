@@ -108,6 +108,21 @@ describe('payment watcher: settling', () => {
     await waitUntil(() => stub.storeApi.quoteOrder.mock.calls.length > quotes);
   });
 
+  it('settling reads the contracts again for the next payment', async () => {
+    const stub = makeStubPorts();
+    stub.storeApi.placeOrder.mockResolvedValue({ transaction: pending, replayed: false });
+    stub.storeApi.getTransaction.mockResolvedValueOnce(pending).mockResolvedValue(approved);
+    const { store } = makeTestStore({ stub });
+    await prepareCheckout(store);
+    await store.dispatch(api.endpoints.getLegalTerms.initiate());
+    await store.dispatch(payOrder());
+    const reads = stub.paymentGateway.getLegalTerms.mock.calls.length;
+
+    await waitUntil(() => store.getState().payment.lastSettled !== null);
+
+    await waitUntil(() => stub.paymentGateway.getLegalTerms.mock.calls.length > reads);
+  });
+
   it('a store rebuilt from storage with a current payment settles it without the UI', async () => {
     const first = makeTestStore();
     first.store.dispatch(paymentStarted(current));

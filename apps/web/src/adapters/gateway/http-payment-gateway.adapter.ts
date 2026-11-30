@@ -1,14 +1,29 @@
 import type { z } from 'zod';
 
-import { detectBrand, onlyDigits, toGatewayExpiry, type CardBrand } from '../../domain/card';
+import { detectBrand, onlyDigits, toGatewayExpiry, type CardBrand, type CardField } from '../../domain/card';
 import { CARD_TOKEN_MAX_AGE_MS, type CardSummary, type LegalTerms } from '../../domain/checkout';
 import type { CardForm } from '../../domain/validation';
 import { ConnectionError, GatewayError } from '../../ports/port.errors';
 import type { PaymentGateway } from '../../ports/payment-gateway.port';
 import { fetchJson, type FetchLike } from '../http/fetch-json';
-import { cardTokenSchema, merchantInfoSchema } from './gateway.schemas';
+import { cardTokenSchema, merchantInfoSchema, rejectionSchema } from './gateway.schemas';
 
 const ONE_MINUTE_MS = 60_000;
+
+/** Los campos de la pasarela, por campo del formulario y en el orden en que se marcan. */
+const REJECTED_FIELDS: readonly (readonly [CardField, readonly string[]])[] = [
+  ['number', ['number']],
+  ['expiry', ['exp_month', 'exp_year']],
+  ['cvc', ['cvc']],
+  ['holder', ['card_holder']],
+];
+
+function rejectedField(body: unknown): CardField | undefined {
+  const parsed = rejectionSchema.safeParse(body);
+  if (!parsed.success) return undefined;
+  const { messages } = parsed.data.error;
+  return REJECTED_FIELDS.find(([, names]) => names.some((name) => name in messages))?.[0];
+}
 
 const toBrand = (gatewayBrand: string | null | undefined, number: string): CardBrand => {
   const brand = gatewayBrand?.toUpperCase();
@@ -39,7 +54,7 @@ export function createHttpPaymentGateway(options: {
       throw new GatewayError(error instanceof ConnectionError ? error.reason : 'network');
     }
     const { status, body } = response;
-    if (status >= 400 && status < 500) throw new GatewayError('rejected');
+    if (status >= 400 && status < 500) throw new GatewayError('rejected', rejectedField(body));
     if (status >= 500) throw new GatewayError('network');
     const parsed = schema.safeParse(body);
     if (status < 200 || status >= 300 || !parsed.success) throw new GatewayError('invalid-response');
@@ -89,7 +104,8 @@ export function createHttpPaymentGateway(options: {
       });
 
       const maxExpiresAt = now() + CARD_TOKEN_MAX_AGE_MS;
-      const gatewayExpiresAt = data.expires_at ? Date.parse(data.expires_at) - ONE_MINUTE_MS : maxExpiresAt;
+      const validUntil = data.validity_ends_at ?? data.expires_at;
+      const gatewayExpiresAt = validUntil ? Date.parse(validUntil) - ONE_MINUTE_MS : maxExpiresAt;
       return {
         token: data.id,
         brand: toBrand(data.brand, number),

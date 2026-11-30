@@ -50,9 +50,17 @@ describe('validateCard', () => {
 
   it('checks the holder', () => {
     const message = 'Escribe el nombre tal como aparece en la tarjeta.';
-    expect(validateCard({ ...validCard, holder: 'Ab' }, TODAY).holder).toBe(message);
     expect(validateCard({ ...validCard, holder: 'Carlos 123' }, TODAY).holder).toBe(message);
     expect(validateCard({ ...validCard, holder: "María O'Neil-Ñáñez" }, TODAY).holder).toBeUndefined();
+  });
+
+  it('asks for a holder of at least 5 characters, as the gateway does', () => {
+    const message = 'Escribe el nombre completo, tal como aparece en la tarjeta.';
+    for (const holder of ['', 'Ab', 'Ana', 'Anas', '  Ana  ']) {
+      expect(validateCard({ ...validCard, holder }, TODAY).holder).toBe(message);
+    }
+    expect(validateCard({ ...validCard, holder: 'Ana G' }, TODAY).holder).toBeUndefined();
+    expect(validateCard({ ...validCard, holder: ' Ana G ' }, TODAY).holder).toBeUndefined();
   });
 
   it('checks the expiry format and that the card has not expired', () => {

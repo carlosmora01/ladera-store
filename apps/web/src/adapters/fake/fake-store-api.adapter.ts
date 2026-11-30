@@ -131,6 +131,7 @@ export function createFakeStoreApi(options: FakeStoreApiOptions = {}): FakeStore
   const outcomeFor = (token: string): { outcome: StoredTransaction['outcome']; delayMs: number } => {
     switch (fakeTokenLast4(token)) {
       case '4242':
+      case '0297':
         return { outcome: 'APPROVED', delayMs: processingMs };
       case '1111':
         return { outcome: 'DECLINED', delayMs: processingMs };

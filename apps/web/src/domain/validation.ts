@@ -44,7 +44,9 @@ export function validateCard(card: CardForm, today = new Date()): Errors<CardFor
     errors.number = 'Revisa el número: no corresponde a una tarjeta válida.';
   }
 
-  if (card.holder.trim().length < 3 || !/^[\p{L} '.-]+$/u.test(card.holder.trim())) {
+  if (card.holder.trim().length < 5) {
+    errors.holder = 'Escribe el nombre completo, tal como aparece en la tarjeta.';
+  } else if (!/^[\p{L} '.-]+$/u.test(card.holder.trim())) {
     errors.holder = 'Escribe el nombre tal como aparece en la tarjeta.';
   }
 

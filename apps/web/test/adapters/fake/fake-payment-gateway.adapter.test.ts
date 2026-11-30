@@ -6,6 +6,7 @@ import {
 } from '../../../src/adapters/fake/fake-payment-gateway.adapter';
 import type { CardForm } from '../../../src/domain/validation';
 import { GatewayError } from '../../../src/ports/port.errors';
+import { failureOf } from '../../support/failure-of';
 
 afterEach(() => {
   jest.useRealTimers();
@@ -73,6 +74,27 @@ describe('tokenizeCard', () => {
       expect(error).toBeInstanceOf(GatewayError);
       expect(error).toMatchObject({ reason: 'rejected' });
       expect(JSON.stringify(error) + String(error)).not.toContain(form.number);
+    }
+  });
+
+  it('names the field that makes the card invalid', async () => {
+    const gateway = setup();
+    const fieldOf = async (form: CardForm) => {
+      const error = await failureOf(gateway.tokenizeCard(form));
+      return error instanceof GatewayError ? error.field : 'not a GatewayError';
+    };
+
+    expect(await fieldOf({ ...card, number: '4242 4242 4242 4241' })).toBe('number');
+    expect(await fieldOf({ ...card, expiry: '03/24' })).toBe('expiry');
+    expect(await fieldOf({ ...card, cvc: '12' })).toBe('cvc');
+    expect(await fieldOf({ ...card, holder: 'Ana' })).toBe('holder');
+  });
+
+  it('tokenizes the Mastercard test cards of the sandbox', async () => {
+    const gateway = setup();
+
+    for (const number of ['2303 7799 5100 0297', '2303 7799 5100 0354']) {
+      expect(await gateway.tokenizeCard({ ...card, number })).toMatchObject({ brand: 'MASTERCARD' });
     }
   });
 

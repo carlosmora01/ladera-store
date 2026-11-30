@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 
-import { detectBrand } from '../../domain/card';
+import { cardFieldOf, detectBrand, type CardField } from '../../domain/card';
 import type { Acceptance, CardSummary, LegalTerms } from '../../domain/checkout';
 import {
   validateCard,
@@ -44,6 +44,13 @@ const EMPTY_DELIVERY: DeliveryForm = {
 };
 
 // Orden de los campos de cada paso: el foco va al primer error.
+const REJECTED_CARD_TEXT: Record<CardField, string> = {
+  number: 'Esta tarjeta no se puede usar.',
+  expiry: 'Revisa la fecha de vencimiento.',
+  cvc: 'Revisa el código de seguridad.',
+  holder: 'Revisa el nombre del titular.',
+};
+
 const CARD_FIELDS: readonly (readonly [keyof CardForm, string])[] = [
   ['number', 'cc-number'],
   ['expiry', 'cc-exp'],
@@ -92,13 +99,18 @@ export function useCheckoutForm({
   const [cvcFocused, setCvcFocused] = useState(false);
   const [busy, setBusy] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  /** El campo que la pasarela rechazó, hasta que la persona lo cambie. */
+  const [rejectedField, setRejectedField] = useState<CardField | null>(null);
 
   const cardErrors: Errors<CardForm> = validateCard(card);
   const deliveryErrors: Errors<DeliveryForm> = validateDelivery(delivery);
   const accepted = acceptedPolicy && acceptedData;
 
   const show = (current: Step, key: string) => submitted[current] || touched[key] === true;
-  const cardError = (key: keyof CardForm) => (show(1, `card.${key}`) ? cardErrors[key] : undefined);
+  const cardError = (key: keyof CardForm) => {
+    if (rejectedField === key) return REJECTED_CARD_TEXT[key];
+    return show(1, `card.${key}`) ? cardErrors[key] : undefined;
+  };
   const deliveryError = (key: keyof DeliveryForm) =>
     show(2, `delivery.${key}`) ? deliveryErrors[key] : undefined;
   const touch = (key: string) => {
@@ -107,6 +119,7 @@ export function useCheckoutForm({
 
   const updateCard = <K extends keyof CardForm>(key: K, value: CardForm[K]) => {
     setCard((current) => ({ ...current, [key]: value }));
+    if (rejectedField === key) setRejectedField(null);
   };
   const updateDelivery = <K extends keyof DeliveryForm>(key: K, value: DeliveryForm[K]) => {
     setDelivery((current) => ({ ...current, [key]: value }));
@@ -139,6 +152,7 @@ export function useCheckoutForm({
     }
     setBusy(true);
     setSubmitError(null);
+    setRejectedField(null);
     try {
       const summary = await onTokenize(card);
       setCardSummary(summary);
@@ -146,8 +160,15 @@ export function useCheckoutForm({
       // El número completo deja de existir en memoria.
       setCard(EMPTY_CARD);
       goTo(2);
-    } catch {
-      setSubmitError('No pudimos verificar la tarjeta. Revisa los datos o inténtalo de nuevo.');
+    } catch (error) {
+      const rejected = cardFieldOf(error);
+      setRejectedField(rejected);
+      if (rejected) {
+        setSubmitted((current) => ({ ...current, 1: true }));
+        focusById(CARD_FIELDS.find(([key]) => key === rejected)?.[1] ?? 'cc-number');
+      } else {
+        setSubmitError('No pudimos verificar la tarjeta. Revisa los datos o inténtalo de nuevo.');
+      }
     } finally {
       setBusy(false);
     }
@@ -156,6 +177,7 @@ export function useCheckoutForm({
   /** Vuelve a la tarjeta guardada y borra lo que se había escrito de la otra. */
   function discardCard() {
     setCard(EMPTY_CARD);
+    setRejectedField(null);
     setCardSummary(savedCard);
     setUseNewCard(false);
   }

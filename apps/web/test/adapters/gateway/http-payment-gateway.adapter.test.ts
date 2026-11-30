@@ -138,14 +138,34 @@ describe('tokenizeCard', () => {
     expect((await gateway.tokenizeCard(card)).expiresAt).toBe(NOW + 30 * MINUTE);
   });
 
+  it('uses validity_ends_at over expires_at when the gateway sends both', async () => {
+    const at = (offsetMs: number) => new Date(NOW + offsetMs).toISOString();
+    const { gateway } = setup([
+      {
+        status: 201,
+        json: tokenResponse({ expires_at: at(2 * MINUTE), validity_ends_at: at(10 * MINUTE) }),
+      },
+      {
+        status: 201,
+        json: tokenResponse({ expires_at: at(2 * MINUTE), validity_ends_at: at(48 * 60 * MINUTE) }),
+      },
+      { status: 201, json: tokenResponse({ expires_at: at(10 * MINUTE), validity_ends_at: null }) },
+    ]);
+
+    expect((await gateway.tokenizeCard(card)).expiresAt).toBe(NOW + 9 * MINUTE);
+    expect((await gateway.tokenizeCard(card)).expiresAt).toBe(NOW + 30 * MINUTE);
+    expect((await gateway.tokenizeCard(card)).expiresAt).toBe(NOW + 9 * MINUTE);
+  });
+
   it('a body without an id or with a bad expires_at is invalid-response', async () => {
     const { gateway } = setup([
       { status: 201, json: { data: { brand: 'VISA', last_four: '4242' } } },
       { status: 201, json: tokenResponse({ expires_at: 'tomorrow' }) },
+      { status: 201, json: tokenResponse({ validity_ends_at: 'tomorrow' }) },
       { status: 201, json: {} },
     ]);
 
-    for (let attempt = 0; attempt < 3; attempt += 1) {
+    for (let attempt = 0; attempt < 4; attempt += 1) {
       await expect(gateway.tokenizeCard(card)).rejects.toMatchObject({ reason: 'invalid-response' });
     }
   });

@@ -52,6 +52,70 @@ describe('the status decides before the body is read', () => {
   });
 });
 
+describe('which field the gateway rejected', () => {
+  const rejection = (messages: Record<string, string[]>) => ({
+    status: 422,
+    json: { error: { type: 'INPUT_VALIDATION_ERROR', messages } },
+  });
+
+  const fieldOf = (error: Error) => (error instanceof GatewayError ? error.field : 'not a GatewayError');
+
+  it('maps number, cvc, expiry and holder to the field of the form', async () => {
+    const { gateway } = setup([
+      rejection({ number: ['El número es inválido'] }),
+      rejection({ cvc: ['El CVC es inválido'] }),
+      rejection({ exp_year: ['El año es inválido'] }),
+      rejection({ exp_month: ['El mes es inválido'] }),
+      rejection({ card_holder: ['El titular es muy corto'] }),
+    ]);
+
+    const fields: unknown[] = [];
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const error = await failureOf(gateway.tokenizeCard(card));
+      expect(error).toMatchObject({ reason: 'rejected' });
+      fields.push(fieldOf(error));
+    }
+
+    expect(fields).toEqual(['number', 'cvc', 'expiry', 'expiry', 'holder']);
+  });
+
+  it('reports the first field of the form when several fail', async () => {
+    const { gateway } = setup([
+      rejection({ card_holder: ['corto'], cvc: ['mal'], number: ['mal'], exp_month: ['mal'] }),
+    ]);
+
+    expect(fieldOf(await failureOf(gateway.tokenizeCard(card)))).toBe('number');
+  });
+
+  it('has no field when the body does not say which one failed', async () => {
+    const { gateway } = setup([
+      rejection({ something_else: ['x'] }),
+      rejection({}),
+      { status: 422, json: { error: { type: 'LEGAL_ID_ERROR' } } },
+      { status: 422, text: '<html></html>' },
+      { status: 401 },
+    ]);
+
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const error = await failureOf(gateway.tokenizeCard(card));
+      expect(error).toMatchObject({ reason: 'rejected' });
+      expect(fieldOf(error)).toBeUndefined();
+    }
+  });
+
+  it('never repeats what the gateway wrote or the card data', async () => {
+    const { gateway } = setup([rejection({ number: ['La tarjeta 4242424242424242 no es válida, cvc 987'] })]);
+
+    const error = await failureOf(gateway.tokenizeCard({ ...card, cvc: '987' }));
+
+    const text = [error.message, JSON.stringify(error)].join(' ');
+    expect(text).not.toContain('no es válida');
+    expect(text).not.toContain('4242424242424242');
+    expect(text).not.toContain('987');
+    expect(error.cause).toBeUndefined();
+  });
+});
+
 describe('failures', () => {
   it('422 is GatewayError rejected', async () => {
     const { gateway } = setup([

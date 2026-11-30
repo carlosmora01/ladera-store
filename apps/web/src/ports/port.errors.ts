@@ -1,3 +1,4 @@
+import type { CardField } from '../domain/card';
 import type { Shortage } from '../domain/cart';
 import type { Quote } from '../domain/checkout';
 
@@ -57,7 +58,10 @@ export class ConnectionError extends Error {
 export class GatewayError extends Error {
   override readonly name = 'GatewayError';
 
-  constructor(readonly reason: 'rejected' | 'network' | 'timeout' | 'invalid-response') {
+  constructor(
+    readonly reason: 'rejected' | 'network' | 'timeout' | 'invalid-response',
+    readonly field?: CardField,
+  ) {
     super(`Payment gateway failure: ${reason}`);
   }
 }

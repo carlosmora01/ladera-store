@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { buildPlaceOrderRequest } from '../../src/domain/checkout';
 import { fingerprintOf } from '../../src/domain/fingerprint';
-import { ConnectionError, StoreApiError } from '../../src/ports/port.errors';
+import { ConnectionError, GatewayError, StoreApiError } from '../../src/ports/port.errors';
 import { api } from '../../src/store/api';
 import { cartActions } from '../../src/store/cart.slice';
 import { checkoutActions } from '../../src/store/checkout.slice';
@@ -20,7 +20,7 @@ import {
   requestKeys,
   usableCard,
 } from '../support/checkout-flow';
-import { STUB_QUOTE } from '../support/stub-ports';
+import { STUB_QUOTE, makeStubPorts } from '../support/stub-ports';
 import { makeTestStore, TEST_NOW } from '../support/test-store';
 import { makeTransaction } from '../support/transaction-fixtures';
 
@@ -79,8 +79,8 @@ describe('payOrder: what it sends', () => {
     const { store, stub } = makeTestStore({ extraMiddleware: [recorder.middleware] });
     await prepareCheckout(store);
     const order = [
-      'checkout/attemptStarted',
       'payment/requested',
+      'checkout/attemptStarted',
       'checkout/attemptAnswered',
       'payment/started',
     ];
@@ -95,6 +95,79 @@ describe('payOrder: what it sends', () => {
 
     expect(seenByTheApi).toEqual(order.slice(0, 2));
     expect(inOrder()).toEqual(order);
+  });
+});
+
+const termsWith = (n: number) => ({
+  endUserPolicy: { token: `accept-${n}`, permalink: 'https://example.com/legal/reglamento-de-prueba.pdf' },
+  personalDataAuth: { token: `personal-${n}`, permalink: 'https://example.com/legal/datos-de-prueba.pdf' },
+});
+
+describe('payOrder: the acceptance tokens', () => {
+  it('two consecutive payments never send the same token', async () => {
+    const stub = makeStubPorts();
+    stub.paymentGateway.getLegalTerms.mockResolvedValueOnce(termsWith(1)).mockResolvedValueOnce(termsWith(2));
+    stub.storeApi.placeOrder.mockRejectedValueOnce(new StoreApiError('INVALID_ORDER', 400));
+    const { store } = makeTestStore({ stub });
+    await prepareCheckout(store);
+
+    await store.dispatch(payOrder());
+    await store.dispatch(payOrder());
+
+    const sent = stub.storeApi.placeOrder.mock.calls.map(([request]) => [
+      request.payment.acceptanceToken,
+      request.payment.personalAuthToken,
+    ]);
+    expect(sent).toEqual([
+      ['accept-1', 'personal-1'],
+      ['accept-2', 'personal-2'],
+    ]);
+    expect(stub.paymentGateway.getLegalTerms).toHaveBeenCalledTimes(2);
+  });
+
+  it('reads the contracts again even when they are cached', async () => {
+    const stub = makeStubPorts();
+    stub.paymentGateway.getLegalTerms.mockResolvedValueOnce(termsWith(1)).mockResolvedValueOnce(termsWith(2));
+    const { store } = makeTestStore({ stub });
+    await prepareCheckout(store);
+    await store.dispatch(api.endpoints.getLegalTerms.initiate());
+    expect(stub.paymentGateway.getLegalTerms).toHaveBeenCalledTimes(1);
+
+    await store.dispatch(payOrder());
+
+    expect(stub.paymentGateway.getLegalTerms).toHaveBeenCalledTimes(2);
+    expect(stub.storeApi.placeOrder.mock.calls[0]?.[0].payment.acceptanceToken).toBe('accept-2');
+  });
+
+  it('does not ask for new tokens when it resends an attempt in flight', async () => {
+    const stub = makeStubPorts();
+    stub.paymentGateway.getLegalTerms.mockResolvedValue(termsWith(1));
+    stub.storeApi.placeOrder.mockRejectedValueOnce(new ConnectionError('network'));
+    const { store } = makeTestStore({ stub });
+    await prepareCheckout(store);
+    await store.dispatch(payOrder());
+    stub.paymentGateway.getLegalTerms.mockResolvedValue(termsWith(2));
+
+    await store.dispatch(payOrder());
+
+    expect(stub.paymentGateway.getLegalTerms).toHaveBeenCalledTimes(1);
+    const [first, second] = stub.storeApi.placeOrder.mock.calls;
+    expect(second?.[0]).toEqual(first?.[0]);
+    expect(second?.[0].payment.acceptanceToken).toBe('accept-1');
+  });
+
+  it('sends nothing when the contracts cannot be read, and lets the person try again', async () => {
+    const stub = makeStubPorts();
+    stub.paymentGateway.getLegalTerms.mockRejectedValueOnce(new GatewayError('network'));
+    const { store } = makeTestStore({ stub });
+    await prepareCheckout(store);
+
+    expect(await store.dispatch(payOrder())).toEqual({ ok: false, error: { kind: 'connection' } });
+
+    expect(stub.storeApi.placeOrder).not.toHaveBeenCalled();
+    expect(store.getState().payment.paying).toBe(false);
+    expect(store.getState().checkout.attempt).toBeNull();
+    expect(await store.dispatch(payOrder())).toMatchObject({ ok: true });
   });
 });
 

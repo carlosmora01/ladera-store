@@ -1,8 +1,10 @@
 import type { CardBrand } from '../domain/card';
-import { applyShortages, describeAdjustments } from '../domain/cart';
+import { applyShortages, describeAdjustments, type CartLine } from '../domain/cart';
 import {
   buildPlaceOrderRequest,
   isCardUsable,
+  type Acceptance,
+  type CardSummary,
   type CheckoutSource,
   type PlaceOrderRequest,
   type Quote,
@@ -10,11 +12,12 @@ import {
 import { fingerprintOf } from '../domain/fingerprint';
 import { newIdempotencyKey } from '../domain/ids';
 import type { Transaction } from '../domain/transaction';
+import type { DeliveryForm } from '../domain/validation';
 import { api, toApiError, type ApiError } from './api';
 import { paymentFailed, paymentRequested, paymentStarted } from './app.actions';
 import { cartActions } from './cart.slice';
 import { checkoutActions } from './checkout.slice';
-import type { AppThunk } from './make-store';
+import type { AppDispatch, AppThunk } from './make-store';
 import { selectCheckoutLines, selectProducts } from './selectors';
 import type { RootState } from './root-reducer';
 
@@ -31,37 +34,48 @@ export type PayError =
 
 export type PayResult = { ok: true; transaction: Transaction } | { ok: false; error: PayError };
 
+type PayDispatch = AppDispatch;
+
 interface Shipment {
   key: string;
   request: PlaceOrderRequest;
   source: CheckoutSource;
   card: { brand: CardBrand; last4: string };
-  /** Un intento nuevo se registra antes de enviarlo. */
-  newAttempt: { fingerprint: string } | null;
+}
+
+/** Lo que hace falta para armar un intento nuevo, ya comprobado. */
+interface Ready {
+  lines: readonly CartLine[];
+  quote: Quote;
+  delivery: DeliveryForm;
+  card: CardSummary;
 }
 
 const fail = (error: PayError): PayResult => ({ ok: false, error });
 
-/** Arma el envío de un intento nuevo con lo que hay en el estado, o dice qué falta. */
-function prepare(state: RootState, now: number): Shipment | PayError {
-  const { delivery, card, acceptance, attempt } = state.checkout;
+/** Lo que hay en el estado para un intento nuevo, o qué falta. */
+function check(state: RootState, now: number): Ready | PayError {
+  const { delivery, card, acceptance } = state.checkout;
   const lines = selectCheckoutLines(state);
   const quote = lines.length > 0 ? api.endpoints.quoteOrder.select(lines)(state).data : undefined;
   if (!delivery || !card || !acceptance || !quote) return { kind: 'incomplete' };
   if (!isCardUsable(card, now)) return { kind: 'card-expired' };
-
-  const request = buildPlaceOrderRequest({ lines, quote, delivery, card, acceptance });
-  const fingerprint = fingerprintOf(request);
-  return {
-    key: attempt?.fingerprint === fingerprint ? attempt.key : newIdempotencyKey(),
-    request,
-    source: state.checkout.source,
-    card: { brand: card.brand, last4: card.last4 },
-    newAttempt: { fingerprint },
-  };
+  return { lines, quote, delivery, card };
 }
 
-const isPayError = (value: Shipment | PayError): value is PayError => 'kind' in value;
+const isPayError = (value: Ready | PayError): value is PayError => 'kind' in value;
+
+/** Cada intento nuevo lleva contratos nuevos: la pasarela los gasta al usarlos, también si rechaza. */
+async function readAcceptance(dispatch: PayDispatch): Promise<Acceptance | null> {
+  try {
+    const terms = await dispatch(
+      api.endpoints.getLegalTerms.initiate(undefined, { subscribe: false, forceRefetch: true }),
+    ).unwrap();
+    return { acceptanceToken: terms.endUserPolicy.token, personalAuthToken: terms.personalDataAuth.token };
+  } catch {
+    return null;
+  }
+}
 
 /** Un 5xx o un código desconocido no es definitivo: el API pudo haber creado la transacción. */
 const isDefinitive = (error: ApiError): error is Extract<ApiError, { kind: 'api' }> =>
@@ -75,25 +89,32 @@ export const payOrder =
     if (state.payment.paying || state.payment.current) return fail({ kind: 'incomplete' });
 
     const { attempt } = state.checkout;
-    const prepared: Shipment | PayError = attempt?.inFlight
-      ? {
-          key: attempt.key,
-          request: attempt.request,
-          source: attempt.source,
-          card: attempt.card,
-          newAttempt: null,
-        }
-      : prepare(state, now());
-    if (isPayError(prepared)) return fail(prepared);
-
-    const { key, request, source, card, newAttempt } = prepared;
-    if (newAttempt) {
-      dispatch(
-        checkoutActions.attemptStarted({ key, fingerprint: newAttempt.fingerprint, request, source, card }),
-      );
+    let shipment: Shipment;
+    if (attempt?.inFlight) {
+      shipment = { key: attempt.key, request: attempt.request, source: attempt.source, card: attempt.card };
+      dispatch(paymentRequested());
+    } else {
+      const ready = check(state, now());
+      if (isPayError(ready)) return fail(ready);
+      // `paying` se enciende antes de cualquier espera: un segundo clic ya no encuentra nada que pagar.
+      dispatch(paymentRequested());
+      const acceptance = await readAcceptance(dispatch);
+      if (!acceptance) {
+        dispatch(paymentFailed());
+        return fail({ kind: 'connection' });
+      }
+      const request = buildPlaceOrderRequest({ ...ready, acceptance });
+      const fingerprint = fingerprintOf(request);
+      shipment = {
+        key: attempt?.fingerprint === fingerprint ? attempt.key : newIdempotencyKey(),
+        request,
+        source: state.checkout.source,
+        card: { brand: ready.card.brand, last4: ready.card.last4 },
+      };
+      dispatch(checkoutActions.attemptStarted({ ...shipment, fingerprint }));
     }
-    dispatch(paymentRequested());
 
+    const { key, request, source, card } = shipment;
     try {
       const { transaction } = await ports.storeApi.placeOrder(request, key);
       dispatch(checkoutActions.attemptAnswered());
@@ -125,7 +146,7 @@ export const payOrder =
 async function answerFor(
   error: Extract<ApiError, { kind: 'api' }>,
   request: PlaceOrderRequest,
-  dispatch: Parameters<ReturnType<typeof payOrder>>[0],
+  dispatch: PayDispatch,
   getState: () => RootState,
 ): Promise<PayError> {
   switch (error.code) {
