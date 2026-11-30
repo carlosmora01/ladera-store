@@ -91,6 +91,13 @@ describe('validateDelivery', () => {
     });
   });
 
+  it('requires the region to be one of the departments of the list', () => {
+    const message = 'Elige un departamento.';
+    expect(validateDelivery({ ...validDelivery, region: 'Atlantis' }).region).toBe(message);
+    expect(validateDelivery({ ...validDelivery, region: 'Bogotá D.C.' }).region).toBe(message);
+    expect(validateDelivery({ ...validDelivery, region: 'Bogotá D. C.' })).toEqual({});
+  });
+
   it('counts the digits of the phone, not its format', () => {
     expect(validateDelivery({ ...validDelivery, phone: '(311) 234-5678' })).toEqual({});
     expect(validateDelivery({ ...validDelivery, phone: '311 234 567' }).phone).toBe(

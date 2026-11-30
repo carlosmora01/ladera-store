@@ -30,13 +30,15 @@ export const maxAddable = (stock: number, inCart: number): number => Math.max(0,
 export const removeLine = (lines: readonly CartLine[], productId: string): CartLine[] =>
   lines.filter((line) => line.productId !== productId);
 
+const toWholeQuantity = (quantity: number): number => (Number.isFinite(quantity) ? Math.floor(quantity) : 0);
+
 export function setLineQuantity(
   lines: readonly CartLine[],
   productId: string,
   quantity: number,
   stock: number,
 ): CartLine[] {
-  const capped = Math.min(quantity, limitFor(stock));
+  const capped = Math.min(toWholeQuantity(quantity), limitFor(stock));
   if (capped <= 0) return removeLine(lines, productId);
   const exists = lines.some((line) => line.productId === productId);
   return exists
@@ -53,7 +55,12 @@ export function addToCart(
   quantity: number,
   stock: number,
 ): CartLine[] {
-  return setLineQuantity(lines, productId, quantityInCart(lines, productId) + quantity, stock);
+  return setLineQuantity(
+    lines,
+    productId,
+    quantityInCart(lines, productId) + toWholeQuantity(quantity),
+    stock,
+  );
 }
 
 export const cartCount = (lines: readonly CartLine[]): number =>
@@ -112,6 +119,8 @@ export function applyShortages(
   return { lines: next, adjusted };
 }
 
+const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+
 export function describeAdjustments(adjusted: readonly Adjustment[]): string {
   const sentences = adjusted.map((adjustment) =>
     adjustment.to === 0
@@ -119,7 +128,7 @@ export function describeAdjustments(adjusted: readonly Adjustment[]): string {
       : `de ${adjustment.name} solo ${adjustment.to === 1 ? 'queda 1 bolsa' : `quedan ${adjustment.to} bolsas`}.`,
   );
   const [first, ...rest] = sentences;
-  return first === undefined ? '' : [`Ajustamos tu pedido: ${first}`, ...rest].join(' ');
+  return first === undefined ? '' : [`Ajustamos tu pedido: ${first}`, ...rest.map(capitalize)].join(' ');
 }
 
 /** "3 cafés, 5 bolsas" o "Geisha, 1 bolsa" */

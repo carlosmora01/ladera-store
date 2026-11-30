@@ -131,6 +131,42 @@ describe('fetchJson', () => {
     expect(jest.getTimerCount()).toBe(0);
   });
 
+  it('aborts the request when the signal of the caller aborts', async () => {
+    const caller = new AbortController();
+    const fetchFn = scriptedFetch([{ hangs: true }]);
+
+    const pending = failureOf(fetchJson(fetchFn, '/x', { signal: caller.signal, timeoutMs: 10_000 }));
+    expect(fetchFn.calls[0]?.init.signal?.aborted).toBe(false);
+    caller.abort();
+
+    expect(await pending).toMatchObject({ reason: 'network' });
+    expect(fetchFn.calls[0]?.init.signal?.aborted).toBe(true);
+  });
+
+  it('aborts at once when the signal of the caller was already aborted', async () => {
+    const caller = new AbortController();
+    caller.abort();
+    const fetchFn = scriptedFetch([{ hangs: true }]);
+
+    const error = await failureOf(fetchJson(fetchFn, '/x', { signal: caller.signal, timeoutMs: 10_000 }));
+
+    expect(error).toMatchObject({ reason: 'network' });
+  });
+
+  it('still times out with a signal of the caller and stops listening to it afterwards', async () => {
+    jest.useFakeTimers();
+    const caller = new AbortController();
+    const fetchFn = scriptedFetch([{ hangs: true }, { json: {} }]);
+
+    const pending = failureOf(fetchJson(fetchFn, '/x', { signal: caller.signal, timeoutMs: 1_000 }));
+    await jest.advanceTimersByTimeAsync(1_000);
+    expect(await pending).toMatchObject({ reason: 'timeout' });
+
+    await fetchJson(fetchFn, '/y', { signal: caller.signal, timeoutMs: 1_000 });
+    caller.abort();
+    expect(fetchFn.calls[1]?.init.signal?.aborted).toBe(false);
+  });
+
   it('never puts the url or the body of the request in the error', async () => {
     const fetchFn = scriptedFetch([{ fails: new TypeError('Failed to fetch') }]);
 

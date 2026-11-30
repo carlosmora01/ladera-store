@@ -66,3 +66,9 @@ export function scriptedFetch(responses: readonly ScriptedResponse[]): FetchLike
   };
   return Object.assign(fetchFn, { calls });
 }
+
+/** El cuerpo JSON que mandó una llamada. */
+export function sentJson(call: ScriptedCall | undefined): unknown {
+  const body = call?.init.body;
+  return typeof body === 'string' ? JSON.parse(body) : undefined;
+}
