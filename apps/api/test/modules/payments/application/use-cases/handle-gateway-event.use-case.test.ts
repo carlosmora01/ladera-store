@@ -50,30 +50,24 @@ function anEvent(
   };
 }
 
-// Hace de checkout: resolver es idempotente y una referencia desconocida responde found: false.
-class IdempotentPaymentResults implements PaymentResults {
+// Hace de checkout: guarda cada llamada; una referencia desconocida responde found: false.
+// La repetición contra el SettleTransaction real se prueba en la composición.
+class RecordingPaymentResults implements PaymentResults {
   readonly calls: SettleInput[] = [];
-  readonly changes: SettleInput[] = [];
-  private readonly statuses = new Map<string, string>();
 
   settle(input: SettleInput): Promise<{ found: boolean }> {
     this.calls.push(input);
-    if (input.reference !== REFERENCE) return Promise.resolve({ found: false });
-    if (this.statuses.get(input.reference) !== input.status) {
-      this.statuses.set(input.reference, input.status);
-      this.changes.push(input);
-    }
-    return Promise.resolve({ found: true });
+    return Promise.resolve({ found: input.reference === REFERENCE });
   }
 }
 
 describe('HandleGatewayEvent', () => {
-  let results: IdempotentPaymentResults;
+  let results: RecordingPaymentResults;
   let logger: MemoryLogger;
   let handle: HandleGatewayEvent;
 
   beforeEach(() => {
-    results = new IdempotentPaymentResults();
+    results = new RecordingPaymentResults();
     logger = new MemoryLogger();
     handle = new HandleGatewayEvent({
       results,
@@ -152,16 +146,6 @@ describe('HandleGatewayEvent', () => {
     });
     expect(results.calls).toEqual([]);
     expect(logger.at('warn').map((entry) => entry.message)).toEqual(['gateway event with an unknown status']);
-  });
-
-  it('a replayed event settles once', async () => {
-    const event = anEvent();
-
-    expect(await handle.execute({ body: event })).toEqual({ ok: true, value: { handled: true } });
-    expect(await handle.execute({ body: event })).toEqual({ ok: true, value: { handled: true } });
-
-    expect(results.calls).toHaveLength(2);
-    expect(results.changes).toHaveLength(1);
   });
 
   it('a transaction that checkout does not know is acknowledged with a warning', async () => {
