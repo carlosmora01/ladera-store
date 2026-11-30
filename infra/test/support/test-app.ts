@@ -3,7 +3,11 @@ import { fileURLToPath } from 'node:url';
 
 import { App, Stack } from 'aws-cdk-lib';
 
-import type { BootstrapDeployConfig, StageDeployConfig } from '../../src/config/deploy-config.js';
+import type {
+  BootstrapDeployConfig,
+  CustomDomain,
+  StageDeployConfig,
+} from '../../src/config/deploy-config.js';
 import { REGION } from '../../src/config/names.js';
 
 // Valores evidentemente de ejemplo: nada de esto es real.
@@ -12,6 +16,12 @@ export const TEST_ALERT_EMAIL = 'alerts@example.com';
 export const TEST_REPOSITORY = 'example-owner/ladera-store';
 export const TEST_GATEWAY_BASE_URL = 'https://api.payment-gateway.example/v1';
 export const TEST_GATEWAY_ORIGIN = 'https://api.payment-gateway.example';
+export const TEST_DOMAIN = 'example.com';
+export const TEST_HOSTED_ZONE_ID = 'Z0000000000EXAMPLE';
+export const TEST_CUSTOM_DOMAIN: CustomDomain = {
+  domainName: TEST_DOMAIN,
+  hostedZoneId: TEST_HOSTED_ZONE_ID,
+};
 
 /** Carpeta con los paquetes de mentira de las tres funciones (ruta absoluta). */
 export const STUB_ASSETS_DIR = fileURLToPath(new URL('../fixtures/lambda-assets', import.meta.url));
@@ -48,6 +58,7 @@ export function testStageConfig(overrides: Partial<StageDeployConfig> = {}): Sta
     gatewayBaseUrl: TEST_GATEWAY_BASE_URL,
     gatewayOrigin: TEST_GATEWAY_ORIGIN,
     lambdaAssetsDir: STUB_ASSETS_DIR,
+    customDomain: undefined,
     ...overrides,
   };
 }

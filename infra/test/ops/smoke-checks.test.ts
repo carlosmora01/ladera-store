@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from '@jest/globals';
 
 import { formatSmokeResult, runSmokeChecks } from '../../src/ops/smoke-checks.js';
 import type { SmokeResult } from '../../src/ops/smoke-checks.js';
+import { TEST_DOMAIN } from '../support/test-app.js';
 import { BODY_MARKER, HEADER_MARKER, HEALTHY_SITE, startFakeDeployment } from './fake-deployment.js';
 import type { FakeDeployment, Routes } from './fake-deployment.js';
 
@@ -15,7 +16,24 @@ const CHECK_NAMES = [
   'API refuses calls that skip CloudFront',
 ];
 
+const PUBLIC_API_CHECK = 'public API answers on its own domain';
+const WWW_CHECK = 'www redirects to the apex';
+const WWW_URL = `https://www.${TEST_DOMAIN}/cafes/smoke-redirect?smoke=1`;
+const APEX_URL = `https://${TEST_DOMAIN}/cafes/smoke-redirect?smoke=1`;
+
 const started: FakeDeployment[] = [];
+
+// Un `fetch` que contesta por `www.` y deja pasar lo demás al servidor de prueba.
+function fetchWithWww(reply: Response): { fetchImpl: typeof fetch; wwwRequests: string[] } {
+  const wwwRequests: string[] = [];
+  const fetchImpl: typeof fetch = (input, init) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    if (!url.startsWith(`https://www.${TEST_DOMAIN}/`)) return fetch(input, init);
+    wwwRequests.push(url);
+    return Promise.resolve(reply);
+  };
+  return { fetchImpl, wwwRequests };
+}
 
 async function smoke(overrides: { site?: Routes; api?: Routes } = {}, timeoutMs?: number) {
   const deployment = await startFakeDeployment(overrides);
@@ -45,6 +63,67 @@ describe('runSmokeChecks', () => {
     expect(results.map((result) => result.name)).toEqual(CHECK_NAMES);
     expect(failedNames(results)).toEqual([]);
     expect(resultNamed(results, 'deep link serves the SPA').detail).toBe('HTTP 200 text/html');
+  });
+
+  it('smoke checks the public API and the www redirect only when given', async () => {
+    const deployment = await startFakeDeployment();
+    started.push(deployment);
+    const base = { siteUrl: deployment.siteUrl, apiEndpoint: deployment.apiEndpoint };
+    const redirect = new Response(null, { status: 301, headers: { location: APEX_URL } });
+    const { fetchImpl, wwwRequests } = fetchWithWww(redirect);
+    const names = async (extra: object) =>
+      (await runSmokeChecks({ ...base, fetchImpl, ...extra })).map((r) => r.name);
+
+    expect(await names({})).toEqual(CHECK_NAMES);
+    expect(await names({ publicApiUrl: deployment.siteUrl })).toEqual([...CHECK_NAMES, PUBLIC_API_CHECK]);
+    expect(await names({ domain: TEST_DOMAIN })).toEqual([...CHECK_NAMES, WWW_CHECK]);
+    expect(wwwRequests).toEqual([WWW_URL]);
+
+    const full = await runSmokeChecks({
+      ...base,
+      fetchImpl,
+      publicApiUrl: deployment.siteUrl,
+      domain: TEST_DOMAIN,
+    });
+
+    expect(full.map((result) => result.name)).toEqual([...CHECK_NAMES, PUBLIC_API_CHECK, WWW_CHECK]);
+    expect(failedNames(full)).toEqual([]);
+    expect(resultNamed(full, WWW_CHECK).detail).toBe('HTTP 301 unknown');
+  });
+
+  it('fails when the public API is unhealthy or www does not redirect to the apex', async () => {
+    const deployment = await startFakeDeployment();
+    started.push(deployment);
+    const wrongPlace = new Response(null, {
+      status: 301,
+      headers: { location: 'https://elsewhere.example/' },
+    });
+    const notRedirected = new Response('<html></html>', {
+      status: 200,
+      headers: { 'content-type': 'text/html' },
+    });
+    const input = {
+      siteUrl: deployment.siteUrl,
+      apiEndpoint: deployment.apiEndpoint,
+      domain: TEST_DOMAIN,
+      // La URL pública del API apunta al servidor que rechaza las llamadas directas.
+      publicApiUrl: deployment.apiEndpoint,
+    };
+
+    const misplaced = await runSmokeChecks({ ...input, fetchImpl: fetchWithWww(wrongPlace).fetchImpl });
+    const plain = await runSmokeChecks({ ...input, fetchImpl: fetchWithWww(notRedirected).fetchImpl });
+
+    expect(failedNames(misplaced)).toEqual([PUBLIC_API_CHECK, WWW_CHECK]);
+    expect(resultNamed(misplaced, PUBLIC_API_CHECK).detail).toBe(
+      'HTTP 403 application/json; missing: status 200, Cache-Control no-store',
+    );
+    expect(resultNamed(misplaced, WWW_CHECK).detail).toBe(
+      'HTTP 301 unknown; missing: redirect to the apex with path and query',
+    );
+    expect(resultNamed(plain, WWW_CHECK).detail).toBe(
+      'HTTP 200 text/html; missing: status 301, redirect to the apex with path and query',
+    );
+    for (const result of [...misplaced, ...plain]) expect(result.detail).not.toContain(TEST_DOMAIN);
   });
 
   it('fails when an API 404 comes back as the SPA', async () => {

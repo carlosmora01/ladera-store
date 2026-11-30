@@ -6,8 +6,11 @@ import { DeployConfigError, loadDeployConfig } from '../../src/config/deploy-con
 import {
   TEST_ACCOUNT,
   TEST_ALERT_EMAIL,
+  TEST_CUSTOM_DOMAIN,
+  TEST_DOMAIN,
   TEST_GATEWAY_BASE_URL,
   TEST_GATEWAY_ORIGIN,
+  TEST_HOSTED_ZONE_ID,
   TEST_REPOSITORY,
 } from '../support/test-app.js';
 
@@ -168,6 +171,59 @@ describe('loadDeployConfig', () => {
     expect(config).toMatchObject({
       lambdaAssetsDir: resolve(INFRA_ROOT, 'test', 'fixtures', 'lambda-assets'),
     });
+  });
+
+  it('accepts DOMAIN_NAME with HOSTED_ZONE_ID and rejects either alone', () => {
+    const both = { ...stageEnv, DOMAIN_NAME: TEST_DOMAIN, HOSTED_ZONE_ID: TEST_HOSTED_ZONE_ID };
+
+    expect(loadDeployConfig(both, options)).toMatchObject({ customDomain: TEST_CUSTOM_DOMAIN });
+    expect(loadDeployConfig(stageEnv, options)).toMatchObject({ customDomain: undefined });
+    expect(loadDeployConfig({ ...both, DOMAIN_NAME: '  ', HOSTED_ZONE_ID: '' }, options)).toMatchObject({
+      customDomain: undefined,
+    });
+    for (const alone of [
+      { ...stageEnv, DOMAIN_NAME: TEST_DOMAIN },
+      { ...stageEnv, HOSTED_ZONE_ID: TEST_HOSTED_ZONE_ID },
+    ]) {
+      const error = failureOf(alone);
+
+      expect(error.variables).toEqual(['DOMAIN_NAME', 'HOSTED_ZONE_ID']);
+      expect(error.message).toContain('DOMAIN_NAME');
+      expect(error.message).toContain('HOSTED_ZONE_ID');
+    }
+  });
+
+  it('rejects a domain with uppercase, a scheme or a trailing dot', () => {
+    const invalid = [
+      'Example.com',
+      'https://example.com',
+      'example.com.',
+      'example.com/path',
+      'example',
+      'exa mple.com',
+      '-example.com',
+      'example-.com',
+      'example..com',
+      '.example.com',
+      `${'a'.repeat(64)}.com`,
+    ];
+    for (const value of invalid) {
+      const error = failureOf({ ...stageEnv, DOMAIN_NAME: value, HOSTED_ZONE_ID: TEST_HOSTED_ZONE_ID });
+
+      expect(error.variables).toEqual(['DOMAIN_NAME']);
+      expect(error.message).not.toContain(value);
+    }
+    for (const value of ['z0000000000example', 'Z', '/hostedzone/Z0000000000EXAMPLE', 'Z000 0']) {
+      expect(failureOf({ ...stageEnv, DOMAIN_NAME: TEST_DOMAIN, HOSTED_ZONE_ID: value }).variables).toEqual([
+        'HOSTED_ZONE_ID',
+      ]);
+    }
+    expect(
+      loadDeployConfig(
+        { ...stageEnv, DOMAIN_NAME: 'tienda.example.co', HOSTED_ZONE_ID: 'Z1' + 'A'.repeat(30) },
+        options,
+      ),
+    ).toMatchObject({ customDomain: { domainName: 'tienda.example.co' } });
   });
 
   it('collects every problem in one error', () => {

@@ -50,6 +50,7 @@ function buildStage(app: App, config: StageDeployConfig): readonly Stack[] {
     gatewayBaseUrl: config.gatewayBaseUrl,
     alertEmail: config.alertEmail,
     assets,
+    customDomain: config.customDomain,
   });
   const web = new WebStack(app, stackName(stage, 'web'), {
     ...common,
@@ -57,6 +58,7 @@ function buildStage(app: App, config: StageDeployConfig): readonly Stack[] {
     stage,
     apiDomainName: api.apiDomainName,
     gatewayOrigin: config.gatewayOrigin,
+    customDomain: config.customDomain,
   });
   return [data, api, web];
 }

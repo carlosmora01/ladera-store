@@ -74,6 +74,40 @@ describe('npm run smoke', () => {
     expect(lines.every((line) => line.startsWith('ok   '))).toBe(true);
   });
 
+  it('adds the public API check when --public-api is given', async () => {
+    const fake = await deployment();
+
+    const run = await runCli([
+      '--site',
+      fake.siteUrl,
+      '--api',
+      fake.apiEndpoint,
+      '--public-api',
+      fake.siteUrl,
+    ]);
+
+    expect(run.code).toBe(0);
+    expect(run.stdout.trim().split('\n')).toHaveLength(8);
+    expect(run.stdout).toContain('ok   public API answers on its own domain');
+  });
+
+  it('adds the www redirect check when --domain is given', async () => {
+    const fake = await deployment();
+
+    const run = await runCli([
+      '--site',
+      fake.siteUrl,
+      '--api',
+      fake.apiEndpoint,
+      '--domain',
+      'unreachable.invalid',
+    ]);
+
+    expect(run.code).toBe(1);
+    expect(run.stdout).toContain('FAIL www redirects to the apex: ');
+    expect(run.stdout).not.toContain('unreachable.invalid');
+  });
+
   it('prints FAIL lines and exits 1 when a check fails', async () => {
     const fake = await deployment({
       '/cafes/smoke-deep-link': { status: 403, type: 'application/xml', body: '' },

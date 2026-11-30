@@ -1,4 +1,5 @@
-import { CfnOutput, Duration, RemovalPolicy, Stack, type StackProps } from 'aws-cdk-lib';
+import { CfnOutput, RemovalPolicy, Stack, type StackProps } from 'aws-cdk-lib';
+import type { ICertificate } from 'aws-cdk-lib/aws-certificatemanager';
 import {
   AllowedMethods,
   CachePolicy,
@@ -7,35 +8,34 @@ import {
   FunctionCode,
   FunctionEventType,
   FunctionRuntime,
-  HeadersFrameOption,
-  HeadersReferrerPolicy,
   HttpVersion,
-  OriginProtocolPolicy,
-  OriginRequestPolicy,
-  OriginSslPolicy,
   PriceClass,
-  ResponseHeadersPolicy,
+  SecurityPolicyProtocol,
   ViewerProtocolPolicy,
-  type ResponseCustomHeader,
 } from 'aws-cdk-lib/aws-cloudfront';
-import { HttpOrigin, S3BucketOrigin } from 'aws-cdk-lib/aws-cloudfront-origins';
+import { S3BucketOrigin } from 'aws-cdk-lib/aws-cloudfront-origins';
 import { Role } from 'aws-cdk-lib/aws-iam';
+import type { IHostedZone } from 'aws-cdk-lib/aws-route53';
 import { BlockPublicAccess, Bucket, BucketEncryption, ObjectOwnership } from 'aws-cdk-lib/aws-s3';
-import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import type { Construct } from 'constructs';
 
+import type { CustomDomain } from '../config/deploy-config.js';
 import {
   DEPLOY_ROLE_NAME,
-  ORIGIN_VERIFY_HEADER,
+  EDGE_RESOURCES,
   OUTPUTS,
-  parameterNames,
+  WWW_SUBDOMAIN,
   resourceName,
   type Stage,
 } from '../config/names.js';
+import { createApiBehavior } from '../constructs/api-behavior.js';
 import {
-  API_CONTENT_SECURITY_POLICY,
-  buildSiteContentSecurityPolicy,
-} from '../edge/content-security-policy.js';
+  addAliasRecords,
+  createDnsCertificate,
+  hostName,
+  importHostedZone,
+} from '../constructs/custom-domain.js';
+import { createApiHeadersPolicy, createSiteHeadersPolicy } from '../constructs/security-headers.js';
 import { SPA_REWRITE_FUNCTION_PATH } from '../edge/spa-rewrite.js';
 
 export interface WebStackProps extends StackProps {
@@ -44,17 +44,17 @@ export interface WebStackProps extends StackProps {
   readonly apiDomainName: string;
   /** `https://host[:puerto]` de la pasarela de pagos; va en `connect-src`. */
   readonly gatewayOrigin: string;
+  /** Con dominio propio, la tienda sirve en `<dominio>` y `www.<dominio>`. */
+  readonly customDomain?: CustomDomain;
+}
+
+interface SiteDomain {
+  readonly zone: IHostedZone;
+  readonly names: readonly string[];
+  readonly certificate: ICertificate;
 }
 
 const API_PATH_PATTERN = '/api/*';
-const API_READ_TIMEOUT = Duration.seconds(30);
-const HSTS_MAX_AGE = Duration.days(730);
-const PERMISSIONS_POLICY = 'camera=(), microphone=(), geolocation=(), payment=()';
-
-const COMMON_CUSTOM_HEADERS: readonly ResponseCustomHeader[] = [
-  { header: 'Permissions-Policy', value: PERMISSIONS_POLICY, override: true },
-  { header: 'Cross-Origin-Opener-Policy', value: 'same-origin', override: true },
-];
 
 /** El borde: bucket privado, CloudFront con OAC, ruta `/api/*` al API HTTP y cabeceras de seguridad. */
 export class WebStack extends Stack {
@@ -62,7 +62,7 @@ export class WebStack extends Stack {
   readonly distribution: Distribution;
 
   constructor(scope: Construct, id: string, props: WebStackProps) {
-    const { stage, apiDomainName, gatewayOrigin, ...stackProps } = props;
+    const { stage, apiDomainName, gatewayOrigin, customDomain, ...stackProps } = props;
     super(scope, id, stackProps);
 
     this.bucket = new Bucket(this, 'SiteBucket', {
@@ -75,39 +75,35 @@ export class WebStack extends Stack {
     });
 
     const spaRewrite = new CloudFrontFunction(this, 'SpaRewrite', {
-      functionName: resourceName(stage, 'spa-rewrite'),
+      functionName: resourceName(stage, EDGE_RESOURCES.spaRewrite),
       runtime: FunctionRuntime.JS_2_0,
       code: FunctionCode.fromFile({ filePath: SPA_REWRITE_FUNCTION_PATH }),
     });
-    const siteHeaders = this.createHeadersPolicy(
-      'SiteHeaders',
-      resourceName(stage, 'site-headers'),
-      buildSiteContentSecurityPolicy(gatewayOrigin),
-    );
-    const apiHeaders = this.createHeadersPolicy(
-      'ApiHeaders',
-      resourceName(stage, 'api-headers'),
-      API_CONTENT_SECURITY_POLICY,
-      [{ header: 'Cache-Control', value: 'no-store', override: true }],
-    );
-
-    // CloudFormation resuelve el parámetro en cada despliegue: en la plantilla solo está su nombre.
-    const originSecret = StringParameter.valueForStringParameter(
+    const siteHeaders = createSiteHeadersPolicy(
       this,
-      parameterNames(stage).originVerifySecret,
+      'SiteHeaders',
+      resourceName(stage, EDGE_RESOURCES.siteHeaders),
+      gatewayOrigin,
     );
-    const apiOrigin = new HttpOrigin(apiDomainName, {
-      protocolPolicy: OriginProtocolPolicy.HTTPS_ONLY,
-      originSslProtocols: [OriginSslPolicy.TLS_V1_2],
-      readTimeout: API_READ_TIMEOUT,
-      customHeaders: { [ORIGIN_VERIFY_HEADER]: originSecret },
-    });
+    const apiHeaders = createApiHeadersPolicy(
+      this,
+      'ApiHeaders',
+      resourceName(stage, EDGE_RESOURCES.apiHeaders),
+    );
+    const domain = customDomain === undefined ? undefined : this.createSiteDomain(customDomain);
 
     this.distribution = new Distribution(this, 'Distribution', {
       comment: resourceName(stage),
       defaultRootObject: 'index.html',
       priceClass: PriceClass.PRICE_CLASS_ALL,
       httpVersion: HttpVersion.HTTP2_AND_3,
+      ...(domain === undefined
+        ? {}
+        : {
+            domainNames: [...domain.names],
+            certificate: domain.certificate,
+            minimumProtocolVersion: SecurityPolicyProtocol.TLS_V1_2_2021,
+          }),
       defaultBehavior: {
         origin: S3BucketOrigin.withOriginAccessControl(this.bucket),
         viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
@@ -117,52 +113,34 @@ export class WebStack extends Stack {
         functionAssociations: [{ function: spaRewrite, eventType: FunctionEventType.VIEWER_REQUEST }],
       },
       additionalBehaviors: {
-        [API_PATH_PATTERN]: {
-          origin: apiOrigin,
-          viewerProtocolPolicy: ViewerProtocolPolicy.HTTPS_ONLY,
-          allowedMethods: AllowedMethods.ALLOW_ALL,
-          cachePolicy: CachePolicy.CACHING_DISABLED,
-          originRequestPolicy: OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
+        [API_PATH_PATTERN]: createApiBehavior(this, {
+          stage,
+          apiDomainName,
           responseHeadersPolicy: apiHeaders,
-        },
+        }),
       },
     });
+
+    if (domain !== undefined) addAliasRecords(this, domain.zone, domain.names, this.distribution);
 
     const deployRole = Role.fromRoleName(this, 'DeployRole', DEPLOY_ROLE_NAME);
     this.bucket.grantReadWrite(deployRole);
     this.distribution.grantCreateInvalidation(deployRole);
 
-    new CfnOutput(this, OUTPUTS.siteUrl, { value: `https://${this.distribution.distributionDomainName}` });
+    const siteHost = customDomain?.domainName ?? this.distribution.distributionDomainName;
+    new CfnOutput(this, OUTPUTS.siteUrl, { value: `https://${siteHost}` });
     new CfnOutput(this, OUTPUTS.distributionId, { value: this.distribution.distributionId });
     new CfnOutput(this, OUTPUTS.siteBucketName, { value: this.bucket.bucketName });
   }
 
-  private createHeadersPolicy(
-    id: string,
-    name: string,
-    contentSecurityPolicy: string,
-    extraHeaders: readonly ResponseCustomHeader[] = [],
-  ): ResponseHeadersPolicy {
-    return new ResponseHeadersPolicy(this, id, {
-      responseHeadersPolicyName: name,
-      securityHeadersBehavior: {
-        strictTransportSecurity: {
-          accessControlMaxAge: HSTS_MAX_AGE,
-          includeSubdomains: false,
-          preload: false,
-          override: true,
-        },
-        contentSecurityPolicy: { contentSecurityPolicy, override: true },
-        contentTypeOptions: { override: true },
-        frameOptions: { frameOption: HeadersFrameOption.DENY, override: true },
-        referrerPolicy: {
-          referrerPolicy: HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN,
-          override: true,
-        },
-        // `0` apaga el filtro antiguo de los navegadores.
-        xssProtection: { protection: false, override: true },
-      },
-      customHeadersBehavior: { customHeaders: [...COMMON_CUSTOM_HEADERS, ...extraHeaders] },
-    });
+  // La tienda en la raíz y en `www.`, con un solo certificado.
+  private createSiteDomain(customDomain: CustomDomain): SiteDomain {
+    const zone = importHostedZone(this, customDomain);
+    const wwwHost = hostName(customDomain, WWW_SUBDOMAIN);
+    return {
+      zone,
+      names: [customDomain.domainName, wwwHost],
+      certificate: createDnsCertificate(this, 'SiteCertificate', zone, customDomain.domainName, [wwwHost]),
+    };
   }
 }

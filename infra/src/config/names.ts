@@ -32,6 +32,17 @@ export const ASSUME_CDK_ROLES_POLICY_NAME = 'assume-cdk-bootstrap-roles';
 export const METRICS_NAMESPACE = 'LaderaStore';
 export const ORIGIN_VERIFY_HEADER = 'x-origin-verify';
 export const GSI1 = 'GSI1';
+export const WWW_SUBDOMAIN = 'www';
+export const API_SUBDOMAIN = 'api';
+
+// Sufijos de `resourceName` de los recursos del borde.
+export const EDGE_RESOURCES = {
+  spaRewrite: 'spa-rewrite',
+  siteHeaders: 'site-headers',
+  apiHeaders: 'api-headers',
+  apiEdgeHeaders: 'api-edge-headers',
+  apiEdge: 'api-edge',
+} as const;
 
 /** `ladera-store-<etapa>` o `ladera-store-<etapa>-<sufijo>`. */
 export function resourceName(stage: Stage, suffix?: string): string {
@@ -81,6 +92,7 @@ export function parameterNames(stage: Stage): ParameterNames {
 export const OUTPUTS = {
   tableName: 'TableName',
   apiEndpoint: 'ApiEndpoint',
+  publicApiUrl: 'PublicApiUrl',
   apiFunctionName: 'ApiFunctionName',
   reconcileFunctionName: 'ReconcileFunctionName',
   alarmTopicArn: 'AlarmTopicArn',

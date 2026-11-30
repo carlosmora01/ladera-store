@@ -229,7 +229,7 @@ Se despliega una vez, desde la máquina de Carlos con su perfil de SSO, después
   con la cuenta y la región). Nada más aquí: el bucket y la distribución se los concede la pila web.
 - **Presupuesto** `ladera-store-monthly`: costo mensual de US$5 (`MONTHLY_BUDGET_USD`), aviso por correo a
   `ALERT_EMAIL` al 80 % del gasto real y al 100 % del pronosticado.
-- **Salida** `DeployRoleArn`, que Carlos copia a la variable `AWS_DEPLOY_ROLE_ARN` de GitHub.
+- **Salida** `DeployRoleArn`, que Carlos copia al secreto `AWS_DEPLOY_ROLE_ARN` de GitHub.
 
 ## Pila de datos
 
@@ -570,14 +570,15 @@ La síntesis del CI no depende de que el backend haya terminado su empaquetado.
   6. `npm run cdk -w infra -- deploy --all --require-approval never --outputs-file cdk-outputs.json` con
      `DEPLOY_TARGET=<etapa>`.
   7. Publicar la SPA y el OpenAPI, e invalidar (abajo).
-  8. Prueba de humo contra `SiteUrl` y `ApiEndpoint`.
+  8. Prueba de humo contra `SiteUrl` y `ApiEndpoint`, y contra `PublicApiUrl` y el dominio cuando hay dominio propio.
   9. Resumen del job con la URL de la tienda, la del API y la del OpenAPI.
 
 Configuración de GitHub, en el entorno `dev`:
 
 | Nombre | Tipo | Por qué |
 |---|---|---|
-| `AWS_ACCOUNT_ID`, `AWS_DEPLOY_ROLE_ARN` | Variables | No son secretos |
+| `AWS_ACCOUNT_ID`, `AWS_DEPLOY_ROLE_ARN` | Secretos | El repo y los logs de Actions son públicos: como secretos, GitHub los enmascara |
+| `DOMAIN_NAME`, `HOSTED_ZONE_ID` | Variables | Opcionales: sin ellas no hay dominios propios. El dominio es público |
 | `PAYMENT_GATEWAY_BASE_URL` | Secreto | Contiene el nombre prohibido; como secreto, GitHub lo enmascara en los logs, que son públicos |
 | `PAYMENT_GATEWAY_PUBLIC_KEY` | Secreto | Es pública por diseño (va en la SPA), pero así no aparece en los logs |
 | `ALERT_EMAIL` | Secreto | Dato personal |
@@ -600,7 +601,7 @@ aws cloudfront create-invalidation --distribution-id <id> --paths '/*'
   ocupan unos KB.
 - `/*` cuenta como una sola ruta de invalidación (hay 1.000 gratis al mes).
 
-### Prueba de humo (`npm run smoke -w infra -- --site <SiteUrl> --api <ApiEndpoint>`)
+### Prueba de humo (`npm run smoke -w infra -- --site <SiteUrl> --api <ApiEndpoint> [--public-api <PublicApiUrl>] [--domain <dominio>]`)
 
 | Comprobación | Petición | Espera |
 |---|---|---|
@@ -611,8 +612,8 @@ aws cloudfront create-invalidation --distribution-id <id> --paths '/*'
 | Un archivo que falta no se reescribe | `GET <site>/assets/smoke-missing.js` | 403 o 404 |
 | El OpenAPI está publicado | `GET <site>/openapi.json` | 200, JSON con `openapi` |
 | El API rechaza a quien se salta CloudFront | `GET <api>/api/v1/health` | 403 |
-| Con dominio: el API público responde | `GET <public-api>/api/v1/health` | 200, JSON, `Cache-Control` con `no-store` |
-| Con dominio: `www` redirige | `GET https://www.<dominio>/cafes/smoke-deep-link` | 301 a `https://<dominio>/cafes/smoke-deep-link` |
+| Con `--public-api`: el API público responde | `GET <public-api>/api/v1/health` | 200, JSON, `Cache-Control` con `no-store` |
+| Con `--domain`: `www` redirige | `GET https://www.<dominio>/cafes/smoke-redirect?smoke=1` | 301 a `https://<dominio>/cafes/smoke-redirect?smoke=1` |
 
 Nunca imprime cuerpos ni valores de cabeceras (la CSP contiene el origen de la pasarela): solo el nombre de
 cada comprobación, el estado HTTP y qué faltó.
@@ -678,6 +679,7 @@ con sesión iniciada, el repo clonado y `npm ci` hecho.
 
 ```sh
 export AWS_ACCOUNT_ID=<id de la cuenta>
+export DOMAIN_NAME=ladera-store.online HOSTED_ZONE_ID=<id de la zona>     # solo con dominio propio
 export ALERT_EMAIL=<correo para alarmas y presupuesto>
 export GITHUB_REPOSITORY=<usuario de GitHub>/ladera-store     # exacto, con las mismas mayúsculas
 export MSYS_NO_PATHCONV=1     # Git Bash: que no convierta /ladera-store/... en una ruta de Windows
@@ -731,8 +733,10 @@ esperado.
 - Variables y secretos del entorno (`gh secret set` pide el valor sin dejarlo en el historial):
 
   ```sh
-  gh variable set AWS_ACCOUNT_ID --env dev --body "$AWS_ACCOUNT_ID"
-  gh variable set AWS_DEPLOY_ROLE_ARN --env dev --body '<DeployRoleArn del paso 4>'
+  gh secret set AWS_ACCOUNT_ID --env dev --body "$AWS_ACCOUNT_ID"
+  gh secret set AWS_DEPLOY_ROLE_ARN --env dev --body '<DeployRoleArn del paso 4>'
+  gh variable set DOMAIN_NAME --env dev --body "$DOMAIN_NAME"        # solo con dominio propio
+  gh variable set HOSTED_ZONE_ID --env dev --body "$HOSTED_ZONE_ID"  # solo con dominio propio
   gh secret set PAYMENT_GATEWAY_BASE_URL --env dev      # URL base del API del sandbox, con /v1
   gh secret set PAYMENT_GATEWAY_PUBLIC_KEY --env dev    # llave pública del sandbox
   gh secret set ALERT_EMAIL --env dev

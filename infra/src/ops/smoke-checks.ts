@@ -9,6 +9,10 @@ export interface SmokeResult {
 export interface SmokeInput {
   readonly siteUrl: string;
   readonly apiEndpoint: string;
+  /** `https://api.<dominio>`: solo con dominio propio. */
+  readonly publicApiUrl?: string;
+  /** Dominio propio: comprueba que `www.` redirige a él. */
+  readonly domain?: string;
   readonly fetchImpl?: typeof fetch;
   /** Límite por petición; 10 000 ms por defecto. */
   readonly timeoutMs?: number;
@@ -17,7 +21,7 @@ export interface SmokeInput {
 const DEFAULT_TIMEOUT_MS = 10_000;
 const MEDIA_TYPE = /^[a-z0-9][a-z0-9.+-]*\/[a-z0-9][a-z0-9.+-]*$/;
 
-type Target = 'site' | 'api';
+type Target = 'site' | 'api' | 'publicApi' | 'www';
 
 interface Check {
   readonly name: string;
@@ -49,17 +53,61 @@ async function openApiMissing(response: Response, contentType: string): Promise<
   ]);
 }
 
+const healthMissing: Check['missing'] = (response, contentType) =>
+  requireAll([
+    ['status 200', response.status === 200],
+    ['JSON content type', isJson(contentType)],
+    ['Cache-Control no-store', (response.headers.get('cache-control') ?? '').includes('no-store')],
+  ]);
+
+const WWW_PATH = '/cafes/smoke-redirect?smoke=1';
+
+// Las comprobaciones del dominio propio: solo corren si se pasan sus datos.
+function domainChecks(input: SmokeInput): Check[] {
+  const checks: Check[] = [];
+  if (input.publicApiUrl !== undefined) {
+    checks.push({
+      name: 'public API answers on its own domain',
+      target: 'publicApi',
+      path: '/api/v1/health',
+      missing: healthMissing,
+    });
+  }
+  if (input.domain !== undefined) {
+    const apexUrl = `https://${input.domain}${WWW_PATH}`;
+    checks.push({
+      name: 'www redirects to the apex',
+      target: 'www',
+      path: WWW_PATH,
+      missing: (response) =>
+        requireAll([
+          ['status 301', response.status === 301],
+          ['redirect to the apex with path and query', response.headers.get('location') === apexUrl],
+        ]),
+    });
+  }
+  return checks;
+}
+
+function baseUrlOf(target: Target, input: SmokeInput): string | undefined {
+  switch (target) {
+    case 'site':
+      return input.siteUrl;
+    case 'api':
+      return input.apiEndpoint;
+    case 'publicApi':
+      return input.publicApiUrl;
+    case 'www':
+      return input.domain === undefined ? undefined : `https://www.${input.domain}`;
+  }
+}
+
 const CHECKS: readonly Check[] = [
   {
     name: 'api health through CloudFront',
     target: 'site',
     path: '/api/v1/health',
-    missing: (response, contentType) =>
-      requireAll([
-        ['status 200', response.status === 200],
-        ['JSON content type', isJson(contentType)],
-        ['Cache-Control no-store', (response.headers.get('cache-control') ?? '').includes('no-store')],
-      ]),
+    missing: healthMissing,
   },
   {
     name: 'API 404 is not the SPA',
@@ -158,7 +206,8 @@ async function discardBody(response: Response): Promise<void> {
 
 async function runCheck(check: Check, input: SmokeInput, timeoutMs: number): Promise<SmokeResult> {
   const { name } = check;
-  const url = urlFor(check.target === 'site' ? input.siteUrl : input.apiEndpoint, check.path);
+  const base = baseUrlOf(check.target, input);
+  const url = base === undefined ? undefined : urlFor(base, check.path);
   if (url === undefined) return { name, ok: false, detail: 'invalid URL' };
 
   try {
@@ -184,10 +233,10 @@ async function runCheck(check: Check, input: SmokeInput, timeoutMs: number): Pro
   }
 }
 
-/** Las siete comprobaciones, en orden. Un error de red o un tiempo límite cuenta como fallo, no como excepción. */
+/** Las siete comprobaciones, en orden, y las del dominio propio si se piden. Un error de red o un tiempo límite cuenta como fallo, no como excepción. */
 export async function runSmokeChecks(input: SmokeInput): Promise<SmokeResult[]> {
   const timeoutMs = input.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-  return Promise.all(CHECKS.map((check) => runCheck(check, input, timeoutMs)));
+  return Promise.all([...CHECKS, ...domainChecks(input)].map((check) => runCheck(check, input, timeoutMs)));
 }
 
 /** Una línea por comprobación: `ok   <nombre>` o `FAIL <nombre>: <detalle>`. */

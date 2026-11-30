@@ -7,10 +7,12 @@ import { describe, expect, it } from '@jest/globals';
 import { buildLaderaStoreApp } from '../src/app.js';
 import { DeployConfigError } from '../src/config/deploy-config.js';
 import type { DeployConfig } from '../src/config/deploy-config.js';
-import { BOOTSTRAP_STACK_NAME, REGION, STACK_PARTS, stackName } from '../src/config/names.js';
+import { BOOTSTRAP_STACK_NAME, OUTPUTS, REGION, STACK_PARTS, stackName } from '../src/config/names.js';
 import type { Stage } from '../src/config/names.js';
 import {
   STUB_ASSETS_DIR,
+  TEST_CUSTOM_DOMAIN,
+  TEST_DOMAIN,
   TEST_GATEWAY_BASE_URL,
   newTestApp,
   testBootstrapConfig,
@@ -148,5 +150,45 @@ describe('buildLaderaStoreApp', () => {
     expect(() => buildLaderaStoreApp(app, config)).toThrow(DeployConfigError);
     expect(() => buildLaderaStoreApp(app, config)).toThrow(/npm run bundle -w apps\/api/);
     expect(app.node.children).toEqual([]);
+  });
+});
+
+describe('buildLaderaStoreApp with a custom domain', () => {
+  const typesOf = (stacks: readonly Stack[]): string[] =>
+    stacks.flatMap((stack) =>
+      Object.values(
+        (Template.fromStack(stack).toJSON() as { Resources: Record<string, { Type: string }> }).Resources,
+      ).map((resource) => resource.Type),
+    );
+
+  it('keeps the templates free of certificates, records and the api edge without a domain', () => {
+    const { stacks } = build(testStageConfig());
+    const api = Template.fromStack(stackOf(stacks, 'api'));
+    const web = Template.fromStack(stackOf(stacks, 'web'));
+    const types = typesOf(stacks);
+
+    expect(types).not.toContain('AWS::CertificateManager::Certificate');
+    expect(types).not.toContain('AWS::Route53::RecordSet');
+    api.resourceCountIs('AWS::CloudFront::Distribution', 0);
+    web.resourceCountIs('AWS::CloudFront::Distribution', 1);
+    web.hasResourceProperties('AWS::CloudFront::Distribution', {
+      DistributionConfig: Match.objectLike({ Aliases: Match.absent(), ViewerCertificate: Match.absent() }),
+    });
+    expect(api.toJSON().Outputs).not.toHaveProperty(OUTPUTS.publicApiUrl);
+    web.hasOutput(OUTPUTS.siteUrl, {
+      Value: { 'Fn::Join': ['', ['https://', { 'Fn::GetAtt': [Match.anyValue(), 'DomainName'] }]] },
+    });
+  });
+
+  it('outputs SiteUrl on the domain and PublicApiUrl only with a domain', () => {
+    const { stacks } = build(testStageConfig({ customDomain: TEST_CUSTOM_DOMAIN }));
+    const api = Template.fromStack(stackOf(stacks, 'api'));
+    const web = Template.fromStack(stackOf(stacks, 'web'));
+
+    web.hasOutput(OUTPUTS.siteUrl, { Value: `https://${TEST_DOMAIN}` });
+    api.hasOutput(OUTPUTS.publicApiUrl, { Value: `https://api.${TEST_DOMAIN}` });
+    api.resourceCountIs('AWS::CloudFront::Distribution', 1);
+    api.hasOutput(OUTPUTS.apiEndpoint, { Value: Match.objectLike({ 'Fn::GetAtt': Match.anyValue() }) });
+    expect(typesOf(stacks).filter((type) => type === 'AWS::CertificateManager::Certificate')).toHaveLength(2);
   });
 });

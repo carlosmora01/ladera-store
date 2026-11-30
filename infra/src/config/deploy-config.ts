@@ -16,6 +16,13 @@ export interface BootstrapDeployConfig {
   readonly monthlyBudgetUsd: number;
 }
 
+export interface CustomDomain {
+  /** Dominio raíz en minúsculas: sirve la tienda y, con `www.` y `api.`, sus subdominios. */
+  readonly domainName: string;
+  /** Id de la zona pública de Route 53 que ya existe en la cuenta. */
+  readonly hostedZoneId: string;
+}
+
 export interface StageDeployConfig {
   readonly target: Stage;
   readonly account: string;
@@ -24,6 +31,7 @@ export interface StageDeployConfig {
   readonly gatewayOrigin: string;
   /** Carpeta absoluta con los paquetes `api/`, `reconcile/` y `seed/`. */
   readonly lambdaAssetsDir: string;
+  readonly customDomain: CustomDomain | undefined;
 }
 
 export type DeployConfig = BootstrapDeployConfig | StageDeployConfig;
@@ -66,6 +74,8 @@ const ACCOUNT_PATTERN = /^\d{12}$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 const REPOSITORY_PATTERN = /^[\w.-]+\/[\w.-]+$/;
 const POSITIVE_INTEGER_PATTERN = /^[1-9]\d{0,8}$/;
+const DOMAIN_PATTERN = /^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
+const HOSTED_ZONE_PATTERN = /^Z[A-Z0-9]{1,31}$/;
 
 // Una variable vacía o en blanco cuenta como ausente.
 function read(env: Env, name: string): string | undefined {
@@ -197,6 +207,32 @@ function readBootstrapPart(env: Env, problems: Problem[]) {
   return { githubRepository, deployEnvironments, monthlyBudgetUsd };
 }
 
+// `DOMAIN_NAME` y `HOSTED_ZONE_ID` van juntas o ninguna.
+function readCustomDomain(env: Env, problems: Problem[]): CustomDomain | undefined {
+  const domainName = read(env, 'DOMAIN_NAME');
+  const hostedZoneId = read(env, 'HOSTED_ZONE_ID');
+  if (domainName === undefined && hostedZoneId === undefined) return undefined;
+  if (domainName === undefined || hostedZoneId === undefined) {
+    problems.push(
+      { variable: 'DOMAIN_NAME', reason: 'must be set together with HOSTED_ZONE_ID' },
+      { variable: 'HOSTED_ZONE_ID', reason: 'must be set together with DOMAIN_NAME' },
+    );
+    return undefined;
+  }
+  const validDomain = DOMAIN_PATTERN.test(domainName);
+  const validZone = HOSTED_ZONE_PATTERN.test(hostedZoneId);
+  if (!validDomain) {
+    problems.push({
+      variable: 'DOMAIN_NAME',
+      reason: 'must be a lowercase domain without scheme, path or trailing dot',
+    });
+  }
+  if (!validZone) {
+    problems.push({ variable: 'HOSTED_ZONE_ID', reason: 'must be a hosted zone id starting with Z' });
+  }
+  return validDomain && validZone ? { domainName, hostedZoneId } : undefined;
+}
+
 function readStagePart(env: Env, infraRoot: string, problems: Problem[]) {
   const gateway = readRequired(
     env,
@@ -206,11 +242,13 @@ function readStagePart(env: Env, infraRoot: string, problems: Problem[]) {
     problems,
   );
   const assetsDir = read(env, 'LAMBDA_ASSETS_DIR') ?? DEFAULT_ASSETS_DIR;
+  const customDomain = readCustomDomain(env, problems);
   if (gateway === undefined) return undefined;
   return {
     gatewayBaseUrl: gateway.baseUrl,
     gatewayOrigin: gateway.origin,
     lambdaAssetsDir: resolve(infraRoot, assetsDir),
+    customDomain,
   };
 }
 
@@ -231,7 +269,9 @@ export function loadDeployConfig(env: Env, options: { infraRoot: string }): Depl
     if (common !== undefined && part !== undefined) return { target, ...common, ...part };
   } else if (target !== undefined) {
     const part = readStagePart(env, options.infraRoot, problems);
-    if (common !== undefined && part !== undefined) return { target, ...common, ...part };
+    if (problems.length === 0 && common !== undefined && part !== undefined) {
+      return { target, ...common, ...part };
+    }
   }
   throw errorFor(problems);
 }

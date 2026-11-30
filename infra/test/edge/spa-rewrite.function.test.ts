@@ -6,12 +6,21 @@ import { describe, expect, it } from '@jest/globals';
 
 import { SPA_REWRITE_FUNCTION_PATH } from '../../src/edge/spa-rewrite.js';
 
+interface QueryValue {
+  value: string;
+  multiValue?: { value: string }[];
+}
 interface CloudFrontRequest {
   method: string;
   uri: string;
-  querystring: Record<string, { value: string }>;
+  querystring: Record<string, QueryValue>;
   headers: Record<string, { value: string }>;
   cookies: Record<string, { value: string }>;
+}
+interface CloudFrontResponse {
+  statusCode: number;
+  statusDescription: string;
+  headers: Record<string, { value: string }>;
 }
 type Handler = (event: { request: CloudFrontRequest }) => CloudFrontRequest;
 
@@ -19,8 +28,16 @@ const source = readFileSync(SPA_REWRITE_FUNCTION_PATH, 'utf8');
 // Se evalúa el archivo tal cual: sin módulos, como lo ejecuta CloudFront.
 const handler = runInNewContext(`${source}\n;handler`, {}) as Handler;
 
-function requestFor(uri: string): CloudFrontRequest {
-  return { method: 'GET', uri, querystring: {}, headers: {}, cookies: {} };
+// La misma función devuelve la petición reescrita o, con `www.`, una respuesta.
+const respond = handler as unknown as (event: { request: CloudFrontRequest }) => CloudFrontResponse;
+
+function requestFor(
+  uri: string,
+  host?: string,
+  querystring: Record<string, QueryValue> = {},
+): CloudFrontRequest {
+  const headers: Record<string, { value: string }> = host === undefined ? {} : { host: { value: host } };
+  return { method: 'GET', uri, querystring, headers, cookies: {} };
 }
 
 describe('spa-rewrite.function.js', () => {
@@ -61,6 +78,44 @@ describe('spa-rewrite.function.js', () => {
     expect(result.querystring).toEqual({ origen: { value: 'newsletter' } });
     expect(result.headers).toEqual({ host: { value: 'tienda.example' }, accept: { value: 'text/html' } });
     expect(result.cookies).toEqual({ sesion: { value: 'abc' } });
+  });
+
+  it('redirects www to the apex keeping path and query', () => {
+    const moved = (location: string) => ({
+      statusCode: 301,
+      statusDescription: 'Moved Permanently',
+      headers: { location: { value: location } },
+    });
+
+    expect(respond({ request: requestFor('/', 'www.example.com') })).toEqual(moved('https://example.com/'));
+    expect(respond({ request: requestFor('/cafes/geisha-narino', 'www.example.com') })).toEqual(
+      moved('https://example.com/cafes/geisha-narino'),
+    );
+    expect(
+      respond({
+        request: requestFor('/cafes', 'www.example.com', {
+          origen: { value: 'newsletter' },
+          page: { value: '2' },
+        }),
+      }),
+    ).toEqual(moved('https://example.com/cafes?origen=newsletter&page=2'));
+    expect(
+      respond({
+        request: requestFor('/cafes', 'www.example.com', {
+          tag: { value: 'a', multiValue: [{ value: 'a' }, { value: 'b' }] },
+          page: { value: '2' },
+        }),
+      }),
+    ).toEqual(moved('https://example.com/cafes?tag=a&tag=b&page=2'));
+  });
+
+  it('leaves non-www hosts to the rewrite', () => {
+    for (const host of ['example.com', 'api.example.com', 'wwwexample.com', 'awww.example.com']) {
+      expect(handler({ request: requestFor('/cafes/geisha-narino', host) }).uri).toBe('/index.html');
+      expect(handler({ request: requestFor('/assets/index-4f3a.js', host) }).uri).toBe(
+        '/assets/index-4f3a.js',
+      );
+    }
   });
 
   it('is plain cloudfront-js-2.0 without import, export or require', () => {
