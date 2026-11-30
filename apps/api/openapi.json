@@ -229,16 +229,14 @@
                 "type": "object",
                 "properties": {
                   "items": {
+                    "minItems": 1,
+                    "maxItems": 6,
                     "type": "array",
                     "items": {
                       "type": "object",
                       "properties": {
                         "productId": { "type": "string", "maxLength": 64 },
-                        "quantity": {
-                          "type": "integer",
-                          "minimum": -9007199254740991,
-                          "maximum": 9007199254740991
-                        }
+                        "quantity": { "type": "integer", "minimum": 1, "maximum": 5 }
                       },
                       "required": ["productId", "quantity"],
                       "additionalProperties": false
@@ -446,27 +444,20 @@
                 "type": "object",
                 "properties": {
                   "items": {
+                    "minItems": 1,
+                    "maxItems": 6,
                     "type": "array",
                     "items": {
                       "type": "object",
                       "properties": {
                         "productId": { "type": "string", "maxLength": 64 },
-                        "quantity": {
-                          "type": "integer",
-                          "minimum": -9007199254740991,
-                          "maximum": 9007199254740991
-                        }
+                        "quantity": { "type": "integer", "minimum": 1, "maximum": 5 }
                       },
                       "required": ["productId", "quantity"],
                       "additionalProperties": false
                     }
                   },
-                  "expectedTotalInCents": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "exclusiveMinimum": true,
-                    "maximum": 9007199254740991
-                  },
+                  "expectedTotalInCents": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
                   "customer": {
                     "type": "object",
                     "properties": {
