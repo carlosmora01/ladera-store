@@ -1,20 +1,9 @@
 // La entrega de un pedido pagado, con una ventana estimada de 2 a 4 días hábiles.
 import { addBusinessDays } from './business-days.js';
 import { DELIVERY_WINDOW } from './checkout.constants.js';
+import { copyDeliverySnapshot } from './delivery.mapper.js';
+import type { DeliverySnapshot, DeliveryStatus } from './delivery.types.js';
 import type { ShippingAddress } from './shipping-address.value-object.js';
-
-export type DeliveryStatus = 'PREPARING' | 'ON_HOLD' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED';
-
-export interface DeliverySnapshot {
-  readonly id: string;
-  readonly transactionId: string;
-  readonly status: DeliveryStatus;
-  readonly address: ShippingAddress;
-  readonly approvedAt: Date;
-  readonly estimatedFrom: Date;
-  readonly estimatedTo: Date;
-  readonly updatedAt: Date;
-}
 
 export class Delivery {
   private constructor(private readonly state: DeliverySnapshot) {}
@@ -39,7 +28,7 @@ export class Delivery {
   }
 
   static restore(snapshot: DeliverySnapshot): Delivery {
-    return new Delivery(copyOf(snapshot));
+    return new Delivery(copyDeliverySnapshot(snapshot));
   }
 
   /** Cancela la entrega (la transacción se anuló). Cancelar dos veces no cambia nada. */
@@ -49,7 +38,7 @@ export class Delivery {
   }
 
   toSnapshot(): DeliverySnapshot {
-    return copyOf(this.state);
+    return copyDeliverySnapshot(this.state);
   }
 
   get id(): string {
@@ -67,15 +56,4 @@ export class Delivery {
   get address(): ShippingAddress {
     return this.state.address;
   }
-}
-
-// Copia las fechas.
-function copyOf(snapshot: DeliverySnapshot): DeliverySnapshot {
-  return {
-    ...snapshot,
-    approvedAt: new Date(snapshot.approvedAt),
-    estimatedFrom: new Date(snapshot.estimatedFrom),
-    estimatedTo: new Date(snapshot.estimatedTo),
-    updatedAt: new Date(snapshot.updatedAt),
-  };
 }

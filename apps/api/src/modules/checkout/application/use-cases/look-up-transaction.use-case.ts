@@ -1,9 +1,10 @@
 import { AsyncResult, err, ok, type Result } from '../../../../shared/domain/result.js';
 import { transactionNotFound, type TransactionNotFound } from '../../domain/checkout.errors.js';
-import { normalizeEmail } from '../../domain/customer-contact.value-object.js';
+import { normalizeEmail } from '../../domain/customer-contact.format.js';
 import { Reference } from '../../domain/reference.value-object.js';
 import type { StoredTransaction, TransactionRepository } from '../ports/transaction-repository.port.js';
-import { toOwnerTransactionView, type OwnerTransactionView } from '../views/transaction.view.js';
+import { toOwnerTransactionView } from '../views/transaction.view.js';
+import type { OwnerTransactionView } from '../views/transaction.view.types.js';
 
 /** «Mi pedido»: por referencia y correo; un correo que no coincide responde como una referencia que no existe. */
 export class LookUpTransaction {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { Quote, type CatalogItem } from '../../../../src/modules/checkout/domain/quote.value-object.js';
+import { Quote } from '../../../../src/modules/checkout/domain/quote.value-object.js';
+import type { CatalogItem } from '../../../../src/modules/checkout/domain/quote.types.js';
 import {
   CATALOG,
   CATURRA,

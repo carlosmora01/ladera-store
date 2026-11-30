@@ -6,7 +6,7 @@ import {
   customerKey,
   flatKey,
 } from '../../../../../src/modules/checkout/adapters/out/persistence/checkout.keys.js';
-import { PAYMENT_NOT_ACCEPTED } from '../../../../../src/modules/checkout/application/use-cases/place-order.use-case.js';
+import { PAYMENT_NOT_ACCEPTED } from '../../../../../src/modules/checkout/application/use-cases/place-order.constants.js';
 import { SequentialReferenceGenerator } from '../../../../support/sequential-references.js';
 import { unwrap, unwrapErr } from '../../domain/checkout.fixtures.js';
 import {

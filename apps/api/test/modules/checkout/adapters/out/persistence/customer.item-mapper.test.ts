@@ -1,10 +1,10 @@
 import { describe, expect, it } from '@jest/globals';
 
 import {
-  CUSTOMER_KEEPS_FIRST,
   mergeCustomerItem,
   toCustomerItem,
 } from '../../../../../../src/modules/checkout/adapters/out/persistence/customer.item-mapper.js';
+import { CUSTOMER_KEEPS_FIRST } from '../../../../../../src/modules/checkout/adapters/out/persistence/customer-item.constants.js';
 
 const purchase = {
   customerId: 'CUS-1',

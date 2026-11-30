@@ -1,5 +1,5 @@
 import type { Notifier } from '../../src/modules/checkout/application/ports/notifier.port.js';
-import type { TransactionStatus } from '../../src/modules/checkout/domain/transaction.entity.js';
+import type { TransactionStatus } from '../../src/modules/checkout/domain/transaction-settlement.types.js';
 
 /** Notificador de pruebas: guarda los avisos y puede fallar cuando la prueba lo pida. */
 export class MemoryNotifier implements Notifier {

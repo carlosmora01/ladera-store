@@ -9,9 +9,8 @@ import {
   buildCheckoutUseCases,
   createDynamoCheckoutAdapters,
   createInMemoryCheckoutAdapters,
-  type CheckoutAdapters,
-  type CheckoutUseCases,
 } from '../modules/checkout/checkout.wiring.js';
+import type { CheckoutAdapters, CheckoutUseCases } from '../modules/checkout/checkout.wiring.types.js';
 import {
   buildPaymentsUseCases,
   createPaymentsAdapters,

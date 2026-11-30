@@ -7,7 +7,7 @@ import { InMemoryTransactionRepository } from '../../../../src/modules/checkout/
 import type { ProductCatalog } from '../../../../src/modules/checkout/application/ports/product-catalog.port.js';
 import type { TransactionRepository } from '../../../../src/modules/checkout/application/ports/transaction-repository.port.js';
 import type { ReferenceGenerator } from '../../../../src/modules/checkout/application/ports/reference-generator.port.js';
-import type { PlaceOrderInput } from '../../../../src/modules/checkout/application/use-cases/place-order.use-case.js';
+import type { PlaceOrderInput } from '../../../../src/modules/checkout/application/use-cases/place-order.types.js';
 import { buildCheckoutUseCases } from '../../../../src/modules/checkout/checkout.wiring.js';
 import { buildCatalogUseCases } from '../../../../src/modules/catalog/catalog.wiring.js';
 import {

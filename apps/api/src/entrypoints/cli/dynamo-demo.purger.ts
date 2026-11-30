@@ -8,7 +8,7 @@ import {
 } from '@aws-sdk/lib-dynamodb';
 
 import { PRODUCT_PARTITION } from '../../modules/catalog/adapters/out/persistence/catalog.keys.js';
-import { PENDING_INDEX_PARTITION } from '../../modules/checkout/adapters/out/persistence/checkout.keys.js';
+import { PENDING_INDEX_PARTITION } from '../../modules/checkout/adapters/out/persistence/checkout-persistence.constants.js';
 import { TABLE, type Key } from '../../shared/infrastructure/dynamodb/table.js';
 
 // Límite de BatchWriteItem, y cuántas veces se reintentan los borrados que DynamoDB deja sin procesar.

@@ -16,10 +16,8 @@ import type {
   TransactionRepository,
 } from '../../../../../../src/modules/checkout/application/ports/transaction-repository.port.js';
 import { Delivery } from '../../../../../../src/modules/checkout/domain/delivery.entity.js';
-import {
-  REFERENCE_ALPHABET,
-  Reference,
-} from '../../../../../../src/modules/checkout/domain/reference.value-object.js';
+import { Reference } from '../../../../../../src/modules/checkout/domain/reference.value-object.js';
+import { REFERENCE_ALPHABET } from '../../../../../../src/modules/checkout/domain/reference.constants.js';
 import { Transaction } from '../../../../../../src/modules/checkout/domain/transaction.entity.js';
 import { DynamoUnitOfWork } from '../../../../../../src/shared/adapters/out/dynamo.unit-of-work.js';
 import { InMemoryUnitOfWork } from '../../../../../../src/shared/adapters/out/in-memory.unit-of-work.js';

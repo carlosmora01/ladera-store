@@ -1,27 +1,6 @@
 import type { Money } from '../../../../shared/domain/money.value-object.js';
 import type { Quote } from '../../domain/quote.value-object.js';
-
-export interface MoneyView {
-  readonly amountInCents: number;
-  readonly currency: 'COP';
-}
-
-export interface QuoteLineView {
-  readonly productId: string;
-  readonly name: string;
-  readonly quantity: number;
-  readonly unitPrice: MoneyView;
-  readonly lineTotal: MoneyView;
-}
-
-export interface QuoteView {
-  readonly lines: readonly QuoteLineView[];
-  readonly bags: number;
-  readonly productAmount: MoneyView;
-  readonly baseFee: MoneyView;
-  readonly deliveryFee: MoneyView;
-  readonly total: MoneyView;
-}
+import type { MoneyView, QuoteView } from './quote.view.types.js';
 
 export function toMoneyView(money: Money): MoneyView {
   return { amountInCents: money.amountInCents, currency: money.currency };

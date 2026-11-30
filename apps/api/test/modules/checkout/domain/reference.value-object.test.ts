@@ -1,9 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
-import {
-  REFERENCE_ALPHABET,
-  Reference,
-} from '../../../../src/modules/checkout/domain/reference.value-object.js';
+import { Reference } from '../../../../src/modules/checkout/domain/reference.value-object.js';
+import { REFERENCE_ALPHABET } from '../../../../src/modules/checkout/domain/reference.constants.js';
 import { unwrap, unwrapErr } from './checkout.fixtures.js';
 
 describe('Reference', () => {

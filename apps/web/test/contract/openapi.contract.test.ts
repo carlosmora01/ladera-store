@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from '@jest/globals';
 
-import { COLOMBIA_REGIONS } from '../../../api/src/modules/checkout/domain/colombia-regions';
+import { COLOMBIA_REGIONS } from '../../../api/src/modules/checkout/domain/colombia-regions.constants';
 import { CITY_REGION, REGIONS } from '../../src/domain/places';
 import { FIELD_MAX_LENGTH } from '../../src/domain/validation';
 import { toStoreApiErrorCode } from '../../src/ports/port.errors';

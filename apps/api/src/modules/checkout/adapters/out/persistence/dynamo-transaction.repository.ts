@@ -1,36 +1,28 @@
 import { ConditionalCheckFailedException } from '@aws-sdk/client-dynamodb';
 import { GetCommand, QueryCommand, UpdateCommand, type DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 
-import {
-  asDynamoBatch,
-  type DynamoWriteBatch,
-} from '../../../../../shared/adapters/out/dynamo.unit-of-work.js';
+import { asDynamoBatch } from '../../../../../shared/adapters/out/dynamo.unit-of-work.js';
 import type { WriteBatch } from '../../../../../shared/application/ports/unit-of-work.port.js';
-import { setAttributes } from '../../../../../shared/infrastructure/dynamodb/item-update.expression.js';
-import {
-  TABLE,
-  type Condition,
-  type Item,
-  type Key,
-} from '../../../../../shared/infrastructure/dynamodb/table.js';
-import {
-  TRANSACTION_WRITE_TAGS,
-  type PendingCursor,
-  type Placement,
-  type StoredTransaction,
-  type TransactionRepository,
+import { TABLE, type Item, type Key } from '../../../../../shared/infrastructure/dynamodb/table.js';
+import { TRANSACTION_WRITE_TAGS } from '../../../application/ports/transaction-repository.constants.js';
+import type {
+  PendingCursor,
+  Placement,
+  StoredTransaction,
+  TransactionRepository,
 } from '../../../application/ports/transaction-repository.port.js';
 import type { Delivery } from '../../../domain/delivery.entity.js';
-import type { Transaction, TransactionSnapshot } from '../../../domain/transaction.entity.js';
+import type { Transaction } from '../../../domain/transaction.entity.js';
+import { GATEWAY_CHECKED_AT, PENDING_INDEX_PARTITION } from './checkout-persistence.constants.js';
 import {
-  GATEWAY_CHECKED_AT,
-  PENDING_INDEX_PARTITION,
   chargeKey,
   idempotencyKey,
   pendingIndexSortKey,
   referenceKey,
   transactionKey,
 } from './checkout.keys.js';
+import { NOT_EXISTS } from './dynamo-transaction.constants.js';
+import { stageVersionedUpdate } from './dynamo-transaction.writes.js';
 import {
   epochSeconds,
   fromDeliveryItem,
@@ -43,8 +35,6 @@ import {
   toReferenceItem,
   toTransactionItem,
 } from './transaction.item-mapper.js';
-
-const NOT_EXISTS: Condition = { expression: 'attribute_not_exists(#pk)', names: { '#pk': TABLE.pk } };
 
 export class DynamoTransactionRepository implements TransactionRepository {
   constructor(
@@ -190,23 +180,4 @@ export class DynamoTransactionRepository implements TransactionRepository {
     );
     return Item;
   }
-}
-
-// Conserva `gatewayCheckedAt`, que se escribe aparte.
-function stageVersionedUpdate(
-  batch: DynamoWriteBatch,
-  snapshot: TransactionSnapshot,
-  expectedVersion: number,
-): void {
-  const item = toTransactionItem(snapshot);
-  // Al resolverse, la transacción sale del índice de pendientes.
-  const remove = TABLE.gsi1pk in item ? [] : [TABLE.gsi1pk, TABLE.gsi1sk];
-  batch.update(transactionKey(snapshot.id), setAttributes(item, { remove }), {
-    condition: {
-      expression: '#version = :expectedVersion',
-      names: { '#version': 'version' },
-      values: { ':expectedVersion': expectedVersion },
-    },
-    tag: TRANSACTION_WRITE_TAGS.version,
-  });
 }

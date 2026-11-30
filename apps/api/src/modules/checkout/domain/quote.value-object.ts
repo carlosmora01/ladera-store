@@ -1,9 +1,8 @@
 // La cotización de un pedido con los precios del catálogo; al pagar queda congelada.
 import { Money } from '../../../shared/domain/money.value-object.js';
 import { err, ok, type Result } from '../../../shared/domain/result.js';
-import { BASE_FEE_IN_CENTS, DELIVERY_FEE_IN_CENTS, MAX_COFFEES_PER_ORDER } from './checkout.constants.js';
+import { BASE_FEE_IN_CENTS, DELIVERY_FEE_IN_CENTS } from './checkout.constants.js';
 import {
-  invalidOrder,
   outOfStock,
   productNotFound,
   type InvalidOrder,
@@ -12,52 +11,8 @@ import {
   type StockShortage,
 } from './checkout.errors.js';
 import type { OrderLine } from './order-line.value-object.js';
-
-/** Lo que checkout necesita saber de un producto del catálogo para cotizar. */
-export interface CatalogItem {
-  readonly productId: string;
-  readonly name: string;
-  readonly priceInCents: number;
-  readonly stock: number;
-}
-
-export interface QuoteLine {
-  readonly productId: string;
-  readonly name: string;
-  readonly quantity: number;
-  readonly unitPrice: Money;
-  readonly lineTotal: Money;
-}
-
-export interface QuoteLineSnapshot {
-  readonly productId: string;
-  readonly name: string;
-  readonly quantity: number;
-  readonly unitPriceInCents: number;
-  readonly lineTotalInCents: number;
-}
-
-export interface QuoteSnapshot {
-  readonly lines: readonly QuoteLineSnapshot[];
-  readonly bags: number;
-  readonly productAmountInCents: number;
-  readonly baseFeeInCents: number;
-  readonly deliveryFeeInCents: number;
-  readonly totalInCents: number;
-}
-
-/** De 1 a `MAX_COFFEES_PER_ORDER` líneas y ningún café repetido. */
-export function checkOrderLines(lines: readonly OrderLine[]): Result<readonly OrderLine[], InvalidOrder> {
-  if (lines.length < 1 || lines.length > MAX_COFFEES_PER_ORDER) {
-    return err(
-      invalidOrder('items', `An order needs from 1 to ${String(MAX_COFFEES_PER_ORDER)} different coffees.`),
-    );
-  }
-  if (new Set(lines.map((line) => line.productId)).size !== lines.length) {
-    return err(invalidOrder('items', 'A coffee can appear only once in an order.'));
-  }
-  return ok(lines);
-}
+import type { CatalogItem, QuoteLine, QuoteSnapshot } from './quote.types.js';
+import { checkOrderLines } from './quote.rules.js';
 
 export class Quote {
   private constructor(

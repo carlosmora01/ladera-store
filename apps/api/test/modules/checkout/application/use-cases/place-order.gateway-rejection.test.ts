@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { PAYMENT_NOT_ACCEPTED } from '../../../../../src/modules/checkout/application/use-cases/place-order.use-case.js';
+import { PAYMENT_NOT_ACCEPTED } from '../../../../../src/modules/checkout/application/use-cases/place-order.constants.js';
 import { unwrap } from '../../domain/checkout.fixtures.js';
 import { anOrder, setUpCheckout } from '../checkout.harness.js';
 

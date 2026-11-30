@@ -5,7 +5,7 @@ import {
   REFERENCE_ALPHABET,
   REFERENCE_PREFIX,
   REFERENCE_SUFFIX_LENGTH,
-} from '../../../domain/reference.value-object.js';
+} from '../../../domain/reference.constants.js';
 
 /** Referencias al azar con `crypto.randomInt`. */
 export class RandomReferenceGenerator implements ReferenceGenerator {

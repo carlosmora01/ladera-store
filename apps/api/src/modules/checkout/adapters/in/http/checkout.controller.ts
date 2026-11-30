@@ -7,14 +7,10 @@ import { ApiErrors } from '../../../../../shared/adapters/in/http/api-errors.dec
 import { openApiSchema } from '../../../../../shared/adapters/in/http/openapi.schema.js';
 import { respond } from '../../../../../shared/adapters/in/http/result.response.js';
 import { ZodValidationPipe } from '../../../../../shared/adapters/in/http/zod-validation.pipe.js';
-import type { QuoteOrder } from '../../../application/use-cases/quote-order.use-case.js';
-import type { QuoteView } from '../../../application/views/quote.view.js';
+import type { QuoteView } from '../../../application/views/quote.view.types.js';
+import type { CheckoutQuoteUseCases } from './checkout.controller.types.js';
 import { quoteRequestSchema } from './order.dto.js';
 import { quoteViewSchema } from './transaction.dto.js';
-
-interface CheckoutQuoteUseCases {
-  readonly quoteOrder: QuoteOrder;
-}
 
 @ApiTags('checkout')
 @Controller('checkout')

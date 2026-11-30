@@ -1,9 +1,7 @@
 import type { Item } from '../../../../../shared/infrastructure/dynamodb/table.js';
 import type { CustomerPurchase } from '../../../application/ports/customer-repository.port.js';
 import { customerKey } from './checkout.keys.js';
-
-/** Lo que una segunda compra no cambia. */
-export const CUSTOMER_KEEPS_FIRST = ['customerId', 'firstPurchaseAt'] as const;
+import { CUSTOMER_KEEPS_FIRST } from './customer-item.constants.js';
 
 export function toCustomerItem(purchase: CustomerPurchase): Item {
   const at = purchase.at.toISOString();

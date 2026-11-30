@@ -6,7 +6,8 @@ import type {
   CustomerRepository,
 } from '../../../application/ports/customer-repository.port.js';
 import { customerKey } from './checkout.keys.js';
-import { CUSTOMER_KEEPS_FIRST, toCustomerItem } from './customer.item-mapper.js';
+import { CUSTOMER_KEEPS_FIRST } from './customer-item.constants.js';
+import { toCustomerItem } from './customer.item-mapper.js';
 
 export class DynamoCustomerRepository implements CustomerRepository {
   stageUpsert(batch: WriteBatch, customer: CustomerPurchase): void {
