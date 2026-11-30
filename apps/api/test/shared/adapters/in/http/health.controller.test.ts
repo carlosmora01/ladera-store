@@ -3,12 +3,13 @@ import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 
 import { AppModule } from '../../../../../src/app.module.js';
 import { createNestApp } from '../../../../../src/shared/infrastructure/nest/create-nest-app.js';
+import { MemoryLogger } from '../../../../support/memory.logger.js';
 
 describe('GET /api/v1/health', () => {
   let app: NestFastifyApplication;
 
   beforeAll(async () => {
-    app = await createNestApp({ modules: [AppModule], swagger: false });
+    app = await createNestApp({ modules: [AppModule], swagger: false, logger: new MemoryLogger() });
     await app.init();
     await app.getHttpAdapter().getInstance().ready();
   });
