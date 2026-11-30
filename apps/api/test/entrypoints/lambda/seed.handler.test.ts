@@ -1,9 +1,13 @@
 import { readFileSync } from 'node:fs';
 
-import { afterEach, beforeEach, expect, it } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { buildContainer, type Container } from '../../../src/composition/container.js';
-import { createSeedHandler, type SeedEvent } from '../../../src/entrypoints/lambda/seed.handler.js';
+import {
+  createSeedHandler,
+  SEED_RESOURCE_ID,
+  type SeedEvent,
+} from '../../../src/entrypoints/lambda/seed.handler.js';
 import { loadAppConfig } from '../../../src/shared/infrastructure/config/load-app-config.js';
 import { anOrder } from '../../modules/checkout/application/checkout.harness.js';
 import {
@@ -62,10 +66,12 @@ describeWithDynamo('seed handler on DynamoDB Local', () => {
     await container.checkout.placeOrder.execute(anOrder());
     const stockAfterSale = await stockOfGeisha();
 
-    expect(await handler({ ...CREATE, RequestType: 'Update' })).toEqual({
-      PhysicalResourceId: 'ladera-store-catalog-seed',
-      Data: { created: 0 },
-    });
+    expect(await handler({ ...CREATE, RequestType: 'Update', PhysicalResourceId: SEED_RESOURCE_ID })).toEqual(
+      {
+        PhysicalResourceId: 'ladera-store-catalog-seed',
+        Data: { created: 0 },
+      },
+    );
     expect(stockAfterSale).toBe(1);
     expect(await stockOfGeisha()).toBe(1);
   });
@@ -73,10 +79,46 @@ describeWithDynamo('seed handler on DynamoDB Local', () => {
   it('Delete touches nothing', async () => {
     const handler = createSeedHandler({ container: () => Promise.resolve(container) });
 
-    expect(await handler({ ...CREATE, RequestType: 'Delete' })).toEqual({
-      PhysicalResourceId: 'ladera-store-catalog-seed',
+    expect(await handler({ ...CREATE, RequestType: 'Delete', PhysicalResourceId: SEED_RESOURCE_ID })).toEqual(
+      {
+        PhysicalResourceId: 'ladera-store-catalog-seed',
+        Data: { created: 0 },
+      },
+    );
+    expect(await productCount()).toBe(0);
+  });
+});
+
+// Un id que la pila ya tenía de un recurso anterior, no el de este handler.
+const STACK_RESOURCE_ID = '9b2f4c1e-7a3d-4e8b-a6c5-1d0e2f3a4b5c';
+
+describe('seed handler resource id', () => {
+  it('Delete answers with the id the stack sent and boots nothing', async () => {
+    const handler = createSeedHandler({ container: () => Promise.reject(new Error('not booted')) });
+
+    expect(
+      await handler({ ...CREATE, RequestType: 'Delete', PhysicalResourceId: STACK_RESOURCE_ID }),
+    ).toEqual({
+      PhysicalResourceId: STACK_RESOURCE_ID,
       Data: { created: 0 },
     });
-    expect(await productCount()).toBe(0);
+  });
+
+  it('Update keeps the id the stack sent', async () => {
+    const handler = createSeedHandler({
+      container: () => buildContainer(loadAppConfig({}), { logger: new MemoryLogger() }),
+    });
+
+    expect(
+      await handler({ ...CREATE, RequestType: 'Update', PhysicalResourceId: STACK_RESOURCE_ID }),
+    ).toMatchObject({ PhysicalResourceId: STACK_RESOURCE_ID });
+  });
+
+  it('Create uses the fixed id', async () => {
+    const handler = createSeedHandler({
+      container: () => buildContainer(loadAppConfig({}), { logger: new MemoryLogger() }),
+    });
+
+    expect(await handler(CREATE)).toMatchObject({ PhysicalResourceId: SEED_RESOURCE_ID });
   });
 });
