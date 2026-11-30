@@ -1,7 +1,7 @@
 import type { CatalogUseCases } from '../modules/catalog/catalog.wiring.js';
 import type { ProductCatalog } from '../modules/checkout/application/ports/product-catalog.port.js';
 import type { StockReservations } from '../modules/checkout/application/ports/stock-reservations.port.js';
-import type { Result } from '../shared/domain/result.js';
+import { unlessBroken } from './stock-result.assertion.js';
 
 /** Lo que `checkout` necesita saber de los cafés, a partir del caso de uso de `catalog`. */
 export function productCatalogOver(catalog: CatalogUseCases): ProductCatalog {
@@ -29,8 +29,4 @@ export function stockReservationsOver(catalog: CatalogUseCases): StockReservatio
       unlessBroken(catalog.releaseStock.execute(batch, lines));
     },
   };
-}
-
-function unlessBroken(result: Result<void, { readonly code: string }>): void {
-  if (!result.ok) throw new Error(`Stock lines that checkout built were refused: ${result.error.code}.`);
 }

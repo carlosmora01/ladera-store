@@ -1,4 +1,4 @@
-import { TABLE } from '../../../../../shared/infrastructure/dynamodb/table.js';
+import { TABLE } from '../../../../../shared/infrastructure/dynamodb/table.constants.js';
 import { Product } from '../../../domain/product.entity.js';
 import type { ProductSnapshot } from '../../../domain/product.types.js';
 import { productKey } from './catalog.keys.js';

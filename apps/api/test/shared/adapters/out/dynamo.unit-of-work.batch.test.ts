@@ -1,11 +1,9 @@
 import type { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
-import {
-  DynamoUnitOfWork,
-  asDynamoBatch,
-  type DynamoWriteBatch,
-} from '../../../../src/shared/adapters/out/dynamo.unit-of-work.js';
+import { DynamoUnitOfWork } from '../../../../src/shared/adapters/out/dynamo.unit-of-work.js';
+import { asDynamoBatch } from '../../../../src/shared/adapters/out/dynamo-write-batch.cast.js';
+import type { DynamoWriteBatch } from '../../../../src/shared/adapters/out/dynamo.write-batch.js';
 import { InMemoryUnitOfWork } from '../../../../src/shared/adapters/out/in-memory.unit-of-work.js';
 import { createDocumentClient } from '../../../../src/shared/infrastructure/dynamodb/dynamo.client.js';
 import {

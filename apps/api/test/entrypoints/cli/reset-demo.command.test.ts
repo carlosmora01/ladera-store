@@ -1,7 +1,8 @@
 import { ScanCommand } from '@aws-sdk/lib-dynamodb';
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
-import { buildContainer, type Container } from '../../../src/composition/container.js';
+import { buildContainer } from '../../../src/composition/container.js';
+import type { Container } from '../../../src/composition/container.types.js';
 import { runResetDemo } from '../../../src/entrypoints/cli/reset-demo.command.js';
 import { loadAppConfig } from '../../../src/shared/infrastructure/config/load-app-config.js';
 import { anOrder } from '../../modules/checkout/application/checkout.harness.js';

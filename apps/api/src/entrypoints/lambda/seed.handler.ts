@@ -1,24 +1,8 @@
-import { buildContainer, type Container } from '../../composition/container.js';
+import { buildContainer } from '../../composition/container.js';
+import type { Container } from '../../composition/container.types.js';
 import { loadAppConfig } from '../../shared/infrastructure/config/load-app-config.js';
-
-/** Lo que manda el Provider de recursos personalizados de CDK; él responde a CloudFormation. */
-export type SeedEvent =
-  | { readonly RequestType: 'Create' }
-  | { readonly RequestType: 'Update' | 'Delete'; readonly PhysicalResourceId: string };
-
-export interface SeedResult {
-  readonly PhysicalResourceId: string;
-  readonly Data: { readonly created: number };
-}
-
-export type SeedHandler = (event: SeedEvent) => Promise<SeedResult>;
-
-export interface SeedHandlerOptions {
-  readonly container?: () => Promise<Container>;
-}
-
-// El id al crear; en Update y Delete se responde el que ya tiene la pila, o CloudFormation lo toma como reemplazo.
-export const SEED_RESOURCE_ID = 'ladera-store-catalog-seed';
+import { SEED_RESOURCE_ID } from './seed-handler.constants.js';
+import type { SeedHandler, SeedHandlerOptions } from './seed-handler.types.js';
 
 /** Siembra el catálogo al crear o actualizar la pila, sin tocar lo que ya existe; al borrarla no hace nada. */
 export function createSeedHandler(options: SeedHandlerOptions = {}): SeedHandler {

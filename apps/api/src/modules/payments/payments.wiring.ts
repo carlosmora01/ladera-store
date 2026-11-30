@@ -3,7 +3,7 @@ import { SSMClient } from '@aws-sdk/client-ssm';
 import type { Clock } from '../../shared/application/ports/clock.port.js';
 import type { Hasher } from '../../shared/application/ports/hasher.port.js';
 import type { Logger } from '../../shared/application/ports/logger.port.js';
-import type { AppConfig } from '../../shared/infrastructure/config/app-config.schema.js';
+import type { AppConfig } from '../../shared/infrastructure/config/app-config.types.js';
 import { FakeGatewayApi } from './adapters/out/gateway/fake-gateway.api.js';
 import { HttpGatewayApi } from './adapters/out/gateway/http-gateway.api.js';
 import { EnvGatewaySecrets } from './adapters/out/secrets/env-gateway.secrets.js';

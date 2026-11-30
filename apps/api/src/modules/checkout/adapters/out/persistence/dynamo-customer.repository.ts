@@ -1,4 +1,4 @@
-import { asDynamoBatch } from '../../../../../shared/adapters/out/dynamo.unit-of-work.js';
+import { asDynamoBatch } from '../../../../../shared/adapters/out/dynamo-write-batch.cast.js';
 import type { WriteBatch } from '../../../../../shared/application/ports/unit-of-work.port.js';
 import { setAttributes } from '../../../../../shared/infrastructure/dynamodb/item-update.expression.js';
 import type {

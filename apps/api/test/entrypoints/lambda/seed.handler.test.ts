@@ -2,12 +2,11 @@ import { readFileSync } from 'node:fs';
 
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
-import { buildContainer, type Container } from '../../../src/composition/container.js';
-import {
-  createSeedHandler,
-  SEED_RESOURCE_ID,
-  type SeedEvent,
-} from '../../../src/entrypoints/lambda/seed.handler.js';
+import { buildContainer } from '../../../src/composition/container.js';
+import type { Container } from '../../../src/composition/container.types.js';
+import { createSeedHandler } from '../../../src/entrypoints/lambda/seed.handler.js';
+import { SEED_RESOURCE_ID } from '../../../src/entrypoints/lambda/seed-handler.constants.js';
+import type { SeedEvent } from '../../../src/entrypoints/lambda/seed-handler.types.js';
 import { loadAppConfig } from '../../../src/shared/infrastructure/config/load-app-config.js';
 import { anOrder } from '../../modules/checkout/application/checkout.harness.js';
 import {

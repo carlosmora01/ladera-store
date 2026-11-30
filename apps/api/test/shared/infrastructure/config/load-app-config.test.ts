@@ -5,10 +5,8 @@ import { parseEnv } from 'node:util';
 import { describe, expect, it } from '@jest/globals';
 
 import { envSchema } from '../../../../src/shared/infrastructure/config/app-config.schema.js';
-import {
-  InvalidConfigError,
-  loadAppConfig,
-} from '../../../../src/shared/infrastructure/config/load-app-config.js';
+import { InvalidConfigError } from '../../../../src/shared/infrastructure/config/app-config.errors.js';
+import { loadAppConfig } from '../../../../src/shared/infrastructure/config/load-app-config.js';
 
 const LIVE_ENV = {
   PAYMENT_GATEWAY_MODE: 'live',

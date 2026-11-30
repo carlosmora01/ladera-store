@@ -1,6 +1,6 @@
 import { Module, type DynamicModule } from '@nestjs/common';
 
-import type { Container } from './container.js';
+import type { Container } from './container.types.js';
 import { TOKENS } from './tokens.js';
 
 /** Módulo global: entrega a los controladores lo que armó la composición. */

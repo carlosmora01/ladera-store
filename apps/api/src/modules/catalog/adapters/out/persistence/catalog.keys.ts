@@ -1,4 +1,5 @@
-import { TABLE, type Key } from '../../../../../shared/infrastructure/dynamodb/table.js';
+import { TABLE } from '../../../../../shared/infrastructure/dynamodb/table.constants.js';
+import type { Key } from '../../../../../shared/infrastructure/dynamodb/table.types.js';
 import { PRODUCT_PARTITION } from './catalog.constants.js';
 
 export function productKey(productId: string): Key {

@@ -1,6 +1,6 @@
-import type { DynamoWriteBatch } from '../../../../../shared/adapters/out/dynamo.unit-of-work.js';
+import type { DynamoWriteBatch } from '../../../../../shared/adapters/out/dynamo.write-batch.js';
 import { setAttributes } from '../../../../../shared/infrastructure/dynamodb/item-update.expression.js';
-import { TABLE } from '../../../../../shared/infrastructure/dynamodb/table.js';
+import { TABLE } from '../../../../../shared/infrastructure/dynamodb/table.constants.js';
 import { TRANSACTION_WRITE_TAGS } from '../../../application/ports/transaction-repository.constants.js';
 import type { TransactionSnapshot } from '../../../domain/transaction.types.js';
 import { transactionKey } from './checkout.keys.js';

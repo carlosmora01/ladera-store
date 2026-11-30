@@ -1,41 +1,13 @@
-import { GetParameterCommand, SSMClient } from '@aws-sdk/client-ssm';
+import { SSMClient } from '@aws-sdk/client-ssm';
 import awsLambdaFastify from '@fastify/aws-lambda';
-import type { APIGatewayProxyEventV2, APIGatewayProxyStructuredResultV2, Context } from 'aws-lambda';
+import type { APIGatewayProxyEventV2 } from 'aws-lambda';
 
 import { AppModule } from '../../app.module.js';
-import { buildContainer, type Container } from '../../composition/container.js';
-import type { AppConfig } from '../../shared/infrastructure/config/app-config.schema.js';
+import { buildContainer } from '../../composition/container.js';
 import { loadAppConfig } from '../../shared/infrastructure/config/load-app-config.js';
 import { createNestApp } from '../../shared/infrastructure/nest/create-nest-app.js';
-
-export type ApiHandler = (
-  event: APIGatewayProxyEventV2,
-  context: Context,
-) => Promise<APIGatewayProxyStructuredResultV2>;
-
-export interface ApiHandlerOptions {
-  /** Arma el núcleo; por omisión, a partir de las variables de entorno de la función. */
-  readonly container?: () => Promise<Container>;
-  readonly ssm?: (region: string) => SSMClient;
-}
-
-async function originVerifySecretOf(
-  config: AppConfig,
-  ssm: (region: string) => SSMClient,
-): Promise<string | undefined> {
-  const { secret, secretParam } = config.originVerify ?? {};
-  if (secret !== undefined || secretParam === undefined) return secret;
-  const client = ssm(config.aws.region);
-  try {
-    const { Parameter } = await client.send(
-      new GetParameterCommand({ Name: secretParam, WithDecryption: true }),
-    );
-    if (!Parameter?.Value) throw new Error(`Missing SSM parameter: ${secretParam}.`);
-    return Parameter.Value;
-  } finally {
-    client.destroy();
-  }
-}
+import type { ApiHandler, ApiHandlerOptions } from './api-handler.types.js';
+import { originVerifySecretOf } from './origin-verify-secret.resolver.js';
 
 /** La función del API: Nest sobre Fastify detrás de API Gateway, armado una vez por instancia. */
 export function createApiHandler(options: ApiHandlerOptions = {}): ApiHandler {

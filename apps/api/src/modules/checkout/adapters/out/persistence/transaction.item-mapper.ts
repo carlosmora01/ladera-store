@@ -1,4 +1,5 @@
-import { TABLE, type Item } from '../../../../../shared/infrastructure/dynamodb/table.js';
+import { TABLE } from '../../../../../shared/infrastructure/dynamodb/table.constants.js';
+import type { Item } from '../../../../../shared/infrastructure/dynamodb/table.types.js';
 import { Delivery } from '../../../domain/delivery.entity.js';
 import type { DeliverySnapshot } from '../../../domain/delivery.types.js';
 import type { ShippingAddress } from '../../../domain/shipping-address.value-object.js';

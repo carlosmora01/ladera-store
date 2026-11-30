@@ -1,10 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { DynamoUnitOfWork } from '../../../../src/shared/adapters/out/dynamo.unit-of-work.js';
-import {
-  InMemoryUnitOfWork,
-  asInMemoryBatch,
-} from '../../../../src/shared/adapters/out/in-memory.unit-of-work.js';
+import { InMemoryUnitOfWork } from '../../../../src/shared/adapters/out/in-memory.unit-of-work.js';
+import { asInMemoryBatch } from '../../../../src/shared/adapters/out/in-memory-write-batch.cast.js';
 import { createDocumentClient } from '../../../../src/shared/infrastructure/dynamodb/dynamo.client.js';
 import { describeUnitOfWorkContract, type UnitOfWorkFixture } from './unit-of-work.contract.js';
 

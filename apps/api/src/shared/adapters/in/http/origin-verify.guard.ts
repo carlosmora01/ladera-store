@@ -2,8 +2,7 @@ import { ForbiddenException, type CanActivate, type ExecutionContext } from '@ne
 import type { FastifyRequest } from 'fastify';
 
 import type { Hasher } from '../../../application/ports/hasher.port.js';
-
-export const ORIGIN_VERIFY_HEADER = 'x-origin-verify';
+import { ORIGIN_VERIFY_HEADER } from './origin-verify.constants.js';
 
 /** Deja pasar solo lo que trae el secreto de origen en `x-origin-verify`. */
 export class OriginVerifyGuard implements CanActivate {
