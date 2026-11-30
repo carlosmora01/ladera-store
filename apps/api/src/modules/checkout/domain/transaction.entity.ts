@@ -1,6 +1,7 @@
 // La transacción de un pedido: nace PENDING con la cotización congelada y se resuelve a un estado final
 // según lo que diga la pasarela. Es inmutable: cada cambio devuelve una transacción nueva y sube la
-// `version`, que es la que condiciona la escritura frente a la concurrencia (empieza en 1).
+// `version`, que es la que condiciona la escritura frente a la concurrencia (empieza en 1). Además lleva
+// la cuenta del stock (`stockReserved`) para devolver solo las bolsas que de verdad tiene apartadas.
 import { err, ok, type Result } from '../../../shared/domain/result.js';
 import { INSTALLMENTS } from './checkout.constants.js';
 import { invalidOrder, type InvalidOrder, type InvalidTransition } from './checkout.errors.js';
@@ -14,7 +15,7 @@ import {
   type SettleOutcome,
   type SettlementEffects,
   type TransactionStatus,
-} from './transaction-state-machine.js';
+} from './transaction-settlement.policy.js';
 
 export type { ClosedBy, SettleOutcome, SettlementEffects, TransactionStatus };
 
@@ -44,6 +45,8 @@ export interface TransactionSnapshot {
   readonly chargeId: string | null;
   readonly card: CardSummary | null;
   readonly reason: string | null;
+  /** Si tiene stock apartado: sí al crearla; no al devolverlo, o si un pago tardío no encontró stock. */
+  readonly stockReserved: boolean;
   readonly version: number;
   readonly createdAt: Date;
   readonly updatedAt: Date;
@@ -61,6 +64,7 @@ interface TransactionState {
   readonly chargeId: string | null;
   readonly card: CardSummary | null;
   readonly reason: string | null;
+  readonly stockReserved: boolean;
   readonly version: number;
   readonly createdAt: Date;
   readonly updatedAt: Date;
@@ -104,6 +108,7 @@ export class Transaction {
         chargeId: null,
         card: null,
         reason: null,
+        stockReserved: true,
         version: 1,
         createdAt: new Date(input.now),
         updatedAt: new Date(input.now),
@@ -129,6 +134,7 @@ export class Transaction {
       chargeId: snapshot.chargeId,
       card: snapshot.card,
       reason: snapshot.reason,
+      stockReserved: snapshot.stockReserved,
       version: snapshot.version,
       createdAt: new Date(snapshot.createdAt),
       updatedAt: new Date(snapshot.updatedAt),
@@ -158,10 +164,21 @@ export class Transaction {
       status: outcome.status,
       closedBy: outcome.closedBy,
       reason: outcome.reason ?? null,
+      stockReserved: decision.value.stockReserved,
       version: this.state.version + 1,
       updatedAt: new Date(now),
     });
     return ok({ kind: 'changed', transaction, effects: decision.value.effects });
+  }
+
+  /**
+   * Anota que el stock que pedía un APPROVED tardío no se pudo volver a apartar (la entrega queda ON_HOLD).
+   * Corrige el resultado de `settle` antes de escribirlo: es la misma escritura, así que NO sube la
+   * versión (`settle` ya la subió) y solo es válido sobre una transacción que todavía no se guardó.
+   */
+  withStockOnHold(now: Date): Transaction {
+    if (!this.state.stockReserved) return this;
+    return new Transaction({ ...this.state, stockReserved: false, updatedAt: new Date(now) });
   }
 
   toSnapshot(): TransactionSnapshot {
@@ -177,6 +194,7 @@ export class Transaction {
       chargeId: this.state.chargeId,
       card: this.state.card,
       reason: this.state.reason,
+      stockReserved: this.state.stockReserved,
       version: this.state.version,
       createdAt: new Date(this.state.createdAt),
       updatedAt: new Date(this.state.updatedAt),
@@ -225,6 +243,10 @@ export class Transaction {
 
   get reason(): string | null {
     return this.state.reason;
+  }
+
+  get stockReserved(): boolean {
+    return this.state.stockReserved;
   }
 
   get version(): number {

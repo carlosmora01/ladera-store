@@ -5,17 +5,56 @@ import {
   isColombiaRegion,
 } from '../../../../src/modules/checkout/domain/colombia-regions.js';
 
+// Escrita aparte del código: los 32 departamentos con sus nombres oficiales y Bogotá D. C.
+const EXPECTED_REGIONS = [
+  'Amazonas',
+  'Antioquia',
+  'Arauca',
+  'Atlántico',
+  'Bogotá D. C.',
+  'Bolívar',
+  'Boyacá',
+  'Caldas',
+  'Caquetá',
+  'Casanare',
+  'Cauca',
+  'Cesar',
+  'Chocó',
+  'Córdoba',
+  'Cundinamarca',
+  'Guainía',
+  'Guaviare',
+  'Huila',
+  'La Guajira',
+  'Magdalena',
+  'Meta',
+  'Nariño',
+  'Norte de Santander',
+  'Putumayo',
+  'Quindío',
+  'Risaralda',
+  'San Andrés y Providencia',
+  'Santander',
+  'Sucre',
+  'Tolima',
+  'Valle del Cauca',
+  'Vaupés',
+  'Vichada',
+];
+
 describe('COLOMBIA_REGIONS', () => {
   it('lists the 32 departments plus Bogotá D. C., without repeats', () => {
+    expect(EXPECTED_REGIONS).toHaveLength(33);
     expect(COLOMBIA_REGIONS).toHaveLength(33);
     expect(new Set(COLOMBIA_REGIONS).size).toBe(33);
   });
 
-  it('keeps the official names with their accents', () => {
-    const accented = ['Atlántico', 'Bogotá D. C.', 'Bolívar', 'Boyacá', 'Caquetá', 'Chocó', 'Córdoba'];
-    const more = ['Guainía', 'Nariño', 'Quindío', 'San Andrés y Providencia', 'Vaupés'];
+  it('is exactly the official list, with its accents', () => {
+    expect([...COLOMBIA_REGIONS].sort()).toEqual([...EXPECTED_REGIONS].sort());
+  });
 
-    for (const name of [...accented, ...more]) {
+  it('accepts every name of the list', () => {
+    for (const name of EXPECTED_REGIONS) {
       expect(isColombiaRegion(name)).toBe(true);
     }
   });

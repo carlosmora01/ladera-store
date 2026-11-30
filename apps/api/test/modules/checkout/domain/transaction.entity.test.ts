@@ -116,6 +116,7 @@ describe('Transaction snapshot', () => {
       chargeId: 'ch-1',
       card: { brand: 'VISA', last4: '4242' },
       reason: null,
+      stockReserved: true,
       version: 2,
       createdAt: NOW,
       updatedAt: LATER,
@@ -180,6 +181,63 @@ describe('Transaction snapshot', () => {
     now.setFullYear(1999);
 
     expect(transaction.createdAt).toEqual(NOW);
-    expect(aTransaction({ version: 7 }).version).toBe(7);
+  });
+});
+
+describe('Transaction.withStockOnHold', () => {
+  /** El resultado de un APPROVED tardío: cerrada por la tienda en la versión 2 y aprobada en la 3. */
+  function lateApproved(): Transaction {
+    const store = aTransaction({
+      status: 'ERROR',
+      closedBy: 'store',
+      stockReserved: false,
+      version: 2,
+    });
+    const settlement = unwrap(store.settle({ status: 'APPROVED', closedBy: 'gateway' }, NOW));
+    if (settlement.kind !== 'changed') throw new Error('Expected a changed settlement');
+    return settlement.transaction;
+  }
+
+  it('clears the reserved mark and keeps everything else', () => {
+    const late = lateApproved();
+    expect(late.stockReserved).toBe(true);
+
+    const onHold = late.withStockOnHold(LATER);
+
+    expect(onHold.stockReserved).toBe(false);
+    expect(onHold.status).toBe('APPROVED');
+    expect(onHold.closedBy).toBe('gateway');
+    expect(onHold.updatedAt).toEqual(LATER);
+  });
+
+  it('does not move the version: it amends the settlement that is about to be written', () => {
+    const late = lateApproved();
+
+    expect(late.version).toBe(3);
+    expect(late.withStockOnHold(LATER).version).toBe(3);
+  });
+
+  it('leaves the original transaction untouched', () => {
+    const late = lateApproved();
+
+    late.withStockOnHold(LATER);
+
+    expect(late.stockReserved).toBe(true);
+    expect(late.updatedAt).toEqual(NOW);
+  });
+
+  it('is a no-op when no stock is reserved', () => {
+    const released = aTransaction({ status: 'DECLINED', closedBy: 'gateway', stockReserved: false });
+
+    expect(released.withStockOnHold(LATER)).toBe(released);
+  });
+
+  it('keeps the mark in the snapshot and restores it', () => {
+    const onHold = lateApproved().withStockOnHold(LATER);
+
+    expect(onHold.toSnapshot().stockReserved).toBe(false);
+    expect(aPendingTransaction().toSnapshot().stockReserved).toBe(true);
+    expect(Transaction.restore(onHold.toSnapshot()).stockReserved).toBe(false);
+    expect(Transaction.restore({ ...onHold.toSnapshot(), stockReserved: true }).stockReserved).toBe(true);
   });
 });
