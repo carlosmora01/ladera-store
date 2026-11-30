@@ -117,9 +117,12 @@ export class DynamoTransactionRepository implements TransactionRepository {
     return this.findLinked(chargeKey(chargeId));
   }
 
-  async findIdempotency(key: string): Promise<{ requestHash: string; transactionId: string } | null> {
+  async findIdempotency(
+    key: string,
+    now: Date,
+  ): Promise<{ requestHash: string; transactionId: string } | null> {
     const item = await this.getItem(idempotencyKey(key));
-    return item === undefined ? null : fromIdempotencyItem(item);
+    return item === undefined ? null : fromIdempotencyItem(item, now);
   }
 
   async claimGatewayCheck(id: string, now: Date, minIntervalMs: number): Promise<boolean> {

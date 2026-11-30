@@ -68,7 +68,7 @@ const deliverySchema = z.object({
 });
 
 const linkSchema = z.object({ transactionId: text });
-const idempotencySchema = z.object({ requestHash: text, transactionId: text });
+const idempotencySchema = z.object({ requestHash: text, transactionId: text, expiresAt: integer });
 
 // Sin detalle de dirección, el atributo no existe.
 function shippingItem(shipping: ShippingAddress): Item {
@@ -189,6 +189,11 @@ export function toIdempotencyItem(input: {
   };
 }
 
-export function fromIdempotencyItem(raw: unknown): { requestHash: string; transactionId: string } {
-  return idempotencySchema.parse(raw);
+/** La clave guardada, o `null` si ya venció: el TTL de DynamoDB tarda en borrarla. */
+export function fromIdempotencyItem(
+  raw: unknown,
+  now: Date,
+): { requestHash: string; transactionId: string } | null {
+  const { requestHash, transactionId, expiresAt } = idempotencySchema.parse(raw);
+  return expiresAt <= epochSeconds(now) ? null : { requestHash, transactionId };
 }

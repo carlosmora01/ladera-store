@@ -19,7 +19,7 @@ describe('DynamoTransactionRepository', () => {
 
   it('lets infrastructure failures out of the reads', async () => {
     await expect(repository.findById('tx-1')).rejects.toThrow('DynamoDB is down');
-    await expect(repository.findIdempotency('key')).rejects.toThrow('DynamoDB is down');
+    await expect(repository.findIdempotency('key', BASE_TIME)).rejects.toThrow('DynamoDB is down');
     await expect(repository.listPending(BASE_TIME, 10)).rejects.toThrow('DynamoDB is down');
   });
 

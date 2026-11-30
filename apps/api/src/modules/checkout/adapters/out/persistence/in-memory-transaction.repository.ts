@@ -107,9 +107,9 @@ export class InMemoryTransactionRepository implements TransactionRepository {
     return Promise.resolve(this.loadLinked(chargeKey(chargeId)));
   }
 
-  findIdempotency(key: string): Promise<{ requestHash: string; transactionId: string } | null> {
+  findIdempotency(key: string, now: Date): Promise<{ requestHash: string; transactionId: string } | null> {
     const item = this.store.get(flatKey(idempotencyKey(key)));
-    return Promise.resolve(item === undefined ? null : fromIdempotencyItem(item));
+    return Promise.resolve(item === undefined ? null : fromIdempotencyItem(item, now));
   }
 
   claimGatewayCheck(id: string, now: Date, minIntervalMs: number): Promise<boolean> {

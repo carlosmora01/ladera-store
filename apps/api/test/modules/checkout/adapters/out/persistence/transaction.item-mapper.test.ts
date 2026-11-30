@@ -170,7 +170,9 @@ describe('link and idempotency items', () => {
       transactionId: 'tx-1',
       expiresAt: Date.parse('2026-12-02T15:00:00.000Z') / 1000,
     });
-    expect(fromIdempotencyItem(item)).toEqual({ requestHash: 'hash-1', transactionId: 'tx-1' });
-    expect(() => fromIdempotencyItem({ requestHash: 'hash-1' })).toThrow();
+    const before = new Date('2026-12-02T14:59:59.000Z');
+    expect(fromIdempotencyItem(item, before)).toEqual({ requestHash: 'hash-1', transactionId: 'tx-1' });
+    expect(fromIdempotencyItem(item, new Date('2026-12-02T15:00:00.000Z'))).toBeNull();
+    expect(() => fromIdempotencyItem({ requestHash: 'hash-1' }, before)).toThrow();
   });
 });

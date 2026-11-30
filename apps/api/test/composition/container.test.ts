@@ -4,7 +4,17 @@ import { buildContainer } from '../../src/composition/container.js';
 import { JsonLogger } from '../../src/shared/adapters/out/json.logger.js';
 import { loadAppConfig } from '../../src/shared/infrastructure/config/load-app-config.js';
 import { describeWithDynamo, useDynamoTable } from '../support/dynamo-table.js';
+import { anOrder, GEISHA } from '../modules/checkout/application/checkout.harness.js';
+import { FixedClock } from '../support/fixed.clock.js';
 import { MemoryLogger } from '../support/memory.logger.js';
+import { ScriptedPaymentGateway } from '../support/scripted-payment-gateway.js';
+
+const stockOf = async (
+  container: Awaited<ReturnType<typeof buildContainer>>,
+): Promise<number | undefined> => {
+  const result = await container.catalog.getProduct.execute({ productId: GEISHA });
+  return result.ok ? result.value.stock : undefined;
+};
 
 const idsOf = async (container: Awaited<ReturnType<typeof buildContainer>>): Promise<string[]> => {
   const result = await container.catalog.listProducts.execute();
@@ -37,6 +47,44 @@ describe('buildContainer', () => {
   });
 });
 
+describe('buildContainer checkout', () => {
+  it('in memory mode places an order that reserves stock of the same catalog and charges the given gateway', async () => {
+    const gateway = new ScriptedPaymentGateway();
+    const container = await buildContainer(loadAppConfig({}), {
+      logger: new MemoryLogger(),
+      clock: new FixedClock(),
+      paymentGateway: gateway,
+    });
+
+    const placed = await container.checkout.placeOrder.execute(anOrder());
+
+    expect(placed).toMatchObject({
+      ok: true,
+      value: { replayed: false, transaction: { status: 'PENDING' } },
+    });
+    expect(gateway.charges).toHaveLength(1);
+    expect(await stockOf(container)).toBe(1);
+  });
+
+  it('without a gateway connected, orders are placed and stay pending', async () => {
+    const container = await buildContainer(loadAppConfig({}), { logger: new MemoryLogger() });
+
+    const placed = await container.checkout.placeOrder.execute(anOrder());
+
+    expect(placed).toMatchObject({ ok: true, value: { transaction: { status: 'PENDING', delivery: null } } });
+    expect(await stockOf(container)).toBe(1);
+  });
+
+  it('builds a checkout of its own every time', async () => {
+    const first = await buildContainer(loadAppConfig({}), { logger: new MemoryLogger() });
+    await first.checkout.placeOrder.execute(anOrder());
+
+    const second = await buildContainer(loadAppConfig({}), { logger: new MemoryLogger() });
+
+    expect(await stockOf(second)).toBe(3);
+  });
+});
+
 describeWithDynamo('buildContainer in aws mode on DynamoDB Local', () => {
   const table = useDynamoTable();
 
@@ -52,5 +100,26 @@ describeWithDynamo('buildContainer in aws mode on DynamoDB Local', () => {
     expect(await idsOf(container)).toEqual([]);
     expect(await container.catalog.seedCatalog.execute()).toEqual({ ok: true, value: { created: 6 } });
     expect(await idsOf(container)).toHaveLength(6);
+  });
+
+  it('places an order on the same table: stock, transaction and customer in one write, then reads it back', async () => {
+    const config = loadAppConfig({
+      ADAPTERS: 'aws',
+      AWS_REGION: 'us-east-1',
+      TABLE_NAME: table().tableName,
+      DYNAMODB_ENDPOINT: process.env.DYNAMODB_TEST_ENDPOINT,
+    });
+    const container = await buildContainer(config, { logger: new MemoryLogger() });
+    await container.catalog.restockCatalog.execute();
+
+    const placed = await container.checkout.placeOrder.execute(anOrder());
+
+    expect(placed).toMatchObject({ ok: true, value: { transaction: { status: 'PENDING' } } });
+    expect(await stockOf(container)).toBe(1);
+    const id = placed.ok ? placed.value.transaction.id : '';
+    expect(await container.checkout.getTransaction.execute({ transactionId: id })).toMatchObject({
+      ok: true,
+      value: { id, email: 'a***@correo.com' },
+    });
   });
 });

@@ -32,7 +32,7 @@ export function describeTransactionPlacementContract(
       expect(stored?.delivery).toBeNull();
       const byReference = await fixture.transactions.findByReference(transaction.reference.value);
       expect(byReference?.transaction.id).toBe(transaction.id);
-      expect(await fixture.transactions.findIdempotency(idempotency.key)).toEqual({
+      expect(await fixture.transactions.findIdempotency(idempotency.key, BASE_TIME)).toEqual({
         requestHash: idempotency.requestHash,
         transactionId: transaction.id,
       });
@@ -49,7 +49,7 @@ export function describeTransactionPlacementContract(
         },
       });
       expect(await fixture.transactions.findById(clash.id)).toBeNull();
-      expect(await fixture.transactions.findIdempotency(clashIdempotency.key)).toBeNull();
+      expect(await fixture.transactions.findIdempotency(clashIdempotency.key, BASE_TIME)).toBeNull();
     });
 
     it('a repeated idempotency key fails with tag idempotency', async () => {
@@ -95,7 +95,9 @@ export function describeTransactionPlacementContract(
       const stored = await Promise.all([first, second].map((t) => fixture.transactions.findById(t.id)));
       expect(stored.filter((found) => found !== null)).toHaveLength(1);
       const winner = results[0].ok ? first : second;
-      expect(await fixture.transactions.findIdempotency(key)).toMatchObject({ transactionId: winner.id });
+      expect(await fixture.transactions.findIdempotency(key, BASE_TIME)).toMatchObject({
+        transactionId: winner.id,
+      });
     });
 
     it('a repeated reference fails with tag reference', async () => {
@@ -124,6 +126,16 @@ export function describeTransactionPlacementContract(
       });
     });
 
+    it('findIdempotency ignores a key that has expired', async () => {
+      const transaction = aPlacedTransaction();
+      const idempotency = anIdempotency(transaction, { lifetimeMs: HOUR_MS });
+      await place(fixture, transaction, idempotency);
+
+      const justBefore = new Date(idempotency.expiresAt.getTime() - 1_000);
+      expect(await fixture.transactions.findIdempotency(idempotency.key, justBefore)).not.toBeNull();
+      expect(await fixture.transactions.findIdempotency(idempotency.key, idempotency.expiresAt)).toBeNull();
+    });
+
     it('an idempotency key can be used again once it has expired', async () => {
       const first = aPlacedTransaction();
       const key = anIdempotency(first).key;
@@ -138,7 +150,7 @@ export function describeTransactionPlacementContract(
         ok: true,
         value: undefined,
       });
-      expect(await fixture.transactions.findIdempotency(key)).toEqual({
+      expect(await fixture.transactions.findIdempotency(key, late.createdAt)).toEqual({
         requestHash: `hash-${late.id}`,
         transactionId: late.id,
       });

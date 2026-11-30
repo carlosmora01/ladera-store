@@ -41,7 +41,8 @@ export interface TransactionRepository {
   findById(id: string): Promise<StoredTransaction | null>;
   findByReference(reference: string): Promise<StoredTransaction | null>;
   findByChargeId(chargeId: string): Promise<StoredTransaction | null>;
-  findIdempotency(key: string): Promise<{ requestHash: string; transactionId: string } | null>;
+  /** `null` si la clave no existe o ya venció. */
+  findIdempotency(key: string, now: Date): Promise<{ requestHash: string; transactionId: string } | null>;
   /** Concede la consulta a la pasarela si pasó `minIntervalMs` desde la última concedida. */
   claimGatewayCheck(id: string, now: Date, minIntervalMs: number): Promise<boolean>;
   /** Las pendientes creadas antes de `createdBefore`, de la más vieja a la más nueva. */
