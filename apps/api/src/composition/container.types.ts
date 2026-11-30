@@ -1,7 +1,7 @@
-import type { CatalogUseCases } from '../modules/catalog/catalog.wiring.js';
+import type { CatalogUseCases } from '../modules/catalog/catalog.wiring.types.js';
 import type { PaymentGateway } from '../modules/checkout/application/ports/payment-gateway.port.js';
 import type { CheckoutAdapters, CheckoutUseCases } from '../modules/checkout/checkout.wiring.types.js';
-import type { PaymentsUseCases } from '../modules/payments/payments.wiring.js';
+import type { PaymentsUseCases } from '../modules/payments/payments.wiring.types.js';
 import type { Clock } from '../shared/application/ports/clock.port.js';
 import type { Hasher } from '../shared/application/ports/hasher.port.js';
 import type { IdGenerator } from '../shared/application/ports/id-generator.port.js';

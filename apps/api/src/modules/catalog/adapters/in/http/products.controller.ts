@@ -6,7 +6,7 @@ import { ApiErrors } from '../../../../../shared/adapters/in/http/api-errors.dec
 import { openApiSchema } from '../../../../../shared/adapters/in/http/openapi.schema.js';
 import { respond } from '../../../../../shared/adapters/in/http/result.response.js';
 import { ZodValidationPipe } from '../../../../../shared/adapters/in/http/zod-validation.pipe.js';
-import type { ProductView } from '../../../application/views/product.view.js';
+import type { ProductView } from '../../../application/views/product.view.types.js';
 import { productIdSchema, productViewSchema } from './product.dto.js';
 import type { ProductsUseCases } from './products.controller.types.js';
 
