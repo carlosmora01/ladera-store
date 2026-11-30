@@ -378,7 +378,7 @@ Una tabla, `ladera-store-<etapa>`, en modo bajo demanda, con recuperación a un 
 
 | Entidad | `PK` | `SK` | Contenido |
 |---|---|---|---|
-| Producto | `PRODUCT` | `<productId>` | nombre, origen, proceso, altura, notas, presentación, lote, tamaño del lote, `stock`, `priceInCents`, colores del empaque, `version` |
+| Producto | `PRODUCT` | `<productId>` | nombre, origen, proceso, altura, notas, presentación, lote, tamaño del lote, `stock`, `priceInCents`, foto (`image`: `/products/<productId>.webp`), `version` |
 | Transacción | `TRANSACTION#<id>` | `TRANSACTION` | `reference`, `status`, líneas (con precio unitario congelado), montos, cliente (id, nombre, correo, teléfono), dirección, cuotas, tarjeta (franquicia y últimos 4, si la pasarela los da), `chargeId`, `gatewayCheckedAt`, motivo de error, `version`, fechas. Mientras está `PENDING`: `GSI1PK = PENDING`, `GSI1SK = <createdAt>#<id>` |
 | Entrega | `TRANSACTION#<id>` | `DELIVERY` | id, estado, dirección, ventana estimada |
 | Referencia | `REFERENCE#<reference>` | `REFERENCE` | `transactionId` (unicidad y búsqueda por referencia) |

@@ -1,7 +1,12 @@
 import { z } from 'zod';
 
 import { TABLE } from '../../../../../shared/infrastructure/dynamodb/table.js';
-import { COFFEE_PROCESSES, Product, type ProductSnapshot } from '../../../domain/product.entity.js';
+import {
+  COFFEE_PROCESSES,
+  PRODUCT_IMAGE_PATTERN,
+  Product,
+  type ProductSnapshot,
+} from '../../../domain/product.entity.js';
 import { PRODUCT_PARTITION, productKey } from './catalog.keys.js';
 
 const keySchema = z.object({ [TABLE.pk]: z.literal(PRODUCT_PARTITION), [TABLE.sk]: z.string().min(1) });
@@ -19,7 +24,7 @@ const dataSchema = z.object({
   lotSize: z.int().nonnegative(),
   stock: z.int().nonnegative(),
   priceInCents: z.int().nonnegative(),
-  palette: z.object({ color: z.string(), colorDeep: z.string() }),
+  image: z.string().regex(PRODUCT_IMAGE_PATTERN),
   isNewLot: z.boolean(),
   description: z.string(),
   version: z.int().nonnegative(),

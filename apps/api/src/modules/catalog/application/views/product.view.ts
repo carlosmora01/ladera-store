@@ -13,7 +13,7 @@ export interface ProductView {
   readonly lotSize: number;
   readonly stock: number;
   readonly price: { readonly amountInCents: number; readonly currency: 'COP' };
-  readonly palette: { readonly color: string; readonly colorDeep: string };
+  readonly image: string;
   readonly isNewLot: boolean;
   readonly description: string;
 }
@@ -33,7 +33,7 @@ export function toProductView(product: Product): ProductView {
     lotSize: snapshot.lotSize,
     stock: snapshot.stock,
     price: { amountInCents: product.price.amountInCents, currency: product.price.currency },
-    palette: snapshot.palette,
+    image: snapshot.image,
     isNewLot: snapshot.isNewLot,
     description: snapshot.description,
   };

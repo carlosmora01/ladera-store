@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { COFFEE_PROCESSES } from '../../../domain/product.entity.js';
+import { COFFEE_PROCESSES, PRODUCT_IMAGE_PATTERN } from '../../../domain/product.entity.js';
 
 export const productIdSchema = z
   .string()
@@ -21,7 +21,7 @@ export const productViewSchema = z.strictObject({
   lotSize: z.int(),
   stock: z.int().nonnegative(),
   price: z.strictObject({ amountInCents: z.int().nonnegative(), currency: z.literal('COP') }),
-  palette: z.strictObject({ color: z.string(), colorDeep: z.string() }),
+  image: z.string().regex(PRODUCT_IMAGE_PATTERN),
   isNewLot: z.boolean(),
   description: z.string(),
 });

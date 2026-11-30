@@ -15,7 +15,7 @@ export const CATALOG_SEED: readonly ProductSnapshot[] = [
     lotSize: 60,
     stock: 24,
     priceInCents: 6_800_000,
-    palette: { color: '#f0b23a', colorDeep: '#c98a17' },
+    image: '/products/pink-bourbon-huila.webp',
     isNewLot: false,
     description:
       'Un lote pequeño de una variedad poco común. Se cosechó en mayo, se fermentó 48 horas y se tostó medio para que la fruta se sienta sin perder dulzor.',
@@ -34,7 +34,7 @@ export const CATALOG_SEED: readonly ProductSnapshot[] = [
     lotSize: 30,
     stock: 3,
     priceInCents: 9_600_000,
-    palette: { color: '#f2a7b8', colorDeep: '#d47a90' },
+    image: '/products/geisha-narino.webp',
     isNewLot: false,
     description:
       'Floral y delicado. Crece a más de 2.000 metros, donde las noches frías hacen que el grano madure despacio y gane dulzor.',
@@ -53,7 +53,7 @@ export const CATALOG_SEED: readonly ProductSnapshot[] = [
     lotSize: 80,
     stock: 41,
     priceInCents: 5_200_000,
-    palette: { color: '#5fb8a5', colorDeep: '#3d8f7e' },
+    image: '/products/castillo-honey-tolima.webp',
     isNewLot: false,
     description:
       'Se seca con parte del mucílago pegado al grano. El resultado es una taza redonda, con acidez de mandarina y final de caramelo.',
@@ -72,7 +72,7 @@ export const CATALOG_SEED: readonly ProductSnapshot[] = [
     lotSize: 40,
     stock: 0,
     priceInCents: 6_100_000,
-    palette: { color: '#3b3760', colorDeep: '#25223f' },
+    image: '/products/caturra-natural-cauca.webp',
     isNewLot: false,
     description:
       'Secado al sol con la cereza entera durante tres semanas. Intenso, frutal y con cuerpo de vino.',
@@ -91,7 +91,7 @@ export const CATALOG_SEED: readonly ProductSnapshot[] = [
     lotSize: 100,
     stock: 57,
     priceInCents: 4_800_000,
-    palette: { color: '#7ea6e0', colorDeep: '#527fc0' },
+    image: '/products/tipica-sierra-nevada.webp',
     isNewLot: false,
     description:
       'Una variedad antigua, cultivada a la sombra en las faldas de la Sierra. Taza limpia y dulce para todos los días.',
@@ -110,7 +110,7 @@ export const CATALOG_SEED: readonly ProductSnapshot[] = [
     lotSize: 40,
     stock: 12,
     priceInCents: 8_400_000,
-    palette: { color: '#e9dcc0', colorDeep: '#c9b48a' },
+    image: '/products/sidra-antioquia.webp',
     isNewLot: true,
     description:
       'Fermentado 72 horas sin oxígeno antes de lavarse. Aromático y jugoso, para quien busca algo distinto.',

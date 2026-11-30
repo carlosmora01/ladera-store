@@ -4,6 +4,9 @@ import { isPositiveQuantity } from './stock-line.value-object.js';
 export const COFFEE_PROCESSES = ['Lavado', 'Honey', 'Natural', 'Anaeróbico'] as const;
 export type CoffeeProcess = (typeof COFFEE_PROCESSES)[number];
 
+/** La foto de la bolsa: una ruta relativa que sirve el frontend. */
+export const PRODUCT_IMAGE_PATTERN = /^\/products\/[a-z0-9-]+\.webp$/;
+
 export interface ProductSnapshot {
   readonly id: string;
   readonly name: string;
@@ -18,14 +21,15 @@ export interface ProductSnapshot {
   /** Lo disponible para vender: baja al apartar y vuelve si el pago no se aprueba. */
   readonly stock: number;
   readonly priceInCents: number;
-  readonly palette: { readonly color: string; readonly colorDeep: string };
+  /** `/products/<productId>.webp`. */
+  readonly image: string;
   readonly isNewLot: boolean;
   readonly description: string;
   readonly version: number;
 }
 
 function copyOf(snapshot: ProductSnapshot): ProductSnapshot {
-  return { ...snapshot, notes: [...snapshot.notes], palette: { ...snapshot.palette } };
+  return { ...snapshot, notes: [...snapshot.notes] };
 }
 
 /** Un café del catálogo: los datos de su lote, su precio y su stock. */
@@ -37,6 +41,8 @@ export class Product {
       throw new RangeError(`Stock must be a non-negative whole number, got ${String(snapshot.stock)}`);
     // Lanza si el precio no es un entero de centavos válido.
     Money.ofCents(snapshot.priceInCents);
+    if (!PRODUCT_IMAGE_PATTERN.test(snapshot.image))
+      throw new RangeError('A product photo must be a /products/<name>.webp path.');
     return new Product(copyOf(snapshot));
   }
 

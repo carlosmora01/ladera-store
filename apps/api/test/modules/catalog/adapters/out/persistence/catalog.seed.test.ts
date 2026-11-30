@@ -31,6 +31,10 @@ describe('CATALOG_SEED', () => {
     expect(new Set(CATALOG_SEED.map((product) => product.version))).toEqual(new Set([1]));
   });
 
+  it('gives each coffee its own photo, named after its id', () => {
+    for (const product of CATALOG_SEED) expect(product.image).toBe(`/products/${product.id}.webp`);
+  });
+
   it('keeps the altitude as meters and every product valid for the domain', () => {
     expect(CATALOG_SEED.map((product) => product.altitudeMeters)).toEqual([
       1_750, 2_100, 1_850, 1_900, 1_400, 2_000,

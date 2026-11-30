@@ -39,6 +39,7 @@ describe('products over HTTP (in-memory adapters)', () => {
       { id: 'sidra-antioquia', stock: 12, price: { amountInCents: 8_400_000, currency: 'COP' } },
       { id: 'tipica-sierra-nevada', stock: 57, price: { amountInCents: 4_800_000, currency: 'COP' } },
     ]);
+    for (const { id, image } of products) expect(image).toBe(`/products/${id}.webp`);
   });
 
   it('GET /api/v1/products/geisha-narino answers it', async () => {
@@ -56,7 +57,7 @@ describe('products over HTTP (in-memory adapters)', () => {
       lotSize: 30,
       stock: 3,
       price: { amountInCents: 9_600_000, currency: 'COP' },
-      palette: { color: '#f2a7b8', colorDeep: '#d47a90' },
+      image: '/products/geisha-narino.webp',
       isNewLot: false,
     });
   });

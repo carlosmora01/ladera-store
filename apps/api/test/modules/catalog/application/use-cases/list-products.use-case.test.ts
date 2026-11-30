@@ -36,7 +36,7 @@ describe('ListProducts', () => {
           lotSize: 30,
           stock: 3,
           price: { amountInCents: 9_600_000, currency: 'COP' },
-          palette: { color: '#f2a7b8', colorDeep: '#d47a90' },
+          image: '/products/geisha-narino.webp',
           isNewLot: false,
           description: 'Floral y delicado.',
         },

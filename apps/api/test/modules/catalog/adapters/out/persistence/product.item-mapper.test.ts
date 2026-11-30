@@ -29,10 +29,19 @@ describe('product item mapper', () => {
     ['an unknown process', { process: 'Fermented' }],
     ['a negative stock', { stock: -1 }],
     ['a price with decimals', { priceInCents: 10.5 }],
+    ['no photo', { image: undefined }],
+    ['a photo outside /products', { image: 'https://cdn.example.test/geisha.webp' }],
   ])('refuses an item with %s, naming the attribute', (_case, change) => {
     const item = { ...toProductItem(aProduct()), ...change };
 
-    expect(() => toProduct(item)).toThrow(/Invalid product item .*(stock|process|priceInCents)/);
+    expect(() => toProduct(item)).toThrow(/Invalid product item .*(stock|process|priceInCents|image)/);
+  });
+
+  it('stores the photo path and nothing about pouch colours', () => {
+    const item = toProductItem(aProduct());
+
+    expect(item).toMatchObject({ image: '/products/geisha-narino.webp' });
+    expect(item).not.toHaveProperty('palette');
   });
 
   it('refuses an item from another partition', () => {

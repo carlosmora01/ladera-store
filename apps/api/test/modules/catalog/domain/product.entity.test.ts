@@ -33,6 +33,22 @@ describe('Product', () => {
     expect(product.toSnapshot().notes).toEqual(['Miel']);
   });
 
+  it('carries its photo as a /products/<name>.webp path', () => {
+    expect(Product.restore(aProduct()).toSnapshot().image).toBe('/products/geisha-narino.webp');
+  });
+
+  it.each([
+    'products/geisha-narino.webp',
+    '/products/geisha-narino.png',
+    '/products/Geisha.webp',
+    '/products/../secret.webp',
+    '/products/sub/geisha.webp',
+    'https://cdn.example.test/products/geisha.webp',
+    '',
+  ])('refuses the photo path %p', (image) => {
+    expect(() => Product.restore(aProduct({ image }))).toThrow(RangeError);
+  });
+
   it('refuses a stock that is not a non-negative whole number', () => {
     expect(() => Product.restore(aProduct({ stock: -1 }))).toThrow(RangeError);
     expect(() => Product.restore(aProduct({ stock: 2.5 }))).toThrow(RangeError);
