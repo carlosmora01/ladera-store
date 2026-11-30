@@ -31,12 +31,15 @@ describe('spa-rewrite.function.js', () => {
     },
   );
 
-  it.each(['/assets/index-4f3a.js', '/openapi.json', '/favicon.svg', '/index.html'])(
-    'leaves the file %s unchanged',
-    (uri) => {
-      expect(handler({ request: requestFor(uri) }).uri).toBe(uri);
-    },
-  );
+  it.each([
+    '/assets/index-4f3a.js',
+    '/openapi.json',
+    '/favicon.svg',
+    '/index.html',
+    '/products/geisha-narino.webp',
+  ])('leaves the file %s unchanged', (uri) => {
+    expect(handler({ request: requestFor(uri) }).uri).toBe(uri);
+  });
 
   it('only looks at the last segment for the dot', () => {
     expect(handler({ request: requestFor('/v1.2/cafes') }).uri).toBe('/index.html');
