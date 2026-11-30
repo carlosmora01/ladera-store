@@ -1,8 +1,8 @@
 import { AsyncResult } from '../../../../shared/domain/result.js';
 import { compareProductsById } from '../../domain/product.ordering.js';
 import type { ProductRepository } from '../ports/product-repository.port.js';
-import { toProductView } from '../views/product-view.mapper.js';
-import type { ProductView } from '../views/product.view.js';
+import { toProductView } from '../views/product.view.js';
+import type { ProductView } from '../views/product.view.types.js';
 
 export class ListProducts {
   constructor(private readonly products: ProductRepository) {}

@@ -477,7 +477,7 @@ y textos. Lo que cambia:
 - **Estado del pago**: la tarjeta sale de la transacción o, si no viene, de lo enmascarado en
   `payment.current`. La ciudad sale de la entrega de la vista pública.
 - **Fechas** en `America/Bogota`, sin importar la zona del navegador.
-- **Departamentos**: la lista debe ser idéntica a `colombia-regions.ts` del backend (por ejemplo,
+- **Departamentos**: la lista debe ser idéntica a `colombia-regions.constants.ts` del backend (por ejemplo,
   «Bogotá D. C.»). La tarea final la concilia con el OpenAPI.
 - **Sin promesas de correo**: una prueba recorre los textos de `src/` y falla si aparece «por correo»,
   «te avisamos» o «te enviaremos».
@@ -547,7 +547,7 @@ y textos. Lo que cambia:
 
 - **Backend**:
   - Publicar en el OpenAPI los esquemas de las vistas y la lista de códigos de error.
-  - Que la lista de departamentos de `colombia-regions.ts` sea la misma que la del formulario.
+  - Que la lista de departamentos de `colombia-regions.constants.ts` sea la misma que la del formulario.
   - Que el doble de la pasarela del backend acepte los tokens `tok_fake_<8>_<últimos 4>` y cualquier token
     de aceptación no vacío.
 - **Infraestructura (CloudFront)**. Ya está acordado: mismo origen bajo `/api/*`, CSP estricta, la función

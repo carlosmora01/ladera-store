@@ -1,4 +1,4 @@
-import type { CatalogUseCases } from '../modules/catalog/catalog.wiring.js';
+import type { CatalogUseCases } from '../modules/catalog/catalog.wiring.types.js';
 import type { ProductCatalog } from '../modules/checkout/application/ports/product-catalog.port.js';
 import type { StockReservations } from '../modules/checkout/application/ports/stock-reservations.port.js';
 import { unlessBroken } from './stock-result.assertion.js';

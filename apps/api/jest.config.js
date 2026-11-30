@@ -28,8 +28,8 @@ export default {
   globalSetup: '<rootDir>/test/support/dynamodb-local.ts',
   globalTeardown: '<rootDir>/test/support/dynamodb-local.teardown.ts',
   coverageProvider: 'v8',
-  // Los puertos casi solo declaran tipos; lo que traen en ejecución se prueba aparte.
-  collectCoverageFrom: ['src/**/*.ts', '!src/main.ts', '!src/**/*.port.ts'],
+  // Los puertos casi solo declaran tipos y los `*.types.ts` solo tipos; lo que traen en ejecución se prueba aparte.
+  collectCoverageFrom: ['src/**/*.ts', '!src/main.ts', '!src/**/*.port.ts', '!src/**/*.types.ts'],
   coverageThreshold: {
     global: { lines: 80, branches: 80, functions: 80, statements: 80 },
   },
