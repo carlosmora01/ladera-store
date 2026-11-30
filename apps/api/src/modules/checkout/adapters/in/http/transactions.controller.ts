@@ -22,6 +22,7 @@ import type {
 } from '../../../application/views/transaction.view.types.js';
 import { IdempotencyKeyPipe } from './idempotency-key.pipe.js';
 import { lookUpRequestSchema, placeOrderBodySchema, transactionIdSchema } from './order.dto.js';
+import { LOOK_UP_EXAMPLES, PLACE_ORDER_EXAMPLES } from './order.examples.constants.js';
 import { ownerTransactionViewSchema, publicTransactionViewSchema } from './transaction.dto.js';
 import { IDEMPOTENCY_KEY_HEADER, REPLAYED_HEADER } from './transactions.controller.constants.js';
 import type { TransactionsUseCases } from './transactions.controller.types.js';
@@ -39,7 +40,7 @@ export class TransactionsController {
     description: 'A UUID that stays the same while one payment attempt lasts.',
     schema: { type: 'string', format: 'uuid' },
   })
-  @ApiBody({ schema: openApiSchema(placeOrderBodySchema) })
+  @ApiBody({ schema: openApiSchema(placeOrderBodySchema), examples: PLACE_ORDER_EXAMPLES })
   @ApiCreatedResponse({
     description: 'The transaction.',
     schema: openApiSchema(ownerTransactionViewSchema, 'output'),
@@ -77,7 +78,7 @@ export class TransactionsController {
   @Post('lookup')
   @HttpCode(200)
   @ApiOperation({ summary: 'My order: by reference and email.' })
-  @ApiBody({ schema: openApiSchema(lookUpRequestSchema) })
+  @ApiBody({ schema: openApiSchema(lookUpRequestSchema), examples: LOOK_UP_EXAMPLES })
   @ApiOkResponse({ description: 'The order.', schema: openApiSchema(ownerTransactionViewSchema, 'output') })
   @ApiErrors(
     { status: 400, description: 'VALIDATION_FAILED, MALFORMED_JSON' },
