@@ -45,7 +45,8 @@ function buildAppConfig(vars: EnvVariables, invalid: string[]): AppConfig {
     ? required('PAYMENT_GATEWAY_BASE_URL', vars.PAYMENT_GATEWAY_BASE_URL)
     : vars.PAYMENT_GATEWAY_BASE_URL;
 
-  // Los valores de la pasarela falsa son públicos: jamás pueden estar en la etapa de producción.
+  // En producción no hay datos en memoria ni pasarela falsa: los valores de la falsa son públicos.
+  if (vars.STAGE === 'prod' && !awsAdapters) invalid.push('ADAPTERS');
   if (vars.STAGE === 'prod' && !live) invalid.push('PAYMENT_GATEWAY_MODE');
   if (vars.STAGE !== 'prod' && vars.PAYMENT_GATEWAY_ENVIRONMENT === 'prod')
     invalid.push('PAYMENT_GATEWAY_ENVIRONMENT');

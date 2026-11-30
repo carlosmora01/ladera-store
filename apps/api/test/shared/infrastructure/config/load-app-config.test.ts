@@ -147,6 +147,7 @@ describe('loadAppConfig', () => {
     const config = loadAppConfig({
       STAGE: 'prod',
       PORT: '8080',
+      ...AWS_ENV,
       ...LIVE_ENV,
       PAYMENT_GATEWAY_ENVIRONMENT: 'prod',
     });
@@ -178,7 +179,21 @@ describe('loadAppConfig', () => {
   });
 
   it('refuses the fake gateway in the prod stage', () => {
-    expect(invalidVariables({ STAGE: 'prod' })).toEqual(['PAYMENT_GATEWAY_MODE']);
+    expect(invalidVariables({ STAGE: 'prod', ...AWS_ENV })).toEqual(['PAYMENT_GATEWAY_MODE']);
+  });
+
+  it('refuses the memory adapters in the prod stage, naming only the variable', () => {
+    const env = { STAGE: 'prod', ...LIVE_ENV, PAYMENT_GATEWAY_ENVIRONMENT: 'prod' };
+
+    expect(invalidVariables(env)).toEqual(['ADAPTERS']);
+    expect(invalidVariables({ ...env, ADAPTERS: 'memory' })).toEqual(['ADAPTERS']);
+    expect(() => loadAppConfig(env)).not.toThrow(/for-tests|memory/);
+  });
+
+  it('accepts the aws adapters in the prod stage', () => {
+    const config = loadAppConfig({ STAGE: 'prod', ...AWS_ENV, ...LIVE_ENV });
+
+    expect(config).toMatchObject({ stage: 'prod', adapters: 'aws', gateway: { mode: 'live' } });
   });
 
   it.each([['local'], ['dev']])('refuses the production gateway environment in the %s stage', (stage) => {
