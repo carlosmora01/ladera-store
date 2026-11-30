@@ -4,6 +4,7 @@ import {
   HeadersReferrerPolicy,
   ResponseHeadersPolicy,
   type ResponseCustomHeader,
+  type ResponseHeadersCorsBehavior,
 } from 'aws-cdk-lib/aws-cloudfront';
 import type { Construct } from 'constructs';
 
@@ -28,6 +29,7 @@ function createHeadersPolicy(
   name: string,
   contentSecurityPolicy: string,
   extraHeaders: readonly ResponseCustomHeader[] = [],
+  corsBehavior?: ResponseHeadersCorsBehavior,
 ): ResponseHeadersPolicy {
   return new ResponseHeadersPolicy(scope, id, {
     responseHeadersPolicyName: name,
@@ -49,6 +51,7 @@ function createHeadersPolicy(
       xssProtection: { protection: false, override: true },
     },
     customHeadersBehavior: { customHeaders: [...COMMON_CUSTOM_HEADERS, ...extraHeaders] },
+    corsBehavior,
   });
 }
 
@@ -60,6 +63,22 @@ export function createSiteHeadersPolicy(
   gatewayOrigin: string,
 ): ResponseHeadersPolicy {
   return createHeadersPolicy(scope, id, name, buildSiteContentSecurityPolicy(gatewayOrigin));
+}
+
+/** Las de la SPA más CORS abierto para leer `/openapi.json` desde un visor externo. */
+export function createOpenApiHeadersPolicy(
+  scope: Construct,
+  id: string,
+  name: string,
+  gatewayOrigin: string,
+): ResponseHeadersPolicy {
+  return createHeadersPolicy(scope, id, name, buildSiteContentSecurityPolicy(gatewayOrigin), [], {
+    accessControlAllowOrigins: ['*'],
+    accessControlAllowMethods: ['GET', 'HEAD'],
+    accessControlAllowHeaders: ['*'],
+    accessControlAllowCredentials: false,
+    originOverride: true,
+  });
 }
 
 /** Cabeceras del API: CSP cerrada y `Cache-Control: no-store`. */

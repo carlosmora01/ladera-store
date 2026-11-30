@@ -35,7 +35,11 @@ import {
   hostName,
   importHostedZone,
 } from '../constructs/custom-domain.js';
-import { createApiHeadersPolicy, createSiteHeadersPolicy } from '../constructs/security-headers.js';
+import {
+  createApiHeadersPolicy,
+  createOpenApiHeadersPolicy,
+  createSiteHeadersPolicy,
+} from '../constructs/security-headers.js';
 import { SPA_REWRITE_FUNCTION_PATH } from '../edge/spa-rewrite.js';
 
 export interface WebStackProps extends StackProps {
@@ -55,6 +59,7 @@ interface SiteDomain {
 }
 
 const API_PATH_PATTERN = '/api/*';
+const OPENAPI_PATH_PATTERN = '/openapi.json';
 
 /** El borde: bucket privado, CloudFront con OAC, ruta `/api/*` al API HTTP y cabeceras de seguridad. */
 export class WebStack extends Stack {
@@ -90,6 +95,13 @@ export class WebStack extends Stack {
       'ApiHeaders',
       resourceName(stage, EDGE_RESOURCES.apiHeaders),
     );
+    const openApiHeaders = createOpenApiHeadersPolicy(
+      this,
+      'OpenApiHeaders',
+      resourceName(stage, EDGE_RESOURCES.openapiHeaders),
+      gatewayOrigin,
+    );
+    const siteOrigin = S3BucketOrigin.withOriginAccessControl(this.bucket);
     const domain = customDomain === undefined ? undefined : this.createSiteDomain(customDomain);
 
     this.distribution = new Distribution(this, 'Distribution', {
@@ -105,7 +117,7 @@ export class WebStack extends Stack {
             minimumProtocolVersion: SecurityPolicyProtocol.TLS_V1_2_2021,
           }),
       defaultBehavior: {
-        origin: S3BucketOrigin.withOriginAccessControl(this.bucket),
+        origin: siteOrigin,
         viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
         allowedMethods: AllowedMethods.ALLOW_GET_HEAD,
         cachePolicy: CachePolicy.CACHING_OPTIMIZED,
@@ -118,6 +130,13 @@ export class WebStack extends Stack {
           apiDomainName,
           responseHeadersPolicy: apiHeaders,
         }),
+        [OPENAPI_PATH_PATTERN]: {
+          origin: siteOrigin,
+          viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+          allowedMethods: AllowedMethods.ALLOW_GET_HEAD,
+          cachePolicy: CachePolicy.CACHING_OPTIMIZED,
+          responseHeadersPolicy: openApiHeaders,
+        },
       },
     });
 

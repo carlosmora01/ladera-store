@@ -28,9 +28,12 @@ function securityHeaders(contentSecurityPolicy: string): Record<string, unknown>
 }
 
 /** Configuración esperada de `site-headers`. */
-export function siteHeadersConfig(contentSecurityPolicy: string): Record<string, unknown> {
+export function siteHeadersConfig(
+  contentSecurityPolicy: string,
+  suffix: string = EDGE_RESOURCES.siteHeaders,
+): Record<string, unknown> {
   return {
-    Name: resourceName('dev', EDGE_RESOURCES.siteHeaders),
+    Name: resourceName('dev', suffix),
     SecurityHeadersConfig: securityHeaders(contentSecurityPolicy),
     CustomHeadersConfig: { Items: [PERMISSIONS_POLICY, OPENER_POLICY] },
   };
@@ -42,5 +45,19 @@ export function apiHeadersConfig(suffix: string): Record<string, unknown> {
     Name: resourceName('dev', suffix),
     SecurityHeadersConfig: securityHeaders(API_CONTENT_SECURITY_POLICY),
     CustomHeadersConfig: { Items: [PERMISSIONS_POLICY, OPENER_POLICY, NO_STORE] },
+  };
+}
+
+/** Configuración esperada de `openapi-headers`: las de la SPA más CORS abierto para `GET` y `HEAD`. */
+export function openApiHeadersConfig(contentSecurityPolicy: string): Record<string, unknown> {
+  return {
+    ...siteHeadersConfig(contentSecurityPolicy, EDGE_RESOURCES.openapiHeaders),
+    CorsConfig: {
+      AccessControlAllowCredentials: false,
+      AccessControlAllowHeaders: { Items: ['*'] },
+      AccessControlAllowMethods: { Items: ['GET', 'HEAD'] },
+      AccessControlAllowOrigins: { Items: ['*'] },
+      OriginOverride: true,
+    },
   };
 }

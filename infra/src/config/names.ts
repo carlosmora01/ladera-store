@@ -42,6 +42,7 @@ export const EDGE_RESOURCES = {
   siteHeaders: 'site-headers',
   apiHeaders: 'api-headers',
   apiEdgeHeaders: 'api-edge-headers',
+  openapiHeaders: 'openapi-headers',
   apiEdge: 'api-edge',
 } as const;
 

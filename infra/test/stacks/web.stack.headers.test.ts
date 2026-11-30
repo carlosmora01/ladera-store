@@ -32,6 +32,6 @@ describe('web stack response headers', () => {
     template.hasResourceProperties(RESPONSE_HEADERS_POLICY, {
       ResponseHeadersPolicyConfig: Match.objectEquals(apiHeadersConfig(EDGE_RESOURCES.apiHeaders)),
     });
-    template.resourceCountIs(RESPONSE_HEADERS_POLICY, 2);
+    template.resourceCountIs(RESPONSE_HEADERS_POLICY, 3);
   });
 });

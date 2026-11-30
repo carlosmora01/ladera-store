@@ -141,7 +141,7 @@ describe('web stack', () => {
   it('routes /api/* to the HTTP API without cache, with every method, HTTPS only and AllViewerExceptHostHeader', () => {
     template.hasResourceProperties('AWS::CloudFront::Distribution', {
       DistributionConfig: Match.objectLike({
-        CacheBehaviors: Match.arrayEquals([
+        CacheBehaviors: Match.arrayWith([
           Match.objectEquals({
             PathPattern: '/api/*',
             TargetOriginId: Match.anyValue(),

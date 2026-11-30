@@ -376,6 +376,12 @@ Además: objeto raíz `index.html`, HTTP/2 y HTTP/3, IPv6, compresión, clase de
 evaluadores están en Colombia y la tarifa más barata no incluye las ubicaciones de Sudamérica; a este
 volumen la diferencia de costo es de centavos) y **ninguna respuesta de error personalizada**.
 
+**`/openapi.json`.** Un tercer comportamiento, solo para ese archivo: el mismo bucket con OAC, `GET` y
+`HEAD`, `CachingOptimized`, sin función y con la política `openapi-headers`. Esa política lleva las
+cabeceras de seguridad de la SPA y, además, CORS abierto (`Access-Control-Allow-Origin: *`, métodos `GET` y
+`HEAD`, sin credenciales, y sustituye lo que mande el origen), para que un visor externo de Swagger UI pueda
+leer el documento desde otro dominio. El comportamiento por defecto y `/api/*` no cambian.
+
 ### Enlaces profundos sin romper los 404 del API
 
 `spa-rewrite.function.js` (runtime `cloudfront-js-2.0`) corre solo en el comportamiento por defecto:
