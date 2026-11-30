@@ -639,7 +639,8 @@ el negocio.
 - **Función `reconcile`**: el mismo código, con un _application context_ de Nest (sin servidor HTTP); la
   invoca EventBridge Scheduler cada 5 minutos y ejecuta `ReconcilePendingTransactions` con un límite de 10
   por ronda: las consultas van una tras otra, de hasta 15 s cada una (150 s, bajo su tiempo límite de 4 min).
-- **Función `seed`**: recurso personalizado de CloudFormation que siembra el catálogo al crear la pila.
+- **Función `seed`**: recurso personalizado de CloudFormation que siembra el catálogo al crear la pila. En
+  `Update` y `Delete` responde el `PhysicalResourceId` que manda la pila, para que no se tome como reemplazo.
 - **CloudFront**: `/*` a S3 (la SPA) y `/api/*` al API HTTP.
 - **Configuración**: variables de entorno solo para lo no secreto (etapa, nombre de la tabla, nombres de
   los parámetros, URL base de la pasarela); los secretos en SSM.
