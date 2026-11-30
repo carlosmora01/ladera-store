@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-/** Prefijo de las llaves públicas del sandbox de la pasarela. */
-export const PUBLIC_SANDBOX_KEY_PREFIX = 'pub_test_';
+/** Prefijos de las llaves públicas del sandbox de la pasarela. */
+export const PUBLIC_SANDBOX_KEY_PREFIXES = ['pub_test_', 'pub_stagtest_'] as const;
 
 const VARIABLES = [
   'VITE_STORE_API',
@@ -88,7 +88,9 @@ function configSchema(mode: string) {
     // En producción la pasarela se valida siempre, aunque el adaptador sea `fake`.
     if (production || gatewayKind === 'http') {
       if (gatewayBaseUrl === null) invalid('VITE_PAYMENT_GATEWAY_BASE_URL');
-      if (!publicKey.startsWith(PUBLIC_SANDBOX_KEY_PREFIX)) invalid('VITE_PAYMENT_GATEWAY_PUBLIC_KEY');
+      if (!PUBLIC_SANDBOX_KEY_PREFIXES.some((prefix) => publicKey.startsWith(prefix))) {
+        invalid('VITE_PAYMENT_GATEWAY_PUBLIC_KEY');
+      }
     }
 
     return {

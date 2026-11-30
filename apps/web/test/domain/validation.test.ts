@@ -92,7 +92,7 @@ describe('validateDelivery', () => {
     });
     expect(errors).toEqual({
       fullName: 'Escribe tu nombre y apellido.',
-      email: 'Escribe un correo válido, como nombre@ejemplo.com.',
+      email: 'Escribe un correo válido, como nombre@example.com.',
       phone: 'El celular tiene 10 números y empieza por 3.',
       address: 'Escribe la dirección de entrega.',
       city: 'Escribe la ciudad.',

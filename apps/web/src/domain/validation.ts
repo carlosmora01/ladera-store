@@ -74,7 +74,7 @@ export function validateDelivery(delivery: DeliveryForm): Errors<DeliveryForm> {
   }
 
   if (!isEmail(delivery.email)) {
-    errors.email = 'Escribe un correo válido, como nombre@ejemplo.com.';
+    errors.email = 'Escribe un correo válido, como nombre@example.com.';
   } else if (tooLong(delivery.email, FIELD_MAX_LENGTH.email)) {
     errors.email = tooLongMessage(FIELD_MAX_LENGTH.email);
   }

@@ -1,8 +1,9 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { InvalidWebConfig, parseWebConfig, PUBLIC_SANDBOX_KEY_PREFIX } from '../../src/config/web-config';
+import { InvalidWebConfig, parseWebConfig, PUBLIC_SANDBOX_KEY_PREFIXES } from '../../src/config/web-config';
 
-const KEY = `${PUBLIC_SANDBOX_KEY_PREFIX}not-a-real-key`;
+const LIVE_KEY_PREFIX = 'pub_prod_';
+const KEY = `${PUBLIC_SANDBOX_KEY_PREFIXES[0]}not-a-real-key`;
 const GATEWAY = {
   VITE_PAYMENT_GATEWAY_BASE_URL: 'https://sandbox.test/v1',
   VITE_PAYMENT_GATEWAY_PUBLIC_KEY: KEY,
@@ -121,6 +122,21 @@ describe('production', () => {
     expect(
       invalidVariables({ ...GATEWAY, VITE_PAYMENT_GATEWAY_BASE_URL: 'sandbox.test/v1' }, 'production'),
     ).toEqual(['VITE_PAYMENT_GATEWAY_BASE_URL']);
+  });
+
+  it.each(PUBLIC_SANDBOX_KEY_PREFIXES)('accepts a key with the sandbox prefix %s in production', (prefix) => {
+    const env = { ...GATEWAY, VITE_PAYMENT_GATEWAY_PUBLIC_KEY: `${prefix}not-a-real-key` };
+
+    expect(parseWebConfig(env, 'production').paymentGateway).toMatchObject({
+      kind: 'http',
+      publicKey: `${prefix}not-a-real-key`,
+    });
+  });
+
+  it('still rejects a live key in production', () => {
+    const env = { ...GATEWAY, VITE_PAYMENT_GATEWAY_PUBLIC_KEY: `${LIVE_KEY_PREFIX}not-a-real-key` };
+
+    expect(invalidVariables(env, 'production')).toEqual(['VITE_PAYMENT_GATEWAY_PUBLIC_KEY']);
   });
 
   it('rejects a key without the public sandbox prefix without echoing it', () => {

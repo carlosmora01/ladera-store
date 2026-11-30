@@ -1,12 +1,12 @@
 import { expect } from '@jest/globals';
 
 import { createHttpPaymentGateway } from '../../src/adapters/gateway/http-payment-gateway.adapter';
-import { PUBLIC_SANDBOX_KEY_PREFIX } from '../../src/config/web-config';
+import { PUBLIC_SANDBOX_KEY_PREFIXES } from '../../src/config/web-config';
 import type { CardForm } from '../../src/domain/validation';
 import { scriptedFetch, type ScriptedResponse } from './scripted-fetch';
 
 export const BASE = 'https://sandbox.test/v1';
-export const KEY = `${PUBLIC_SANDBOX_KEY_PREFIX}not-a-real-key`;
+export const KEY = `${PUBLIC_SANDBOX_KEY_PREFIXES[0]}not-a-real-key`;
 export const NOW = Date.parse('2026-11-27T15:00:00Z');
 export const MINUTE = 60_000;
 
