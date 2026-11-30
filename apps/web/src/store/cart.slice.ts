@@ -4,7 +4,6 @@ import {
   addToCart,
   applyShortages,
   describeAdjustments,
-  reconcileWithStock,
   removeLine,
   setLineQuantity,
   subtractLines,
@@ -12,7 +11,6 @@ import {
   type Shortage,
 } from '../domain/cart';
 import type { Product } from '../domain/catalog';
-import { api } from './api';
 import { paymentSettled } from './app.actions';
 
 export interface CartState {
@@ -51,17 +49,11 @@ export const cartSlice = createSlice({
     },
   },
   extraReducers: (builder) => {
-    builder
-      .addCase(paymentSettled, (state, { payload }) => {
-        if (payload.transaction.status === 'APPROVED' && payload.source.type === 'cart') {
-          state.lines = subtractLines(state.lines, payload.items);
-        }
-      })
-      .addMatcher(api.endpoints.listProducts.matchFulfilled, (state, { payload }) => {
-        const { lines, adjusted } = reconcileWithStock(state.lines, payload);
-        state.lines = lines;
-        if (adjusted.length > 0) state.notice = describeAdjustments(adjusted);
-      });
+    builder.addCase(paymentSettled, (state, { payload }) => {
+      if (payload.transaction.status === 'APPROVED' && payload.source.type === 'cart') {
+        state.lines = subtractLines(state.lines, payload.items);
+      }
+    });
   },
 });
 

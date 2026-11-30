@@ -1,11 +1,9 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
-import { maxAddable } from '../domain/cart';
-import { findProduct } from '../domain/catalog';
+import type { CardBrand } from '../domain/card';
 import type { Acceptance, CardSummary, CheckoutSource, PlaceOrderRequest } from '../domain/checkout';
 import { isFinalStatus } from '../domain/transaction';
 import type { DeliveryForm } from '../domain/validation';
-import { api } from './api';
 import { paymentSettled } from './app.actions';
 import { cartActions } from './cart.slice';
 
@@ -13,6 +11,8 @@ export interface CheckoutAttempt {
   key: string;
   fingerprint: string;
   request: PlaceOrderRequest;
+  source: CheckoutSource;
+  card: { brand: CardBrand; last4: string };
   /** `true` mientras el API no haya respondido. */
   inFlight: boolean;
 }
@@ -39,10 +39,10 @@ const initialState: CheckoutState = {
 };
 
 /** Baja la compra directa a `allowed` bolsas; con cero vuelve al carrito. */
-function limitDirectPurchase(state: CheckoutState, allowed: number): void {
-  if (state.source.type !== 'direct') return;
-  if (allowed <= 0) state.source = { type: 'cart' };
-  else if (allowed < state.source.quantity) state.source.quantity = allowed;
+export function limitDirectSource(source: CheckoutSource, allowed: number): CheckoutSource {
+  if (source.type !== 'direct') return source;
+  if (allowed <= 0) return { type: 'cart' };
+  return allowed < source.quantity ? { ...source, quantity: allowed } : source;
 }
 
 export const checkoutSlice = createSlice({
@@ -78,15 +78,14 @@ export const checkoutSlice = createSlice({
       state.card = null;
       state.acceptance = null;
     },
-    attemptStarted(
-      state,
-      { payload }: PayloadAction<{ key: string; fingerprint: string; request: PlaceOrderRequest }>,
-    ) {
-      const { key, fingerprint, request } = payload;
+    attemptStarted(state, { payload }: PayloadAction<Omit<CheckoutAttempt, 'inFlight'>>) {
+      const { key, fingerprint, request, source, card } = payload;
       state.attempt = {
         key,
         fingerprint,
         request: { ...request, items: [...request.items] },
+        source: { ...source },
+        card: { ...card },
         inFlight: true,
       };
     },
@@ -107,7 +106,7 @@ export const checkoutSlice = createSlice({
         if (state.source.type !== 'direct') return;
         const { productId } = state.source;
         const shortage = payload.shortages.find((candidate) => candidate.productId === productId);
-        if (shortage) limitDirectPurchase(state, shortage.available);
+        if (shortage) state.source = limitDirectSource(state.source, shortage.available);
       })
       .addCase(paymentSettled, (state, { payload }) => {
         if (!isFinalStatus(payload.transaction.status)) return;
@@ -117,11 +116,6 @@ export const checkoutSlice = createSlice({
         if (payload.transaction.status !== 'APPROVED') return;
         state.source = { type: 'cart' };
         if (!state.rememberDelivery) state.delivery = null;
-      })
-      .addMatcher(api.endpoints.listProducts.matchFulfilled, (state, { payload }) => {
-        if (state.source.type !== 'direct') return;
-        const product = findProduct(payload, state.source.productId);
-        limitDirectPurchase(state, product ? maxAddable(product.stock, 0) : 0);
       });
   },
 });

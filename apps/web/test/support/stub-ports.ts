@@ -38,6 +38,8 @@ export const STUB_LEGAL_TERMS: LegalTerms = {
 export type StubStoreApi = { [Method in keyof StoreApi]: jest.Mock<StoreApi[Method]> };
 export type StubPaymentGateway = { [Method in keyof PaymentGateway]: jest.Mock<PaymentGateway[Method]> };
 
+export type StubPorts = ReturnType<typeof makeStubPorts>;
+
 /** Puertos con `jest.fn` y valores por defecto: cada prueba cambia solo lo que le importa. */
 export function makeStubPorts(): {
   storeApi: StubStoreApi;

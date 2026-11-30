@@ -10,6 +10,7 @@ import type { Ports } from '../ports/ports';
 /** Lo que los thunks y las consultas reciben por `extraArgument`. */
 export interface ThunkExtra {
   ports: Ports;
+  now: () => number;
 }
 
 /** Un error de un puerto, serializable y sin mensaje. */

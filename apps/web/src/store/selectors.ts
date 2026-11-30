@@ -5,6 +5,7 @@ import { findProduct, type Product } from '../domain/catalog';
 import { isCardUsable } from '../domain/checkout';
 import { api } from './api';
 import type { CurrentPayment } from './app.actions';
+import type { CheckoutAttempt } from './checkout.slice';
 import type { RootState } from './root-reducer';
 
 const NO_PRODUCTS: readonly Product[] = [];
@@ -27,11 +28,19 @@ export const selectPricedCart = createSelector([selectCartLines, selectProducts]
 export const selectInCart = (state: RootState, productId: string): number =>
   quantityInCart(state.cart.lines, productId);
 
-/** Las líneas que se van a pagar: la compra directa o el carrito. */
+/** El intento de pago que no tuvo respuesta. */
+export const selectInFlightAttempt = (state: RootState): CheckoutAttempt | null =>
+  state.checkout.attempt?.inFlight ? state.checkout.attempt : null;
+
+/** Las líneas que se van a pagar: las del intento en vuelo, la compra directa o el carrito. */
 export const selectCheckoutLines = createSelector(
-  [(state: RootState) => state.checkout.source, selectCartLines],
-  (source, cartLines): CartLine[] =>
-    source.type === 'direct' ? [{ productId: source.productId, quantity: source.quantity }] : cartLines,
+  [selectInFlightAttempt, (state: RootState) => state.checkout.source, selectCartLines],
+  (attempt, source, cartLines): readonly CartLine[] => {
+    if (attempt) return attempt.request.items;
+    return source.type === 'direct'
+      ? [{ productId: source.productId, quantity: source.quantity }]
+      : cartLines;
+  },
 );
 
 export const selectPricedCheckout = createSelector([selectCheckoutLines, selectProducts], priceCart);

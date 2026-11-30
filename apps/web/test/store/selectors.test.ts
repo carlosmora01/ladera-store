@@ -13,6 +13,7 @@ import {
   selectCheckoutLines,
   selectCheckoutReady,
   selectCurrentPayment,
+  selectInFlightAttempt,
   selectHasPendingPayment,
   selectInCart,
   selectPricedCart,
@@ -152,6 +153,51 @@ describe('checkout selectors', () => {
     );
     withoutCard.dispatch(checkoutActions.cardDiscarded());
     expect(selectCheckoutReady(withoutCard.getState(), NOW)).toBe(false);
+  });
+});
+
+describe('an attempt in flight', () => {
+  const attemptFor = (productId: string, quantity: number) => ({
+    key: 'key-1',
+    fingerprint: 'abc',
+    request: {
+      items: [{ productId, quantity }],
+      expectedTotalInCents: 20_090_000,
+      customer: { fullName: 'Ana Gómez', email: 'ana@correo.com', phone: '3112345678' },
+      shipping: { address: 'Calle 10 # 5-20', city: 'Medellín', region: 'Antioquia' },
+      payment: { cardToken: 'tok', installments: 1, acceptanceToken: 'a', personalAuthToken: 'p' },
+    },
+    source: { type: 'cart' as const },
+    card: { brand: 'VISA' as const, last4: '4242' },
+  });
+
+  it('draws the summary from attempt.request while the attempt is in flight', async () => {
+    const { store } = makeTestStore();
+    await loadCatalog(store);
+    store.dispatch(cartActions.itemAdded({ productId: PINK, quantity: 1, stock: 24 }));
+    expect(selectInFlightAttempt(store.getState())).toBeNull();
+
+    store.dispatch(checkoutActions.attemptStarted(attemptFor(GEISHA, 2)));
+    store.dispatch(cartActions.itemAdded({ productId: PINK, quantity: 3, stock: 24 }));
+
+    expect(selectInFlightAttempt(store.getState())).toMatchObject({ key: 'key-1', inFlight: true });
+    expect(selectCheckoutLines(store.getState())).toEqual([{ productId: GEISHA, quantity: 2 }]);
+    expect(selectPricedCheckout(store.getState())).toMatchObject([
+      { productId: GEISHA, quantity: 2, lineTotalInCents: 19_200_000 },
+    ]);
+  });
+
+  it('goes back to the cart once the attempt was answered or discarded', () => {
+    const { store } = makeTestStore();
+    store.dispatch(cartActions.itemAdded({ productId: PINK, quantity: 1, stock: 24 }));
+    store.dispatch(checkoutActions.attemptStarted(attemptFor(GEISHA, 2)));
+
+    store.dispatch(checkoutActions.attemptAnswered());
+    expect(selectInFlightAttempt(store.getState())).toBeNull();
+    expect(selectCheckoutLines(store.getState())).toEqual([{ productId: PINK, quantity: 1 }]);
+
+    store.dispatch(checkoutActions.attemptDiscarded());
+    expect(selectCheckoutLines(store.getState())).toEqual([{ productId: PINK, quantity: 1 }]);
   });
 });
 

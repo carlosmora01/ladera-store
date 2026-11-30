@@ -2,21 +2,12 @@ import { afterEach, describe, expect, it, jest } from '@jest/globals';
 
 import { fetchJson, type FetchLike } from '../../../src/adapters/http/fetch-json';
 import { ConnectionError } from '../../../src/ports/port.errors';
+import { failureOf } from '../../support/failure-of';
 import { scriptedFetch } from '../../support/scripted-fetch';
 
 afterEach(() => {
   jest.useRealTimers();
 });
-
-async function failureOf(promise: Promise<unknown>): Promise<Error> {
-  try {
-    await promise;
-  } catch (error: unknown) {
-    if (error instanceof Error) return error;
-    throw new TypeError('The promise rejected with something that is not an Error');
-  }
-  throw new Error('The promise was expected to reject');
-}
 
 describe('fetchJson', () => {
   it('parses a JSON body with its status and headers', async () => {

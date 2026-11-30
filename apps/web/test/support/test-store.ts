@@ -1,22 +1,45 @@
-import { configureStore } from '@reduxjs/toolkit';
+import { afterEach } from '@jest/globals';
+import type { Middleware } from '@reduxjs/toolkit';
 
-import { api, type ThunkExtra } from '../../src/store/api';
-import { rootReducer, type RootState } from '../../src/store/root-reducer';
-import type { Ports } from '../../src/ports/ports';
-import { makeStubPorts } from './stub-ports';
+import { memoryStorage, type MemoryStorage } from '../../src/adapters/storage/memory.storage';
+import { paymentForgotten } from '../../src/store/app.actions';
+import { makeStore, type AppStore } from '../../src/store/make-store';
+import type { PAYMENT_TIMING } from '../../src/store/listeners/payment-watcher.listener';
+import { makeStubPorts, type StubPorts } from './stub-ports';
 
-/** Un store con el `rootReducer`, los puertos por `extraArgument` y el middleware de RTK Query. */
-export function makeTestStore(options: { ports?: Ports; preloadedState?: Partial<RootState> } = {}) {
-  const stub = makeStubPorts();
-  const ports = options.ports ?? stub.ports;
-  const extra: ThunkExtra = { ports };
-  const store = configureStore({
-    reducer: rootReducer,
-    preloadedState: options.preloadedState,
-    middleware: (getDefaultMiddleware) =>
-      getDefaultMiddleware({ thunk: { extraArgument: extra } }).concat(api.middleware),
+export const TEST_NOW = 1_000_000;
+
+const TEST_TIMING = { normalMs: 5, slowMs: 5, slowAfterMs: 50 };
+
+const created: AppStore[] = [];
+
+/** `makeStore` con puertos de mentira, almacenamiento en memoria, reloj fijo y sondeo de 5 ms. */
+export function makeTestStore(
+  options: {
+    stub?: StubPorts;
+    storage?: MemoryStorage;
+    now?: () => number;
+    timing?: Partial<typeof PAYMENT_TIMING>;
+    extraMiddleware?: Middleware[];
+  } = {},
+) {
+  const stub = options.stub ?? makeStubPorts();
+  const { ports } = stub;
+  const storage = options.storage ?? memoryStorage();
+  const store = makeStore({
+    ports,
+    storage,
+    now: options.now ?? (() => TEST_NOW),
+    timing: { ...TEST_TIMING, ...options.timing },
+    extraMiddleware: options.extraMiddleware,
   });
-  return { store, stub, ports };
+  created.push(store);
+  return { store, stub, storage };
 }
 
-export type TestStore = ReturnType<typeof makeTestStore>['store'];
+export type TestStore = AppStore;
+
+// Un vigilante que sigue sondeando no deja que la prueba termine limpia.
+afterEach(() => {
+  for (const store of created.splice(0)) store.dispatch(paymentForgotten());
+});

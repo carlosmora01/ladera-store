@@ -4,9 +4,9 @@ import { FAKE_CATALOG } from '../../src/adapters/fake/fake-catalog.seed';
 import type { Acceptance } from '../../src/domain/checkout';
 import type { DeliveryForm } from '../../src/domain/validation';
 import { api } from '../../src/store/api';
-import { paymentSettled } from '../../src/store/app.actions';
+import { paymentSettled, paymentStarted } from '../../src/store/app.actions';
 import { cartActions } from '../../src/store/cart.slice';
-import { checkoutActions, checkoutSlice } from '../../src/store/checkout.slice';
+import { checkoutActions } from '../../src/store/checkout.slice';
 import { makeCardSummary, makeCurrentPayment, makeTransaction } from '../support/transaction-fixtures';
 import { makeTestStore, type TestStore } from '../support/test-store';
 
@@ -34,6 +34,13 @@ const request = {
   shipping: { address: 'Calle 10 # 5-20', city: 'Medellín', region: 'Antioquia' },
   payment: { cardToken: card.token, installments: 3, acceptanceToken: 'a', personalAuthToken: 'p' },
 };
+const attemptStart = {
+  key: 'key-1',
+  fingerprint: 'abc',
+  request,
+  source: { type: 'cart' as const },
+  card: { brand: card.brand, last4: card.last4 },
+};
 
 function submit(store: TestStore, remember = false) {
   store.dispatch(checkoutActions.detailsSubmitted({ delivery, card, acceptance, remember }));
@@ -41,6 +48,7 @@ function submit(store: TestStore, remember = false) {
 
 function settle(store: TestStore, status: 'APPROVED' | 'DECLINED' | 'ERROR' | 'VOIDED') {
   const current = makeCurrentPayment();
+  store.dispatch(paymentStarted(current));
   store.dispatch(
     paymentSettled({
       transaction: makeTransaction({ status }),
@@ -65,9 +73,10 @@ describe('checkout slice', () => {
   });
 
   it('started sets the source and clears the restored flag', () => {
-    const { store } = makeTestStore({
-      preloadedState: { checkout: { ...checkoutSlice.getInitialState(), restored: true } },
-    });
+    const first = makeTestStore();
+    submit(first.store);
+    const { store } = makeTestStore({ storage: first.storage });
+    expect(store.getState().checkout.restored).toBe(true);
 
     store.dispatch(checkoutActions.started({ type: 'direct', productId: PINK, quantity: 2 }));
 
@@ -134,7 +143,7 @@ describe('checkout slice and settled payments', () => {
     for (const status of ['APPROVED', 'DECLINED', 'ERROR', 'VOIDED'] as const) {
       const { store } = makeTestStore();
       submit(store);
-      store.dispatch(checkoutActions.attemptStarted({ key: 'key-1', fingerprint: 'f', request }));
+      store.dispatch(checkoutActions.attemptStarted(attemptStart));
 
       settle(store, status);
 
@@ -264,21 +273,11 @@ describe('checkout slice and the payment attempt', () => {
   it('attemptStarted records the attempt in flight and attemptAnswered clears inFlight', () => {
     const { store } = makeTestStore();
 
-    store.dispatch(checkoutActions.attemptStarted({ key: 'key-1', fingerprint: 'abc', request }));
-    expect(store.getState().checkout.attempt).toEqual({
-      key: 'key-1',
-      fingerprint: 'abc',
-      request,
-      inFlight: true,
-    });
+    store.dispatch(checkoutActions.attemptStarted(attemptStart));
+    expect(store.getState().checkout.attempt).toEqual({ ...attemptStart, inFlight: true });
 
     store.dispatch(checkoutActions.attemptAnswered());
-    expect(store.getState().checkout.attempt).toEqual({
-      key: 'key-1',
-      fingerprint: 'abc',
-      request,
-      inFlight: false,
-    });
+    expect(store.getState().checkout.attempt).toEqual({ ...attemptStart, inFlight: false });
   });
 
   it('attemptAnswered without an attempt does nothing and attemptDiscarded removes it', () => {
@@ -286,7 +285,7 @@ describe('checkout slice and the payment attempt', () => {
     store.dispatch(checkoutActions.attemptAnswered());
     expect(store.getState().checkout.attempt).toBeNull();
 
-    store.dispatch(checkoutActions.attemptStarted({ key: 'key-1', fingerprint: 'abc', request }));
+    store.dispatch(checkoutActions.attemptStarted(attemptStart));
     store.dispatch(checkoutActions.attemptDiscarded());
     expect(store.getState().checkout.attempt).toBeNull();
   });
@@ -294,7 +293,7 @@ describe('checkout slice and the payment attempt', () => {
   it('an in-flight attempt survives cart changes and new details', async () => {
     const { store, stub } = makeTestStore();
     store.dispatch(checkoutActions.started({ type: 'direct', productId: GEISHA, quantity: 2 }));
-    store.dispatch(checkoutActions.attemptStarted({ key: 'key-1', fingerprint: 'abc', request }));
+    store.dispatch(checkoutActions.attemptStarted(attemptStart));
     const attempt = store.getState().checkout.attempt;
 
     store.dispatch(cartActions.itemAdded({ productId: PINK, quantity: 1, stock: 24 }));

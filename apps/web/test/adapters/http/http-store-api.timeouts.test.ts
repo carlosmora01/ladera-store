@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
 
+import { failureOf } from '../../support/failure-of';
 import { createHttpStoreApi } from '../../../src/adapters/http/http-store-api.adapter';
 import type { StoreApi } from '../../../src/ports/store-api.port';
 import { scriptedFetch } from '../../support/scripted-fetch';
-import { BASE, failureOf, placeRequest, setup } from '../../support/store-api-views';
+import { BASE, placeRequest, setup } from '../../support/store-api-views';
 
 afterEach(() => {
   jest.useRealTimers();

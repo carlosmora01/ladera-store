@@ -1,10 +1,10 @@
 import { describe, expect, it } from '@jest/globals';
 
+import { failureOf } from '../../support/failure-of';
 import { ConnectionError } from '../../../src/ports/port.errors';
 import { sentJson } from '../../support/scripted-fetch';
 import {
   errorBody,
-  failureOf,
   money,
   ownerTransactionView,
   productView,

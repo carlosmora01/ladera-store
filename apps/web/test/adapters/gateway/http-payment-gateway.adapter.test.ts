@@ -4,6 +4,7 @@ import { createHttpPaymentGateway } from '../../../src/adapters/gateway/http-pay
 import { PUBLIC_SANDBOX_KEY_PREFIX } from '../../../src/config/web-config';
 import type { CardForm } from '../../../src/domain/validation';
 import { GatewayError } from '../../../src/ports/port.errors';
+import { failureOf } from '../../support/failure-of';
 import { scriptedFetch, sentJson, type ScriptedResponse } from '../../support/scripted-fetch';
 
 const BASE = 'https://sandbox.test/v1';
@@ -56,16 +57,6 @@ function expectNoCardData(error: Error): void {
   expect(text).not.toContain('4242 4242 4242 4242');
   expect(text).not.toContain('987');
   expect(error.cause).toBeUndefined();
-}
-
-async function failureOf(promise: Promise<unknown>): Promise<Error> {
-  try {
-    await promise;
-  } catch (error: unknown) {
-    if (error instanceof Error) return error;
-    throw new TypeError('The promise rejected with something that is not an Error');
-  }
-  throw new Error('The promise was expected to reject');
 }
 
 afterEach(() => {

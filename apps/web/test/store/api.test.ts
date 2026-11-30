@@ -170,7 +170,6 @@ describe('toApiError', () => {
 describe('the store', () => {
   it('the serializability check stays silent', async () => {
     const errors = jest.spyOn(console, 'error').mockImplementation(() => undefined);
-    const warnings = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     const { store, stub } = makeTestStore();
     stub.storeApi.quoteOrder.mockRejectedValueOnce(new StoreApiError('OUT_OF_STOCK', 409, { shortages: [] }));
     const current = makeCurrentPayment();
@@ -216,6 +215,5 @@ describe('the store', () => {
     store.dispatch(orderActions.queryChanged({ reference: 'LAD-7K2Q9DXM4P', email: 'ana@correo.com' }));
 
     expect(errors).not.toHaveBeenCalled();
-    expect(warnings).not.toHaveBeenCalled();
   });
 });

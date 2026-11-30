@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { FAKE_CATALOG } from '../../src/adapters/fake/fake-catalog.seed';
-import { paymentSettled } from '../../src/store/app.actions';
+import { paymentSettled, paymentStarted } from '../../src/store/app.actions';
 import { api } from '../../src/store/api';
 import { cartActions } from '../../src/store/cart.slice';
 import { makeCurrentPayment, makeTransaction } from '../support/transaction-fixtures';
@@ -107,13 +107,15 @@ describe('cart slice', () => {
     const { store } = makeTestStore();
     store.dispatch(cartActions.itemAdded({ productId: PINK, quantity: 3, stock: 24 }));
     store.dispatch(cartActions.itemAdded({ productId: SIDRA, quantity: 1, stock: 12 }));
+    const current = makeCurrentPayment({ items: [{ productId: PINK, quantity: 2 }] });
+    store.dispatch(paymentStarted(current));
 
     store.dispatch(
       paymentSettled({
         transaction: makeTransaction({ status: 'APPROVED' }),
         settledAt: 5_000,
-        source: { type: 'cart' },
-        items: [{ productId: PINK, quantity: 2 }],
+        source: current.source,
+        items: current.items,
       }),
     );
 
@@ -124,12 +126,21 @@ describe('cart slice', () => {
   });
 
   it('a declined payment and a direct purchase leave the cart alone', () => {
-    const { store } = makeTestStore();
-    store.dispatch(cartActions.itemAdded({ productId: PINK, quantity: 2, stock: 24 }));
-    const before = store.getState().cart;
-    const current = makeCurrentPayment();
+    const direct = { type: 'direct' as const, productId: PINK, quantity: 2 };
+    const cases = [
+      { status: 'DECLINED', source: { type: 'cart' as const } },
+      { status: 'ERROR', source: { type: 'cart' as const } },
+      { status: 'VOIDED', source: { type: 'cart' as const } },
+      { status: 'APPROVED', source: direct },
+    ] as const;
 
-    for (const status of ['DECLINED', 'ERROR', 'VOIDED'] as const) {
+    for (const { status, source } of cases) {
+      const { store } = makeTestStore();
+      store.dispatch(cartActions.itemAdded({ productId: PINK, quantity: 2, stock: 24 }));
+      const before = store.getState().cart;
+      const current = makeCurrentPayment({ source });
+      store.dispatch(paymentStarted(current));
+
       store.dispatch(
         paymentSettled({
           transaction: makeTransaction({ status }),
@@ -138,16 +149,8 @@ describe('cart slice', () => {
           items: current.items,
         }),
       );
-    }
-    store.dispatch(
-      paymentSettled({
-        transaction: makeTransaction({ status: 'APPROVED' }),
-        settledAt: 5_000,
-        source: { type: 'direct', productId: PINK, quantity: 2 },
-        items: [{ productId: PINK, quantity: 2 }],
-      }),
-    );
 
-    expect(store.getState().cart).toEqual(before);
+      expect(store.getState().cart).toEqual(before);
+    }
   });
 });
