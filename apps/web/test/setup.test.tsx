@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from '@jest/globals';
+import { describe, expect, it } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
 import { createMemoryRouter } from 'react-router';
 
@@ -30,10 +30,6 @@ describe('test environment', () => {
 });
 
 describe('localStorage between tests', () => {
-  afterEach(() => {
-    window.localStorage.clear();
-  });
-
   it('starts with a value written by this test', () => {
     window.localStorage.setItem('ladera-store:probe', 'visible');
 

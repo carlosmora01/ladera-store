@@ -13,7 +13,7 @@ if (!existsSync(indexPath)) {
   findings.push('dist/index.html is missing: run the build first');
 } else {
   const html = readFileSync(indexPath, 'utf8');
-  if (/<script\b(?![^>]*\bsrc\s*=)[^>]*>/i.test(html)) findings.push('index.html: <script> without src');
+  if (/<script\b(?![^>]*\ssrc\s*=)[^>]*>/i.test(html)) findings.push('index.html: <script> without src');
   if (/<style\b/i.test(html)) findings.push('index.html: <style> element');
   if (/<[a-z][^>]*\sstyle\s*=/i.test(html)) findings.push('index.html: style attribute');
   if (/\bdata:/i.test(html)) findings.push('index.html: data: URL');
