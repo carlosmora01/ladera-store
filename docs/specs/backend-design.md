@@ -615,8 +615,8 @@ el negocio.
   archivo; Node 24, arm64, 512 MB; detrás de un API HTTP de API Gateway (v2). Meta de arranque en frío:
   menos de 1,5 s.
 - **Función `reconcile`**: el mismo código, con un _application context_ de Nest (sin servidor HTTP); la
-  invoca EventBridge Scheduler cada 5 minutos y ejecuta `ReconcilePendingTransactions` con un límite por
-  ronda.
+  invoca EventBridge Scheduler cada 5 minutos y ejecuta `ReconcilePendingTransactions` con un límite de 10
+  por ronda: las consultas van una tras otra, de hasta 15 s cada una (150 s, bajo su tiempo límite de 4 min).
 - **Función `seed`**: recurso personalizado de CloudFormation que siembra el catálogo al crear la pila.
 - **CloudFront**: `/*` a S3 (la SPA) y `/api/*` al API HTTP.
 - **Configuración**: variables de entorno solo para lo no secreto (etapa, nombre de la tabla, nombres de

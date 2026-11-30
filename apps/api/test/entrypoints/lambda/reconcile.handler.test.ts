@@ -98,16 +98,16 @@ describe('reconcile handler', () => {
     ]);
   });
 
-  it('asks the gateway about at most 25 transactions per round', async () => {
+  it('at most 10 per round', async () => {
     const { clock, container, handler } = await setUp();
-    for (let order = 0; order < 26; order += 1)
+    for (let order = 0; order < 11; order += 1)
       await placeSlowOrder(container, { id: 'castillo-honey-tolima', priceInCents: 5_200_000 });
     clock.advance(THREE_MINUTES_MS);
 
     const first = await handler(undefined);
 
-    expect(first.checked).toBe(25);
-    expect(first.settled).toBe(25);
+    expect(first.checked).toBe(10);
+    expect(first.settled).toBe(10);
   });
 
   it('builds the application once for every round', async () => {

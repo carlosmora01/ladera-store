@@ -21,8 +21,8 @@ export interface ReconcileHandlerOptions {
   readonly now?: () => number;
 }
 
-// Transacciones que el barrido revisa como máximo por ronda.
-const ROUND_LIMIT = 25;
+// Transacciones que el barrido revisa como máximo por ronda: se consultan una tras otra, hasta 15 s cada una.
+const ROUND_LIMIT = 10;
 
 /** La línea en formato EMF de CloudWatch con el resumen de una ronda, ceros incluidos. */
 export function reconcileMetricLine(stage: string, summary: ReconcileSummary, timestamp: number): string {
