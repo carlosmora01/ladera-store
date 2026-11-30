@@ -63,9 +63,10 @@ export function createHttpPaymentGateway(options: {
 
   return {
     async getLegalTerms(signal?: AbortSignal): Promise<LegalTerms> {
-      const { data } = await send(merchantInfoSchema, '/merchants/info', {
+      // Sin cabeceras propias: así el navegador no pide un preflight que la pasarela no contesta.
+      const { data } = await send(merchantInfoSchema, `/merchants/${encodeURIComponent(publicKey)}`, {
         method: 'GET',
-        headers: { Accept: 'application/json', 'x-merchant-public-key': publicKey },
+        headers: { Accept: 'application/json' },
         signal,
       });
       return {

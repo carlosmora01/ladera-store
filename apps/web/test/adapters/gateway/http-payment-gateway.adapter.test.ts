@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 describe('getLegalTerms', () => {
-  it('getLegalTerms sends x-merchant-public-key and maps both contracts', async () => {
+  it('getLegalTerms asks for the merchant by its public key and maps both contracts', async () => {
     const { gateway, fetchFn } = setup([{ json: merchantInfo }]);
 
     const terms = await gateway.getLegalTerms();
@@ -35,13 +35,17 @@ describe('getLegalTerms', () => {
       },
     });
     const [call] = fetchFn.calls;
-    expect(call?.url).toBe('https://sandbox.test/v1/merchants/info');
-    expect(call?.init).toMatchObject({
-      method: 'GET',
-      headers: { 'x-merchant-public-key': KEY, Accept: 'application/json' },
-    });
+    expect(call?.url).toBe(`https://sandbox.test/v1/merchants/${KEY}`);
+    expect(call?.init).toMatchObject({ method: 'GET' });
     expect(call?.init.body).toBeUndefined();
-    expect(call?.url).not.toContain(KEY);
+  });
+
+  it('getLegalTerms sends no custom request header, so a browser needs no preflight', async () => {
+    const { gateway, fetchFn } = setup([{ json: merchantInfo }]);
+
+    await gateway.getLegalTerms();
+
+    expect(fetchFn.calls[0]?.init.headers).toEqual({ Accept: 'application/json' });
   });
 
   it('a javascript: permalink is invalid-response', async () => {
@@ -181,14 +185,14 @@ describe('tokenizeCard', () => {
 });
 
 describe('the base URL', () => {
-  it('the gateway adapter calls {base}/merchants/info and {base}/tokens/cards on a base that already has /v1', async () => {
+  it('the gateway adapter calls {base}/merchants/{key} and {base}/tokens/cards on a base that already has /v1', async () => {
     const { gateway, fetchFn } = setup([{ json: merchantInfo }, { status: 201, json: tokenResponse() }]);
 
     await gateway.getLegalTerms();
     await gateway.tokenizeCard(card);
 
     expect(fetchFn.calls.map((call) => call.url)).toEqual([
-      'https://sandbox.test/v1/merchants/info',
+      `https://sandbox.test/v1/merchants/${KEY}`,
       'https://sandbox.test/v1/tokens/cards',
     ]);
   });
@@ -198,6 +202,6 @@ describe('the base URL', () => {
 
     await gateway.getLegalTerms();
 
-    expect(fetchFn.calls[0]?.url).toBe('https://sandbox.test/v1/merchants/info');
+    expect(fetchFn.calls[0]?.url).toBe(`https://sandbox.test/v1/merchants/${KEY}`);
   });
 });
