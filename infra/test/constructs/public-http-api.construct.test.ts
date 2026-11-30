@@ -102,9 +102,13 @@ describe('public http api', () => {
   });
 
   it('lets API Gateway invoke the function', () => {
+    const [api] = resourcesOfType(template, 'AWS::ApiGatewayV2::Api');
     const permissions = resourcesOfType(template, 'AWS::Lambda::Permission');
+    const sourceArn = (path: string): unknown => ({
+      'Fn::Join': ['', ['arn:aws:execute-api:us-east-1:123456789012:', { Ref: api?.logicalId }, path]],
+    });
 
-    expect(permissions.length).toBeGreaterThanOrEqual(1);
+    expect(permissions).toHaveLength(3);
     for (const permission of permissions) {
       expect(permission.properties).toMatchObject({
         Action: 'lambda:InvokeFunction',
@@ -112,6 +116,14 @@ describe('public http api', () => {
         FunctionName: stack.resolve(handler.functionArn) as unknown,
       });
     }
+    // Una por ruta, siempre sobre este API.
+    expect(permissions.map((permission) => permission.properties.SourceArn)).toEqual(
+      expect.arrayContaining([
+        sourceArn('/*/*/api/{proxy+}'),
+        sourceArn('/*/*/api/v1/transactions'),
+        sourceArn('/*/*/api/v1/transactions/lookup'),
+      ]),
+    );
   });
 
   it('keeps the execute-api endpoint enabled', () => {
