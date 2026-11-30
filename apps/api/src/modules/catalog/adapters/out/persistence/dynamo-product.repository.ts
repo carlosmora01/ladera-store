@@ -12,6 +12,7 @@ import {
 
 import { asDynamoBatch } from '../../../../../shared/adapters/out/dynamo.unit-of-work.js';
 import type { WriteBatch } from '../../../../../shared/application/ports/unit-of-work.port.js';
+import { setAttributes } from '../../../../../shared/infrastructure/dynamodb/item-update.expression.js';
 import { TABLE, type Key } from '../../../../../shared/infrastructure/dynamodb/table.js';
 import type { ProductRepository } from '../../../application/ports/product-repository.port.js';
 import { Product, type ProductSnapshot } from '../../../domain/product.entity.js';
@@ -96,7 +97,7 @@ export class DynamoProductRepository implements ProductRepository {
           names: STOCK_NAMES,
           values: { ':quantity': quantity, ':one': 1 },
         },
-        // Sin la condición, DynamoDB crearía un ítem incompleto.
+        // Un café que no existe da conflicto.
         {
           condition: { expression: 'attribute_exists(#pk)', names: { '#pk': TABLE.pk } },
           tag: stockTag(productId),
@@ -135,22 +136,14 @@ export class DynamoProductRepository implements ProductRepository {
   // Escribe cada atributo de datos y sube la versión; si el café no existe, lo crea.
   private overwrite(product: ProductSnapshot): UpdateCommand {
     const item = toProductItem(Product.restore(product).toSnapshot());
-    const keyAttributes: readonly string[] = [TABLE.pk, TABLE.sk, 'version'];
-    const attributes = Object.keys(item).filter((name) => !keyAttributes.includes(name));
-    const assignments = attributes.map((_, index) => `#a${String(index)} = :a${String(index)}`);
+    const data = Object.fromEntries(Object.entries(item).filter(([name]) => name !== 'version'));
+    const { expression, names, values } = setAttributes(data);
     return new UpdateCommand({
       TableName: this.tableName,
       Key: productKey(product.id),
-      UpdateExpression: `SET ${assignments.join(', ')}, #version = if_not_exists(#version, :zero) + :one`,
-      ExpressionAttributeNames: {
-        ...Object.fromEntries(attributes.map((name, index) => [`#a${String(index)}`, name])),
-        '#version': 'version',
-      },
-      ExpressionAttributeValues: {
-        ...Object.fromEntries(attributes.map((name, index) => [`:a${String(index)}`, item[name]])),
-        ':zero': 0,
-        ':one': 1,
-      },
+      UpdateExpression: `${expression}, #version = if_not_exists(#version, :zero) + :one`,
+      ExpressionAttributeNames: { ...names, '#version': 'version' },
+      ExpressionAttributeValues: { ...values, ':zero': 0, ':one': 1 },
     });
   }
 

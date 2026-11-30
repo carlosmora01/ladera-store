@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { TABLE } from '../../../../../shared/infrastructure/dynamodb/table.js';
+import { TABLE, type Item } from '../../../../../shared/infrastructure/dynamodb/table.js';
 import { Delivery, type DeliverySnapshot } from '../../../domain/delivery.entity.js';
 import { Transaction, type TransactionSnapshot } from '../../../domain/transaction.entity.js';
 import type { ShippingAddress } from '../../../domain/shipping-address.value-object.js';
@@ -13,8 +13,6 @@ import {
   referenceKey,
   transactionKey,
 } from './checkout.keys.js';
-
-export type Item = Record<string, unknown>;
 
 const integer = z.number().int();
 const isoDate = z.iso.datetime().transform((text) => new Date(text));

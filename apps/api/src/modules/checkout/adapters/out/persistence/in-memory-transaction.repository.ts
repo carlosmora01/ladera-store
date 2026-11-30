@@ -3,7 +3,7 @@ import {
   type InMemoryWriteBatch,
 } from '../../../../../shared/adapters/out/in-memory.unit-of-work.js';
 import type { WriteBatch } from '../../../../../shared/application/ports/unit-of-work.port.js';
-import { TABLE, type Key } from '../../../../../shared/infrastructure/dynamodb/table.js';
+import { TABLE, type Item, type Key } from '../../../../../shared/infrastructure/dynamodb/table.js';
 import {
   TRANSACTION_WRITE_TAGS,
   type Placement,
@@ -33,7 +33,6 @@ import {
   toIdempotencyItem,
   toReferenceItem,
   toTransactionItem,
-  type Item,
 } from './transaction.item-mapper.js';
 
 /** Guarda los mismos ítems que DynamoDB, con las mismas condiciones, en un `Map` que se puede inspeccionar. */

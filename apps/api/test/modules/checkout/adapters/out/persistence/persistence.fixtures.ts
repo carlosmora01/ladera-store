@@ -10,7 +10,6 @@ import { DynamoCustomerRepository } from '../../../../../../src/modules/checkout
 import { DynamoTransactionRepository } from '../../../../../../src/modules/checkout/adapters/out/persistence/dynamo-transaction.repository.js';
 import { InMemoryCustomerRepository } from '../../../../../../src/modules/checkout/adapters/out/persistence/in-memory-customer.repository.js';
 import { InMemoryTransactionRepository } from '../../../../../../src/modules/checkout/adapters/out/persistence/in-memory-transaction.repository.js';
-import type { Item } from '../../../../../../src/modules/checkout/adapters/out/persistence/transaction.item-mapper.js';
 import type { CustomerRepository } from '../../../../../../src/modules/checkout/application/ports/customer-repository.port.js';
 import type {
   Placement,
@@ -29,6 +28,7 @@ import type {
   WriteConflict,
 } from '../../../../../../src/shared/application/ports/unit-of-work.port.js';
 import type { Result } from '../../../../../../src/shared/domain/result.js';
+import type { Item } from '../../../../../../src/shared/infrastructure/dynamodb/table.js';
 import type { DynamoTable } from '../../../../../support/dynamo-table.js';
 import { LATER, aCustomer, aQuote, aShippingAddress, unwrap } from '../../../domain/checkout.fixtures.js';
 
