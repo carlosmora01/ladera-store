@@ -11,6 +11,7 @@ import { BOOTSTRAP_STACK_NAME, OUTPUTS, REGION, STACK_PARTS, stackName } from '.
 import type { Stage } from '../src/config/names.js';
 import {
   STUB_ASSETS_DIR,
+  TEST_ACCOUNT,
   TEST_CUSTOM_DOMAIN,
   TEST_DOMAIN,
   TEST_GATEWAY_BASE_URL,
@@ -54,8 +55,7 @@ describe('buildLaderaStoreApp', () => {
   });
 
   it('dev synthesizes data, api and web for the configured account in us-east-1', () => {
-    const account = '210987654321';
-    const { app, stacks } = build(testStageConfig({ account }));
+    const { app, stacks } = build(testStageConfig());
 
     expect(stacks.map((stack) => stack.stackName)).toEqual(STACK_PARTS.map((part) => stackName('dev', part)));
     expect(
@@ -65,7 +65,7 @@ describe('buildLaderaStoreApp', () => {
         .sort(),
     ).toEqual(STACK_PARTS.map((part) => stackName('dev', part)).sort());
     for (const stack of stacks) {
-      expect(stack.account).toBe(account);
+      expect(stack.account).toBe(TEST_ACCOUNT);
       expect(stack.region).toBe(REGION);
     }
   });

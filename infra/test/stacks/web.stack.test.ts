@@ -229,16 +229,16 @@ describe('web stack', () => {
     expect(invalidation).toHaveLength(1);
     expect(invalidation[0]?.actions).toEqual(['cloudfront:CreateInvalidation']);
     expect(invalidation[0]?.resources).toEqual([resolve(web.distribution.distributionArn)]);
-    expect(storage).toHaveLength(1);
-    expect(storage[0]?.actions).toEqual(
-      expect.arrayContaining(['s3:PutObject', 's3:DeleteObject*', 's3:GetObject*', 's3:List*']),
-    );
-    expect(storage[0]?.resources).toEqual([
-      resolve(web.bucket.bucketArn),
-      resolve(web.bucket.arnForObjects('*')),
+    // Sin comodines y sin borrar: el despliegue no usa `--delete`.
+    expect(storage.map((statement) => [statement.actions, statement.resources])).toEqual([
+      [['s3:ListBucket'], [resolve(web.bucket.bucketArn)]],
+      [['s3:GetObject', 's3:PutObject'], [resolve(web.bucket.arnForObjects('*'))]],
     ]);
     expect(statements).toHaveLength(invalidation.length + storage.length);
-    for (const statement of statements) expect(statement.resources).not.toContain('*');
+    for (const statement of statements) {
+      expect(statement.resources).not.toContain('*');
+      for (const action of statement.actions) expect(action).not.toContain('*');
+    }
   });
 
   it('outputs SiteUrl, DistributionId and SiteBucketName', () => {

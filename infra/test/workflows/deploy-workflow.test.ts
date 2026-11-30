@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -90,15 +91,83 @@ describe('deploy.yml', () => {
     expect(stepRunning('jq -er')).toContain('.PublicApiUrl // empty');
   });
 
-  it('warns when the domain variables are empty, because the deploy would remove the domains', () => {
+  it('reads the domain variables in the first step, before anything else', () => {
     const [first] = steps;
     const check = first ?? '';
 
     expect(check).toContain('DOMAIN_NAME: ${{ vars.DOMAIN_NAME }}');
     expect(check).toContain('HOSTED_ZONE_ID: ${{ vars.HOSTED_ZONE_ID }}');
-    expect(check).toContain('[ -z "$DOMAIN_NAME" ] || [ -z "$HOSTED_ZONE_ID" ]');
     expect(check).toContain('::notice::');
-    expect(check).not.toMatch(/for name in [^;]*DOMAIN_NAME/);
+    expect(check).toContain('::error::');
+  });
+
+  describe('the domain variables check', () => {
+    const hasBash = spawnSync('bash', ['-c', 'true']).status === 0;
+    const itWithBash = hasBash ? it : it.skip;
+    const [first] = steps;
+    const script = runBlock(first ?? '');
+    const required = {
+      AWS_ACCOUNT_ID: 'a',
+      AWS_DEPLOY_ROLE_ARN: 'a',
+      PAYMENT_GATEWAY_BASE_URL: 'a',
+      PAYMENT_GATEWAY_PUBLIC_KEY: 'a',
+      ALERT_EMAIL: 'a',
+    };
+
+    // Ejecuta el paso tal cual, con solo estas variables.
+    function runCheck(domain: string, zone: string): { code: number | null; output: string } {
+      const run = spawnSync('bash', ['-c', script], {
+        env: { PATH: process.env.PATH ?? '', ...required, DOMAIN_NAME: domain, HOSTED_ZONE_ID: zone },
+        encoding: 'utf8',
+      });
+      return { code: run.status, output: run.stdout };
+    }
+
+    itWithBash('passes silently with both variables set', () => {
+      const run = runCheck('example.com', 'Z0000000000EXAMPLE');
+
+      expect(run.code).toBe(0);
+      expect(run.output).not.toContain('::');
+    });
+
+    itWithBash('only warns when both are empty', () => {
+      const run = runCheck('', '');
+
+      expect(run.code).toBe(0);
+      expect(run.output).toContain('::notice::');
+      expect(run.output).not.toContain('::error::');
+    });
+
+    itWithBash('fails when exactly one is set', () => {
+      for (const [domain, zone] of [
+        ['example.com', ''],
+        ['', 'Z0000000000EXAMPLE'],
+      ] as const) {
+        const run = runCheck(domain, zone);
+
+        expect(run.code).toBe(1);
+        expect(run.output).toContain('::error::');
+        expect(run.output).toContain('DOMAIN_NAME');
+        expect(run.output).toContain('HOSTED_ZONE_ID');
+        expect(run.output).not.toContain('::notice::');
+      }
+    });
+
+    itWithBash('still reports a missing secret next to the domain check', () => {
+      const run = spawnSync('bash', ['-c', script], {
+        env: {
+          PATH: process.env.PATH ?? '',
+          ...required,
+          ALERT_EMAIL: '',
+          DOMAIN_NAME: '',
+          HOSTED_ZONE_ID: '',
+        },
+        encoding: 'utf8',
+      });
+
+      expect(run.status).toBe(1);
+      expect(run.stdout).toContain('Missing variable or secret: ALERT_EMAIL');
+    });
   });
 
   it('never runs on pull_request_target', () => {
@@ -151,7 +220,7 @@ describe('deploy.yml', () => {
     expect(workflow).toContain("DEPLOY_TARGET: ${{ inputs.stage || 'dev' }}");
     expect(workflow).toContain("group: deploy-${{ inputs.stage || 'dev' }}");
     expect(workflow).toContain('cancel-in-progress: false');
-    expect(workflow).toContain('timeout-minutes: 30');
+    expect(workflow).toContain('timeout-minutes: 45');
     expect(workflow).toMatch(/options: \[dev, prod\]\n {8}default: dev/);
   });
 

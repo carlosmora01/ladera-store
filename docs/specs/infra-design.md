@@ -402,7 +402,7 @@ desplegar nada.
 
 | Cabecera | `site-headers` | `api-headers` |
 |---|---|---|
-| `Strict-Transport-Security` | `max-age=63072000` (sin `includeSubDomains` ni `preload`: el dominio es de CloudFront) | igual |
+| `Strict-Transport-Security` | `max-age=63072000` (sin `includeSubDomains` ni `preload`: no obliga a HTTPS a los demás subdominios del dominio ni lo mete en la lista de precarga, que casi no se deshace) | igual |
 | `Content-Security-Policy` | La de la SPA (abajo) | `default-src 'none'; frame-ancestors 'none'` |
 | `X-Content-Type-Options` | `nosniff` | igual |
 | `X-Frame-Options` | `DENY` | igual |
@@ -443,15 +443,16 @@ en `style-src`; nunca en `script-src`.
 - Si un visitante manda su propia `x-origin-verify`, CloudFront la reemplaza por la configurada.
 - El API (`OriginVerifyGuard`) lee el mismo parámetro por `ORIGIN_VERIFY_SECRET_PARAM` y responde `403` si
   la cabecera falta o no coincide.
-- Rotarlo: `put-parameter --overwrite` con un valor nuevo y volver a desplegar. Durante unos minutos las
+- Rotarlo: `put-parameter --overwrite` con un valor nuevo, cambiar la configuración de la función `api` (así
+  los contenedores nuevos lo leen) y volver a desplegar (paso 12 del runbook). Durante unos minutos las
   funciones calientes conservan el valor anterior y responden `403`; para una demo es aceptable, y no se
   planea rotarlo.
 
 ### Permiso del rol de despliegue
 
-La pila web importa el rol `ladera-store-github-deploy` por nombre y le agrega una política con lectura y
-escritura sobre su bucket (incluido borrar objetos) y `cloudfront:CreateInvalidation` sobre su
-distribución. Nada con comodines.
+La pila web importa el rol `ladera-store-github-deploy` por nombre y le agrega una política con `s3:ListBucket`
+sobre su bucket, `s3:GetObject` y `s3:PutObject` sobre sus objetos (sin borrar: el despliegue no usa
+`--delete`) y `cloudfront:CreateInvalidation` sobre su distribución. Nada con comodines.
 
 ## Dominios propios
 
@@ -565,7 +566,8 @@ La síntesis del CI no depende de que el backend haya terminado su empaquetado.
   `AUTO_DEPLOY` es `true`; y `workflow_dispatch` con la etapa (`dev` por defecto, `prod` posible).
 - **Job `deploy`**: `environment: <etapa>` (el `sub` del token OIDC lleva el entorno), permisos
   `id-token: write` y `contents: read`, concurrencia `deploy-<etapa>` sin cancelar el que está en curso,
-  30 minutos como máximo. Hace checkout del commit que aprobó el CI (`workflow_run.head_sha`).
+  45 minutos como máximo (el primer despliegue con dominios crea dos certificados y una distribución
+  nueva). Hace checkout del commit que aprobó el CI (`workflow_run.head_sha`).
 - **Pasos**:
   1. Comprobar que existen todas las variables y secretos del entorno (falla nombrando el que falta).
   2. `npm ci`.
@@ -753,8 +755,8 @@ esperado.
   gh variable set AUTO_DEPLOY --body false              # de repositorio; true cuando quiera despliegue automático
   ```
 
-  Si `DOMAIN_NAME` o `HOSTED_ZONE_ID` faltan o están vacías en el entorno, el flujo lo avisa (`::notice::`)
-  y despliega sin dominios propios: un despliegue que los tenía los pierde.
+  Si las dos están vacías, el flujo lo avisa (`::notice::`) y despliega sin dominios propios: un despliegue
+  que los tenía los pierde. Si solo una está puesta, falla (`::error::`) antes de hacer nada.
 
 **7. Primer despliegue**, cuando `feat/api`, `feat/web` y `feat/infra` estén fusionadas en `main`:
 
@@ -791,12 +793,14 @@ aws cloudformation describe-stacks --profile ladera-store --stack-name ladera-st
 aws cloudformation describe-stacks --profile ladera-store --stack-name ladera-store-dev-api --query 'Stacks[0].Outputs'
 ```
 
-- Tienda: `SiteUrl` (`https://<algo>.cloudfront.net`).
+- Tienda: `SiteUrl` (`https://<algo>.cloudfront.net`). Con dominio propio, `SiteUrl` es `https://<dominio>` y
+  la pila del API da además `PublicApiUrl` (`https://api.<dominio>`).
 - API: `<SiteUrl>/api/v1`. OpenAPI: `<SiteUrl>/openapi.json`.
 
 **11. Verificar.**
 
-- `npm run smoke -w infra -- --site <SiteUrl> --api <ApiEndpoint>`: todo en `ok`.
+- `npm run smoke -w infra -- --site <SiteUrl> --api <ApiEndpoint>`: todo en `ok`. Con dominio propio, agregar
+  `--public-api <PublicApiUrl> --domain <dominio>`.
 - A los 25 minutos del primer despliegue, ninguna alarma en `ALARM`:
   `aws cloudwatch describe-alarms --profile ladera-store --alarm-name-prefix ladera-store-dev --state-value ALARM --query 'MetricAlarms[].AlarmName'`.
   Hasta entonces `reconcile-heartbeat` puede seguir en `ALARM` (unos 15 a 20 minutos): necesita las primeras
@@ -810,11 +814,13 @@ desplegar: CloudFormation lee el valor en cada despliegue y CloudFront empieza a
 ```sh
 aws ssm put-parameter --profile ladera-store --name /ladera-store/dev/origin-verify-secret --type String --overwrite \
   --value "$(node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('hex'))")"
+aws lambda update-function-configuration --profile ladera-store --function-name ladera-store-dev-api --description "origin secret rotated $(date +%F)"
 gh workflow run deploy.yml -f stage=dev
 ```
 
-Durante unos minutos las funciones calientes conservan el valor anterior y responden `403`; después, la
-prueba de humo del mismo despliegue debe salir en `ok`.
+Cambiar la configuración de la función hace que los contenedores nuevos lean el secreto. Hasta entonces los
+calientes conservan el valor anterior y responden `403`; después, la prueba de humo del mismo despliegue
+debe salir en `ok`.
 
 **Desmontar** (si hiciera falta): `DEPLOY_TARGET=dev npm run cdk -w infra -- destroy --all --profile ladera-store`.
 La tabla y los parámetros SSM quedan; se borran a mano si se quiere empezar de cero. Nunca se borra una sola

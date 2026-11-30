@@ -28,7 +28,7 @@ jobs:
       github.event.workflow_run.event == 'push' &&
       vars.AUTO_DEPLOY == 'true')
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     environment: ${{ inputs.stage || 'dev' }}
     permissions:
       contents: read
@@ -46,10 +46,13 @@ jobs:
           DOMAIN_NAME: ${{ vars.DOMAIN_NAME }}
           HOSTED_ZONE_ID: ${{ vars.HOSTED_ZONE_ID }}
         run: |
-          if [ -z "$DOMAIN_NAME" ] || [ -z "$HOSTED_ZONE_ID" ]; then
-            echo "::notice::DOMAIN_NAME or HOSTED_ZONE_ID is empty: the stacks are deployed without custom domains, and a deployment that had them loses them"
-          fi
           missing=0
+          if [ -z "$DOMAIN_NAME" ] && [ -z "$HOSTED_ZONE_ID" ]; then
+            echo "::notice::DOMAIN_NAME and HOSTED_ZONE_ID are empty: the stacks are deployed without custom domains, and a deployment that had them loses them"
+          elif [ -z "$DOMAIN_NAME" ] || [ -z "$HOSTED_ZONE_ID" ]; then
+            echo "::error::DOMAIN_NAME and HOSTED_ZONE_ID must be set together"
+            missing=1
+          fi
           for name in AWS_ACCOUNT_ID AWS_DEPLOY_ROLE_ARN PAYMENT_GATEWAY_BASE_URL PAYMENT_GATEWAY_PUBLIC_KEY ALERT_EMAIL; do
             if [ -z "${!name}" ]; then
               echo "::error::Missing variable or secret: $name"

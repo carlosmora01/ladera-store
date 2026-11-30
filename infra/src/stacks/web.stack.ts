@@ -14,7 +14,7 @@ import {
   ViewerProtocolPolicy,
 } from 'aws-cdk-lib/aws-cloudfront';
 import { S3BucketOrigin } from 'aws-cdk-lib/aws-cloudfront-origins';
-import { Role } from 'aws-cdk-lib/aws-iam';
+import { PolicyStatement, Role } from 'aws-cdk-lib/aws-iam';
 import type { IHostedZone } from 'aws-cdk-lib/aws-route53';
 import { BlockPublicAccess, Bucket, BucketEncryption, ObjectOwnership } from 'aws-cdk-lib/aws-s3';
 import type { Construct } from 'constructs';
@@ -143,7 +143,16 @@ export class WebStack extends Stack {
     if (domain !== undefined) addAliasRecords(this, domain.zone, domain.names, this.distribution);
 
     const deployRole = Role.fromRoleName(this, 'DeployRole', DEPLOY_ROLE_NAME);
-    this.bucket.grantReadWrite(deployRole);
+    // `aws s3 sync` sin `--delete`: listar el bucket, y leer y escribir sus objetos.
+    deployRole.addToPrincipalPolicy(
+      new PolicyStatement({ actions: ['s3:ListBucket'], resources: [this.bucket.bucketArn] }),
+    );
+    deployRole.addToPrincipalPolicy(
+      new PolicyStatement({
+        actions: ['s3:GetObject', 's3:PutObject'],
+        resources: [this.bucket.arnForObjects('*')],
+      }),
+    );
     this.distribution.grantCreateInvalidation(deployRole);
 
     const siteHost = customDomain?.domainName ?? this.distribution.distributionDomainName;
