@@ -46,7 +46,7 @@ npm run test:cov -w apps/web
 ## Flujo de usuario y tarjetas de prueba
 
 1. **Catálogo.** Seis cafés con stock, filtros y orden. Se agregan al carrito o se compran directo.
-2. **Tarjeta y entrega.** Modal de dos pasos. La tarjeta se tokeniza en el navegador contra la pasarela; el backend nunca ve el número ni el CVC. Hay que aceptar los dos contratos que exige la pasarela.
+2. **Tarjeta y entrega.** Modal de dos pasos. La tarjeta se tokeniza en el navegador contra la pasarela; el backend nunca ve el número ni el CVC. Hay que aceptar los dos contratos que exige la pasarela; el API los pide a la pasarela por su ruta oficial (`GET /checkout/terms`) y la SPA trae unos nuevos en cada intento.
 3. **Resumen.** El total es la cotización del backend, no un cálculo de la SPA. Al pagar, ese mismo total viaja como `expectedTotalInCents`.
 4. **Estado final.** Aprobado, rechazado, con error o anulado. Si el pago tarda más de 15 s, aparece «Tu pago sigue en proceso» y se puede salir sin perderlo.
 5. **Vuelta al catálogo** con el stock actualizado (tras aprobar, cuenta regresiva de 20 s).
@@ -265,6 +265,7 @@ Base `/api/v1`. Documentación: [Swagger UI](https://petstore.swagger.io/?url=ht
 | `GET`  | `/health`                       | Vida del servicio                                                                                                   | —                                                                                     |
 | `GET`  | `/products`                     | Catálogo con stock                                                                                                  | —                                                                                     |
 | `GET`  | `/products/{productId}`         | Un café                                                                                                             | `404 PRODUCT_NOT_FOUND`                                                               |
+| `GET`  | `/checkout/terms`               | Los dos contratos de la pasarela con tokens de aceptación nuevos (de un solo uso)                                   | `503 PAYMENT_GATEWAY_UNAVAILABLE`                                                     |
 | `POST` | `/checkout/quotes`              | Cotiza: líneas, tarifa base, envío y total                                                                          | `400`, `404 PRODUCT_NOT_FOUND`, `409 OUT_OF_STOCK`                                    |
 | `POST` | `/transactions`                 | Crea la transacción `PENDING`, aparta el stock y cobra. `201` crea, `200` repite                                    | `400`, `404`, `409 OUT_OF_STOCK`, `409 AMOUNT_MISMATCH`, `422 IDEMPOTENCY_KEY_REUSED` |
 | `GET`  | `/transactions/{transactionId}` | Estado de una transacción (consulta la pasarela si sigue pendiente). Correo enmascarado y solo la ciudad de entrega | `404 TRANSACTION_NOT_FOUND`                                                           |
@@ -273,7 +274,7 @@ Base `/api/v1`. Documentación: [Swagger UI](https://petstore.swagger.io/?url=ht
 
 Clientes y entregas no tienen endpoints propios: nacen y se leen con la transacción.
 
-Todo error tiene la misma forma. Su `kind` decide el estado HTTP (`validation` 400, `unauthorized` 401, `not_found` 404, `conflict` 409, `unprocessable` 422) y la SPA muestra su propio texto según `code`, nunca `message`.
+Todo error tiene la misma forma. Su `kind` decide el estado HTTP (`validation` 400, `unauthorized` 401, `not_found` 404, `conflict` 409, `unprocessable` 422, `unavailable` 503) y la SPA muestra su propio texto según `code`, nunca `message`.
 
 ```json
 {
