@@ -1,6 +1,7 @@
-import { useEffect, type ReactElement } from 'react';
+import { useEffect, useRef, type ReactElement } from 'react';
 import { Route, Routes, useLocation } from 'react-router';
 
+import { checkoutActions } from '../store/checkout.slice';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { paymentActions, type SettledPayment } from '../store/payment.slice';
 import { Toast } from '../ui/kit/Toast';
@@ -40,6 +41,14 @@ export function AppShell(): ReactElement {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [page.pathname]);
+
+  // Una compra directa vale mientras su overlay esté abierto: al cerrarlo, el checkout vuelve al carrito.
+  const direct = source.type === 'direct';
+  const wasOverlay = useRef(overlay);
+  useEffect(() => {
+    if (wasOverlay.current && !overlay && direct) dispatch(checkoutActions.closed());
+    wasOverlay.current = overlay;
+  }, [dispatch, overlay, direct]);
 
   const toastPending = settled?.toastPending === true;
   const onItsOwnPage = settled !== null && location.pathname === paymentPath(settled.transactionId);
