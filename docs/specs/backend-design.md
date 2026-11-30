@@ -168,7 +168,8 @@ Cada módulo es hexagonal. Los nombres de las capas son los habituales en puerto
 
 `shared/` tiene las mismas capas para lo que usan varios módulos. Además existe
 `shared/infrastructure/`, que es la plomería que **no** implementa un puerto: lectura y validación de la
-configuración, el cliente de DynamoDB, el arranque de Nest y los _handlers_ de Lambda.
+configuración, el cliente de DynamoDB y el arranque de Nest. Los _handlers_ de Lambda y el comando de
+operación viven en `src/entrypoints/`: arman la composición, y `shared` nunca importa hacia arriba.
 
 Reglas (las comprueba `dependency-cruiser` en el CI; romper una no se negocia, se rediseña):
 
@@ -309,8 +310,9 @@ src/
       config/              app-config.schema.ts · load-app-config.ts
       dynamodb/            dynamo.client.ts · table.ts
       nest/                create-nest-app.ts      (pipes, filtros, Swagger: lo usan local y Lambda)
-      lambda/              api.handler.ts · reconcile.handler.ts · seed.handler.ts
-      cli/                 reset-demo.command.ts
+  entrypoints/             puntos de entrada fuera de HTTP local: arman la composición
+    lambda/                api.handler.ts · reconcile.handler.ts · seed.handler.ts
+    cli/                   reset-demo.command.ts · dynamo-demo.purger.ts
   composition/
     container.ts           construye todo; modo memory o aws según la configuración
     composition.module.ts
@@ -650,7 +652,7 @@ npm run ops:reset-demo -w apps/api -- --stage <etapa> [--purge]
   función. Por eso puede recorrer la tabla para el `--purge`, mientras la función del API sigue sin permiso
   de `Scan`.
 
-El comando vive en `shared/infrastructure/cli/` y arma los mismos adaptadores de DynamoDB que usa la
+El comando vive en `src/entrypoints/cli/` y arma los mismos adaptadores de DynamoDB que usa la
 función: el stock se repone por el repositorio, con sus pruebas, no con un script aparte.
 
 ## Pruebas
