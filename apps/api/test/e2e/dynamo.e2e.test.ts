@@ -31,7 +31,7 @@ describeWithDynamo('checkout over HTTP on DynamoDB Local', () => {
     const { id } = paid.json<{ id: string }>();
     expect(await stockOfGeisha(api)).toBe(1);
     const read = await get(api, `/api/v1/transactions/${id}`);
-    expect(read.json()).toMatchObject({ id, status: 'APPROVED', email: 'a***@correo.com' });
+    expect(read.json()).toMatchObject({ id, status: 'APPROVED', email: 'a***@example.com' });
   });
 
   it("two parallel payments for Geisha's last 3 bags: one 201, one 409 OUT_OF_STOCK", async () => {

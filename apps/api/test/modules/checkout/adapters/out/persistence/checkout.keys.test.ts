@@ -17,7 +17,7 @@ describe('checkout keys', () => {
     expect(deliveryKey('tx-1')).toEqual({ PK: 'TRANSACTION#tx-1', SK: 'DELIVERY' });
     expect(referenceKey('LAD-7K2Q9DXM4P')).toEqual({ PK: 'REFERENCE#LAD-7K2Q9DXM4P', SK: 'REFERENCE' });
     expect(chargeKey('ch-1')).toEqual({ PK: 'CHARGE#ch-1', SK: 'CHARGE' });
-    expect(customerKey('ana@correo.com')).toEqual({ PK: 'CUSTOMER#ana@correo.com', SK: 'CUSTOMER' });
+    expect(customerKey('ana@example.com')).toEqual({ PK: 'CUSTOMER#ana@example.com', SK: 'CUSTOMER' });
     expect(idempotencyKey('key-1')).toEqual({ PK: 'IDEMPOTENCY#key-1', SK: 'IDEMPOTENCY' });
   });
 

@@ -37,7 +37,7 @@ describe('PlaceOrder', () => {
       installments: 3,
       bags: 2,
       total: { amountInCents: GEISHA_ORDER_TOTAL, currency: 'COP' },
-      customer: { fullName: 'Ana María Torres', email: 'ana@correo.com', phone: '3001234567' },
+      customer: { fullName: 'Ana María Torres', email: 'ana@example.com', phone: '3001234567' },
       card: null,
       reason: null,
       delivery: null,
@@ -47,7 +47,7 @@ describe('PlaceOrder', () => {
       {
         reference: 'LAD-0000000001',
         amountInCents: GEISHA_ORDER_TOTAL,
-        customer: { email: 'ana@correo.com', fullName: 'Ana María Torres', phone: '3001234567' },
+        customer: { email: 'ana@example.com', fullName: 'Ana María Torres', phone: '3001234567' },
         cardToken: CARD_TOKEN,
         installments: 3,
         acceptanceToken: 'acceptance-token',
@@ -62,9 +62,9 @@ describe('PlaceOrder', () => {
 
     await harness.placeOrder.execute(anOrder());
 
-    const digest = createHash('sha256').update('ana@correo.com').digest('hex').slice(0, 20);
+    const digest = createHash('sha256').update('ana@example.com').digest('hex').slice(0, 20);
     const expectedId = `CUS-${digest}`;
-    expect(harness.customerStore.get(flatKey(customerKey('ana@correo.com')))).toMatchObject({
+    expect(harness.customerStore.get(flatKey(customerKey('ana@example.com')))).toMatchObject({
       customerId: expectedId,
       fullName: 'Ana María Torres',
       firstPurchaseAt: START.toISOString(),

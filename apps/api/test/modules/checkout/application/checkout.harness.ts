@@ -95,7 +95,7 @@ export function anOrder(overrides: Partial<PlaceOrderInput> = {}): PlaceOrderInp
     idempotencyKey: randomUUID(),
     items: [{ productId: GEISHA, quantity: 2 }],
     expectedTotalInCents: GEISHA_ORDER_TOTAL,
-    customer: { fullName: 'Ana María Torres', email: 'Ana@Correo.com', phone: '3001234567' },
+    customer: { fullName: 'Ana María Torres', email: 'Ana@Example.com', phone: '3001234567' },
     shipping: {
       address: 'Carrera 7 # 71-21',
       addressDetail: 'Torre B, apto 502',

@@ -11,7 +11,7 @@ import {
   type CheckoutPersistenceFixture,
 } from './persistence.fixtures.js';
 
-const emailOf = (): string => `${randomUUID()}@correo.com`;
+const emailOf = (): string => `${randomUUID()}@example.com`;
 
 /** La misma batería contra cada implementación de `CustomerRepository`. */
 export function describeCustomerRepositoryContract(

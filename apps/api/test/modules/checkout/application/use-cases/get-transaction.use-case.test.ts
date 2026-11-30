@@ -18,7 +18,7 @@ describe('GetTransaction', () => {
       id: 'tx-1',
       reference: 'LAD-0000000001',
       status: 'APPROVED',
-      email: 'a***@correo.com',
+      email: 'a***@example.com',
       card: VISA,
       delivery: {
         status: 'PREPARING',
@@ -28,7 +28,7 @@ describe('GetTransaction', () => {
       },
     });
     const serialized = JSON.stringify(view);
-    for (const personal of ['Carrera 7', 'Torre B', '3001234567', 'Ana María', 'ana@correo.com']) {
+    for (const personal of ['Carrera 7', 'Torre B', '3001234567', 'Ana María', 'ana@example.com']) {
       expect(serialized).not.toContain(personal);
     }
   });

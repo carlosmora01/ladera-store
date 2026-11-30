@@ -41,7 +41,7 @@ describe('Transaction.place', () => {
     expect(transaction.installments).toBe(3);
     expect(transaction.quote.total.amountInCents).toBe(32_790_000);
     expect(transaction.customer.customerId).toBe('CUS-1a2b3c4d5e6f7a8b9c0d');
-    expect(transaction.customer.email).toBe('ana@correo.com');
+    expect(transaction.customer.email).toBe('ana@example.com');
     expect(transaction.shipping.region).toBe('Bogotá D. C.');
     expect(transaction.createdAt).toEqual(NOW);
     expect(transaction.updatedAt).toEqual(NOW);
@@ -123,7 +123,7 @@ describe('Transaction snapshot', () => {
       customer: {
         customerId: 'CUS-1a2b3c4d5e6f7a8b9c0d',
         fullName: 'Ana María Torres',
-        email: 'ana@correo.com',
+        email: 'ana@example.com',
         phone: '3001234567',
       },
       shipping: {

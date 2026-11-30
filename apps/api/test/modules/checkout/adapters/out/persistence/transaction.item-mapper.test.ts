@@ -58,7 +58,7 @@ describe('transaction item mapper', () => {
       version: 1,
       createdAt: '2026-12-01T15:00:00.000Z',
       updatedAt: '2026-12-01T15:00:00.000Z',
-      customer: { customerId: 'CUS-1a2b3c4d5e6f7a8b9c0d', email: 'ana@correo.com' },
+      customer: { customerId: 'CUS-1a2b3c4d5e6f7a8b9c0d', email: 'ana@example.com' },
       shipping: { city: 'Bogotá', region: 'Bogotá D. C.' },
     });
     expect(item.lines).toHaveLength(3);

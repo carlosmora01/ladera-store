@@ -6,7 +6,7 @@ import {
 } from '../../../../src/modules/checkout/domain/customer-contact.value-object.js';
 import { unwrap, unwrapErr } from './checkout.fixtures.js';
 
-const valid = { fullName: 'Ana María Torres', email: 'ana@correo.com', phone: '3001234567' };
+const valid = { fullName: 'Ana María Torres', email: 'ana@example.com', phone: '3001234567' };
 
 describe('CustomerContact', () => {
   it('accepts a full name, an email and a Colombian mobile phone', () => {
@@ -34,20 +34,27 @@ describe('CustomerContact', () => {
   });
 
   it('normalizes the email to lowercase', () => {
-    const contact = unwrap(CustomerContact.create({ ...valid, email: '  Ana.Torres@Correo.COM ' }));
+    const contact = unwrap(CustomerContact.create({ ...valid, email: '  Ana.Torres@Example.COM ' }));
 
-    expect(contact.email).toBe('ana.torres@correo.com');
+    expect(contact.email).toBe('ana.torres@example.com');
   });
 
   it('normalizeEmail is the rule the contact applies: trimmed and lowercase', () => {
-    expect(normalizeEmail('  Ana.Torres@Correo.COM ')).toBe('ana.torres@correo.com');
-    expect(unwrap(CustomerContact.create({ ...valid, email: '  Ana.Torres@Correo.COM ' })).email).toBe(
-      normalizeEmail('  Ana.Torres@Correo.COM '),
+    expect(normalizeEmail('  Ana.Torres@Example.COM ')).toBe('ana.torres@example.com');
+    expect(unwrap(CustomerContact.create({ ...valid, email: '  Ana.Torres@Example.COM ' })).email).toBe(
+      normalizeEmail('  Ana.Torres@Example.COM '),
     );
   });
 
   it('rejects an email that is not valid', () => {
-    for (const email of ['ana', 'ana@', '@correo.com', 'ana@correo', 'ana@@correo.com', 'a na@correo.com']) {
+    for (const email of [
+      'ana',
+      'ana@',
+      '@example.com',
+      'ana@correo',
+      'ana@@example.com',
+      'a na@example.com',
+    ]) {
       const error = unwrapErr(CustomerContact.create({ ...valid, email }));
 
       expect(error).toMatchObject({ code: 'INVALID_ORDER', details: { field: 'email' } });

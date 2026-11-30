@@ -125,7 +125,7 @@ describeWithDynamo('buildContainer in aws mode on DynamoDB Local', () => {
       const id = placed.ok ? placed.value.transaction.id : '';
       expect(await container.checkout.getTransaction.execute({ transactionId: id })).toMatchObject({
         ok: true,
-        value: { id, status: 'APPROVED', email: 'a***@correo.com', delivery: { status: 'PREPARING' } },
+        value: { id, status: 'APPROVED', email: 'a***@example.com', delivery: { status: 'PREPARING' } },
       });
     },
     DYNAMO_TEST_TIMEOUT_MS,

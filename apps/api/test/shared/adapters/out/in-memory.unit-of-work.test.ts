@@ -126,7 +126,7 @@ describe('InMemoryUnitOfWork', () => {
   it('does not put the key in the error: it can hold personal data', () => {
     const batch = asInMemoryBatch(new InMemoryUnitOfWork().begin());
     batch.stage({
-      key: { PK: 'CUSTOMER#ana@correo.com', SK: 'CUSTOMER' },
+      key: { PK: 'CUSTOMER#ana@example.com', SK: 'CUSTOMER' },
       tag: 'customer',
       check: () => 'ok',
       apply: () => undefined,
@@ -134,12 +134,12 @@ describe('InMemoryUnitOfWork', () => {
 
     expect(() => {
       batch.stage({
-        key: { PK: 'CUSTOMER#ana@correo.com', SK: 'CUSTOMER' },
+        key: { PK: 'CUSTOMER#ana@example.com', SK: 'CUSTOMER' },
         tag: 'customer',
         check: () => 'ok',
         apply: () => undefined,
       });
-    }).toThrow(/^(?!.*ana@correo.com).*$/);
+    }).toThrow(/^(?!.*ana@example.com).*$/);
   });
 
   it('asInMemoryBatch refuses a batch from another unit of work', () => {
