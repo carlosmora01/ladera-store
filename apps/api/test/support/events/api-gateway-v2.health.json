@@ -1,0 +1,35 @@
+{
+  "version": "2.0",
+  "routeKey": "$default",
+  "rawPath": "/api/v1/health",
+  "rawQueryString": "",
+  "headers": {
+    "accept": "application/json",
+    "content-length": "0",
+    "host": "abc123def4.execute-api.us-east-1.amazonaws.com",
+    "user-agent": "Mozilla/5.0",
+    "x-amzn-trace-id": "Root=1-674c8a40-1a2b3c4d5e6f708192a3b4c5",
+    "x-forwarded-for": "203.0.113.10",
+    "x-forwarded-port": "443",
+    "x-forwarded-proto": "https"
+  },
+  "requestContext": {
+    "accountId": "123456789012",
+    "apiId": "abc123def4",
+    "domainName": "abc123def4.execute-api.us-east-1.amazonaws.com",
+    "domainPrefix": "abc123def4",
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/health",
+      "protocol": "HTTP/1.1",
+      "sourceIp": "203.0.113.10",
+      "userAgent": "Mozilla/5.0"
+    },
+    "requestId": "Bd3kQhSvoAMEYxg=",
+    "routeKey": "$default",
+    "stage": "$default",
+    "time": "01/Dec/2026:15:00:00 +0000",
+    "timeEpoch": 1764601200000
+  },
+  "isBase64Encoded": false
+}

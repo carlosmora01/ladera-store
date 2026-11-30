@@ -12,6 +12,9 @@
     "test:cov": "node scripts/run-jest.mjs --coverage",
     "depcruise": "depcruise src --config .dependency-cruiser.cjs",
     "openapi": "tsx scripts/generate-openapi.ts",
+    "bundle": "node scripts/bundle.mjs",
+    "test:bundle": "node scripts/run-jest.mjs --config jest.bundle.config.js",
+    "ops:reset-demo": "tsx src/entrypoints/cli/reset-demo.command.ts",
     "verify": "npm run typecheck && npm run lint && npm run depcruise && npm run test:cov"
   },
   "dependencies": {
@@ -19,6 +22,7 @@
     "@aws-sdk/client-ssm": "3.1180.0",
     "@aws-sdk/lib-dynamodb": "3.1180.0",
     "@aws-sdk/util-dynamodb": "3.996.9",
+    "@fastify/aws-lambda": "6.4.2",
     "@fastify/static": "10.1.11",
     "@nestjs/common": "12.6.3",
     "@nestjs/core": "12.6.3",
@@ -34,8 +38,10 @@
     "@jest/globals": "30.5.2",
     "@swc/core": "1.16.22",
     "@swc/jest": "0.2.39",
+    "@types/aws-lambda": "8.10.164",
     "@types/node": "24.19.4",
     "dependency-cruiser": "18.9.0",
+    "esbuild": "0.28.2",
     "jest": "30.5.2",
     "testcontainers": "12.2.2",
     "tsx": "4.23.15"
