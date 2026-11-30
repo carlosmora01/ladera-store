@@ -194,6 +194,7 @@ Todo lo que cambia entre cuentas o no puede estar en el repo llega por variables
 | `DEPLOY_ENVIRONMENTS` | `bootstrap` | no (`dev`) | Entornos de GitHub que pueden desplegar, separados por comas |
 | `MONTHLY_BUDGET_USD` | `bootstrap` | no (`5`) | Límite del presupuesto |
 | `PAYMENT_GATEWAY_BASE_URL` | etapa | sí | URL base del API de la pasarela (`https`, con su `/v1`). Va a la función y su origen, a la CSP |
+| `PAYMENT_GATEWAY_PUBLIC_KEY` | etapa | sí | Llave pública de la pasarela, sin espacios y de hasta 256 caracteres. No es un secreto: va a las tres funciones, que piden los términos de aceptación. Nunca se imprime en un error |
 | `LAMBDA_ASSETS_DIR` | etapa | no (`../apps/api/dist`) | Carpeta con `api/`, `reconcile/` y `seed/`, cada una con `index.mjs`. Relativa a `infra/`. Las pruebas y el CI usan `test/fixtures/lambda-assets` |
 | `DOMAIN_NAME` | etapa | no | Dominio raíz en minúsculas, sin esquema, punto final ni prefijo `www.` (`ladera-store.online`). Sin él no hay dominios propios |
 | `HOSTED_ZONE_ID` | etapa | con `DOMAIN_NAME` | Id de la zona pública (`Z…`). Van las dos o ninguna |
@@ -280,6 +281,7 @@ etapa y borrado junto con la pila. Formato de logs: el predeterminado (texto); v
 | `TABLE_NAME` | nombre de la tabla | igual |
 | `PAYMENT_GATEWAY_MODE` | `live` | igual |
 | `PAYMENT_GATEWAY_BASE_URL` | de la configuración | igual |
+| `PAYMENT_GATEWAY_PUBLIC_KEY` | de la configuración | igual |
 | `PAYMENT_GATEWAY_ENVIRONMENT` | `test` (siempre sandbox, también en `prod`) | igual |
 | `PAYMENT_GATEWAY_SECRETS_SOURCE` | `ssm` | igual |
 | `PAYMENT_GATEWAY_PRIVATE_KEY_PARAM` | `/ladera-store/<etapa>/payment-gateway/private-key` | igual |
@@ -557,8 +559,8 @@ agregan dos síntesis con configuración de ejemplo y los paquetes de mentira de
 
 - `DEPLOY_TARGET=bootstrap`, `AWS_ACCOUNT_ID=123456789012`, `ALERT_EMAIL=alerts@example.com`
   (`GITHUB_REPOSITORY` ya existe en Actions).
-- `DEPLOY_TARGET=dev`, la misma cuenta y correo, `PAYMENT_GATEWAY_BASE_URL=https://api.payment-gateway.example/v1`
-  y `LAMBDA_ASSETS_DIR=test/fixtures/lambda-assets`.
+- `DEPLOY_TARGET=dev`, la misma cuenta y correo, `PAYMENT_GATEWAY_BASE_URL=https://api.payment-gateway.example/v1`,
+  `PAYMENT_GATEWAY_PUBLIC_KEY=example-public-key` y `LAMBDA_ASSETS_DIR=test/fixtures/lambda-assets`.
 
 La síntesis del CI no depende de que el backend haya terminado su empaquetado.
 
@@ -590,7 +592,7 @@ Configuración de GitHub, en el entorno `dev`:
 | `AWS_ACCOUNT_ID`, `AWS_DEPLOY_ROLE_ARN` | Secretos | El repo y los logs de Actions son públicos: como secretos, GitHub los enmascara |
 | `DOMAIN_NAME`, `HOSTED_ZONE_ID` | Variables | Opcionales: sin ellas no hay dominios propios. El dominio es público |
 | `PAYMENT_GATEWAY_BASE_URL` | Secreto | Contiene el nombre prohibido; como secreto, GitHub lo enmascara en los logs, que son públicos |
-| `PAYMENT_GATEWAY_PUBLIC_KEY` | Secreto | Es pública por diseño (va en la SPA), pero así no aparece en los logs |
+| `PAYMENT_GATEWAY_PUBLIC_KEY` | Secreto | Es pública por diseño (va en la SPA y en el entorno de las funciones), pero así no aparece en los logs |
 | `ALERT_EMAIL` | Secreto | Dato personal |
 | `AUTO_DEPLOY` | Variable de repositorio | El interruptor del despliegue automático; la condición del job no ve las del entorno |
 
@@ -750,6 +752,7 @@ que depende de la cuenta nueva (verificación de CloudFront, cuotas, permisos).
 
 ```sh
 read -rp 'URL base de la pasarela: ' PAYMENT_GATEWAY_BASE_URL && export PAYMENT_GATEWAY_BASE_URL
+read -rp 'Llave pública: ' PAYMENT_GATEWAY_PUBLIC_KEY && export PAYMENT_GATEWAY_PUBLIC_KEY
 DEPLOY_TARGET=dev LAMBDA_ASSETS_DIR=test/fixtures/lambda-assets npm run cdk -w infra -- deploy --all --profile ladera-store
 ```
 
@@ -789,7 +792,7 @@ desplegar, el mismo despliegue puede hacerse desde la máquina de Carlos:
 ```sh
 npm run bundle -w apps/api
 read -rp 'URL base de la pasarela: ' VITE_PAYMENT_GATEWAY_BASE_URL && read -rp 'Llave pública: ' VITE_PAYMENT_GATEWAY_PUBLIC_KEY
-export VITE_PAYMENT_GATEWAY_BASE_URL VITE_PAYMENT_GATEWAY_PUBLIC_KEY PAYMENT_GATEWAY_BASE_URL="$VITE_PAYMENT_GATEWAY_BASE_URL"
+export VITE_PAYMENT_GATEWAY_BASE_URL VITE_PAYMENT_GATEWAY_PUBLIC_KEY PAYMENT_GATEWAY_BASE_URL="$VITE_PAYMENT_GATEWAY_BASE_URL" PAYMENT_GATEWAY_PUBLIC_KEY="$VITE_PAYMENT_GATEWAY_PUBLIC_KEY"
 npm run build -w apps/web
 DEPLOY_TARGET=dev npm run cdk -w infra -- deploy --all --outputs-file cdk-outputs.json --profile ladera-store
 # luego los cuatro comandos de «Publicación de la SPA», con --profile ladera-store, el bucket y la distribución de infra/cdk-outputs.json

@@ -9,7 +9,7 @@ import {
   type ApiFunctionsFixture,
 } from '../support/api-functions-fixture.js';
 import { resourcesOfType } from '../support/template-queries.js';
-import { TEST_GATEWAY_BASE_URL } from '../support/test-app.js';
+import { TEST_GATEWAY_BASE_URL, TEST_GATEWAY_PUBLIC_KEY } from '../support/test-app.js';
 
 let dev: ApiFunctionsFixture;
 let prod: ApiFunctionsFixture;
@@ -61,6 +61,7 @@ describe('api functions', () => {
           stage: 'dev',
           tableName: 'replaced-below',
           gatewayBaseUrl: TEST_GATEWAY_BASE_URL,
+          gatewayPublicKey: TEST_GATEWAY_PUBLIC_KEY,
           withOriginVerify: part === 'api',
         }),
         TABLE_NAME: tableRef,

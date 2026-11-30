@@ -9,6 +9,7 @@ import {
   TEST_CUSTOM_DOMAIN,
   TEST_DOMAIN,
   TEST_GATEWAY_BASE_URL,
+  TEST_GATEWAY_PUBLIC_KEY,
   TEST_GATEWAY_ORIGIN,
   TEST_HOSTED_ZONE_ID,
   TEST_IMMUTABLE_SUBJECT_PREFIX,
@@ -30,6 +31,7 @@ const stageEnv = {
   AWS_ACCOUNT_ID: TEST_ACCOUNT,
   ALERT_EMAIL: TEST_ALERT_EMAIL,
   PAYMENT_GATEWAY_BASE_URL: TEST_GATEWAY_BASE_URL,
+  PAYMENT_GATEWAY_PUBLIC_KEY: TEST_GATEWAY_PUBLIC_KEY,
 };
 
 // Captura el error para poder revisar su mensaje y sus variables.
@@ -155,6 +157,7 @@ describe('loadDeployConfig', () => {
       account: TEST_ACCOUNT,
       alertEmail: TEST_ALERT_EMAIL,
       gatewayBaseUrl: TEST_GATEWAY_BASE_URL,
+      gatewayPublicKey: TEST_GATEWAY_PUBLIC_KEY,
       gatewayOrigin: TEST_GATEWAY_ORIGIN,
     });
     expect(loadDeployConfig({ ...stageEnv, DEPLOY_TARGET: 'prod' }, options).target).toBe('prod');
@@ -188,6 +191,32 @@ describe('loadDeployConfig', () => {
       expect(error.message).not.toContain('script-src');
       expect(error.message).not.toContain('b.example');
     }
+  });
+
+  it('requires PAYMENT_GATEWAY_PUBLIC_KEY for stages, 1 to 256 characters without spaces', () => {
+    expect(failureOf({ ...stageEnv, PAYMENT_GATEWAY_PUBLIC_KEY: undefined }).variables).toEqual([
+      'PAYMENT_GATEWAY_PUBLIC_KEY',
+    ]);
+    expect(failureOf({ ...stageEnv, PAYMENT_GATEWAY_PUBLIC_KEY: '   ' }).variables).toEqual([
+      'PAYMENT_GATEWAY_PUBLIC_KEY',
+    ]);
+    for (const value of ['has a space', 'tab\tinside', 'line\nbreak', 'x'.repeat(257)]) {
+      const error = failureOf({ ...stageEnv, PAYMENT_GATEWAY_PUBLIC_KEY: value });
+
+      expect(error.variables).toEqual(['PAYMENT_GATEWAY_PUBLIC_KEY']);
+      expect(error.message).not.toContain(value);
+    }
+    expect(
+      loadDeployConfig({ ...stageEnv, PAYMENT_GATEWAY_PUBLIC_KEY: 'x'.repeat(256) }, options),
+    ).toMatchObject({ gatewayPublicKey: 'x'.repeat(256) });
+  });
+
+  it('bootstrap does not need PAYMENT_GATEWAY_PUBLIC_KEY', () => {
+    expect(
+      loadDeployConfig({ ...bootstrapEnv, PAYMENT_GATEWAY_PUBLIC_KEY: undefined }, options),
+    ).toMatchObject({
+      target: 'bootstrap',
+    });
   });
 
   it('rejects an account id that is not 12 digits', () => {
@@ -278,7 +307,12 @@ describe('loadDeployConfig', () => {
   it('collects every problem in one error', () => {
     const error = failureOf({ DEPLOY_TARGET: 'dev', AWS_ACCOUNT_ID: 'abc' });
 
-    expect(error.variables).toEqual(['AWS_ACCOUNT_ID', 'ALERT_EMAIL', 'PAYMENT_GATEWAY_BASE_URL']);
+    expect(error.variables).toEqual([
+      'AWS_ACCOUNT_ID',
+      'ALERT_EMAIL',
+      'PAYMENT_GATEWAY_BASE_URL',
+      'PAYMENT_GATEWAY_PUBLIC_KEY',
+    ]);
   });
 
   it('never puts a value in the error message', () => {

@@ -25,6 +25,7 @@ export interface ApiFunctionsProps {
   readonly settings: StageSettings;
   readonly table: ITable;
   readonly gatewayBaseUrl: string;
+  readonly gatewayPublicKey: string;
   readonly assets: LambdaAssets;
 }
 
@@ -112,6 +113,7 @@ export class ApiFunctions extends Construct {
         stage: this.props.stage,
         tableName: this.props.table.tableName,
         gatewayBaseUrl: this.props.gatewayBaseUrl,
+        gatewayPublicKey: this.props.gatewayPublicKey,
         withOriginVerify,
       }),
       logGroup: this.logGroups[part],

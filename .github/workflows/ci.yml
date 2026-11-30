@@ -54,4 +54,5 @@ jobs:
           AWS_ACCOUNT_ID: '123456789012'
           ALERT_EMAIL: alerts@example.com
           PAYMENT_GATEWAY_BASE_URL: https://api.payment-gateway.example/v1
+          PAYMENT_GATEWAY_PUBLIC_KEY: example-public-key
           LAMBDA_ASSETS_DIR: test/fixtures/lambda-assets

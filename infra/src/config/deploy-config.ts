@@ -29,6 +29,8 @@ export interface StageDeployConfig {
   readonly alertEmail: string;
   readonly gatewayBaseUrl: string;
   readonly gatewayOrigin: string;
+  /** Llave pública de la pasarela: no es un secreto. */
+  readonly gatewayPublicKey: string;
   /** Carpeta absoluta con los paquetes `api/`, `reconcile/` y `seed/`. */
   readonly lambdaAssetsDir: string;
   readonly customDomain: CustomDomain | undefined;
@@ -71,6 +73,7 @@ const ACCOUNT_PATTERN = /^\d{12}$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 const REPOSITORY_PATTERN = /^[\w.-]+\/[\w.-]+$/;
 const POSITIVE_INTEGER_PATTERN = /^[1-9]\d{0,8}$/;
+const PUBLIC_KEY_PATTERN = /^\S{1,256}$/;
 const SUBJECT_PREFIX_PATTERN = /^repo:[A-Za-z0-9-]+(@\d+)?\/[A-Za-z0-9._-]+(@\d+)?$/;
 const DOMAIN_PATTERN = /^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 const HOSTED_ZONE_PATTERN = /^Z[A-Z0-9]{1,31}$/;
@@ -262,12 +265,20 @@ function readStagePart(env: Env, infraRoot: string, problems: Problem[]) {
     parseGateway,
     problems,
   );
+  const gatewayPublicKey = readRequired(
+    env,
+    'PAYMENT_GATEWAY_PUBLIC_KEY',
+    'must be 1 to 256 characters without whitespace',
+    matching(PUBLIC_KEY_PATTERN),
+    problems,
+  );
   const assetsDir = read(env, 'LAMBDA_ASSETS_DIR') ?? DEFAULT_ASSETS_DIR;
   const customDomain = readCustomDomain(env, problems);
-  if (gateway === undefined) return undefined;
+  if (gateway === undefined || gatewayPublicKey === undefined) return undefined;
   return {
     gatewayBaseUrl: gateway.baseUrl,
     gatewayOrigin: gateway.origin,
+    gatewayPublicKey,
     lambdaAssetsDir: resolve(infraRoot, assetsDir),
     customDomain,
   };
