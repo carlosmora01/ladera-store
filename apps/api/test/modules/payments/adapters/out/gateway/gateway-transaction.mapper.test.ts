@@ -70,4 +70,25 @@ describe('gateway transaction mapper', () => {
     expect(rejectionReason(400, 'not an object')).toBe('HTTP 400');
     expect(rejectionReason(400, { error: { reason: 'x'.repeat(1_000) } })).toHaveLength(300);
   });
+
+  it('flattens the nested messages the gateway sends for some 422s', () => {
+    const body = {
+      error: {
+        type: 'INPUT_VALIDATION_ERROR',
+        messages: {
+          payment_method: { messages: { token: ['Formato inválido'] } },
+          customer_data: { phone_number: ['Muy corto', 'Solo números'] },
+          reference: ['Ya existe'],
+        },
+      },
+    };
+
+    expect(rejectionReason(422, body)).toBe(
+      'INPUT_VALIDATION_ERROR: payment_method.token: Formato inválido; ' +
+        'customer_data.phone_number: Muy corto, Solo números; reference: Ya existe',
+    );
+    expect(rejectionReason(422, { error: { type: 'INPUT_VALIDATION_ERROR', messages: { odd: 42 } } })).toBe(
+      'INPUT_VALIDATION_ERROR',
+    );
+  });
 });

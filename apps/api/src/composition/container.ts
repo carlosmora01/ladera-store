@@ -72,7 +72,7 @@ export async function buildContainer(
     ...createPaymentsAdapters(config.gateway, { clock, region: config.aws.region }),
     hasher,
     logger,
-    environment: config.gateway.environment,
+    environment: config.gateway.eventsEnvironment,
     results: paymentResultsOver(() => checkout.settleTransaction),
   });
   const checkout = buildCheckoutUseCases({

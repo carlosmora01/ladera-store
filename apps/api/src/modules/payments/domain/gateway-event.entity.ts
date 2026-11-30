@@ -19,6 +19,8 @@ export interface TransactionUpdate {
   readonly reference: string;
   readonly status: string;
   readonly card?: CardSummary;
+  /** El motivo que da la pasarela (`status_message`), si lo da. */
+  readonly statusMessage?: string;
 }
 
 const isRecord = (value: unknown): value is Data =>
@@ -87,7 +89,7 @@ export function signsTransactionUpdate(event: GatewayEvent): boolean {
 export function transactionUpdateOf(data: Data): Result<TransactionUpdate, InvalidEvent> {
   const transaction = data.transaction;
   if (!isRecord(transaction)) return err(invalidEvent('data.transaction'));
-  const { id, reference, status, payment_method: paymentMethod } = transaction;
+  const { id, reference, status, payment_method: paymentMethod, status_message: statusMessage } = transaction;
   if (!isText(id) || !isText(reference) || typeof status !== 'string')
     return err(invalidEvent('data.transaction'));
 
@@ -95,5 +97,6 @@ export function transactionUpdateOf(data: Data): Result<TransactionUpdate, Inval
   const brand = isRecord(extra) ? extra.brand : undefined;
   const last4 = isRecord(extra) ? extra.last_four : undefined;
   const card = isText(brand) && isText(last4) ? { card: { brand, last4 } } : {};
-  return ok({ chargeId: id, reference, status, ...card });
+  const message = isText(statusMessage) ? { statusMessage } : {};
+  return ok({ chargeId: id, reference, status, ...card, ...message });
 }

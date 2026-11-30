@@ -28,7 +28,13 @@ function checksumOf(
 }
 
 function anEvent(
-  overrides: { event?: string; environment?: string; status?: string; checksum?: string | null } = {},
+  overrides: {
+    event?: string;
+    environment?: string;
+    status?: string;
+    statusMessage?: string;
+    checksum?: string | null;
+  } = {},
 ) {
   const transaction = {
     id: 'charge-1',
@@ -37,6 +43,7 @@ function anEvent(
     amount_in_cents: 32_790_000,
     customer_email: 'ana@example.test',
     payment_method: { type: 'CARD', extra: { brand: 'VISA', last_four: '4242' } },
+    status_message: overrides.statusMessage ?? null,
   };
   const timestamp = 1_764_600_000;
   const checksum = overrides.checksum === undefined ? checksumOf(transaction, timestamp) : overrides.checksum;
@@ -129,6 +136,26 @@ describe('HandleGatewayEvent', () => {
       value: { handled: false },
     });
     expect(results.calls).toEqual([]);
+    expect(logger.at('warn')).toEqual([
+      {
+        level: 'warn',
+        message: 'gateway event from another environment ignored',
+        context: { environment: 'prod' },
+      },
+    ]);
+  });
+
+  it('carries the gateway status message as the reason of a DECLINED or an ERROR', async () => {
+    await handle.execute({ body: anEvent({ status: 'DECLINED', statusMessage: 'Fondos insuficientes' }) });
+    await handle.execute({ body: anEvent({ status: 'ERROR', statusMessage: 'Tarjeta vencida' }) });
+    await handle.execute({ body: anEvent({ status: 'APPROVED', statusMessage: 'Aprobada' }) });
+
+    expect(results.calls.map(({ status, reason }) => ({ status, reason }))).toEqual([
+      { status: 'DECLINED', reason: 'Fondos insuficientes' },
+      { status: 'ERROR', reason: 'Tarjeta vencida' },
+      { status: 'APPROVED', reason: undefined },
+    ]);
+    expect(results.calls[2]).not.toHaveProperty('reason');
   });
 
   it('a pending status is acknowledged and ignored', async () => {

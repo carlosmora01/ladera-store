@@ -63,14 +63,15 @@ describe('ReconcilePendingTransactions', () => {
     expect(harness.gateway.fetches).toEqual([]);
   });
 
-  it('does not look up by reference a transaction without a charge until the lookup age', async () => {
+  it('looks up by reference a transaction without a charge as soon as the sweep takes it', async () => {
     const harness = await setUpCheckout();
     await placeWithoutCharge(harness);
-    harness.clock.advance(UNCHARGED_LOOKUP_AFTER_MS);
+    harness.gateway.onFindByReference = () => ({ kind: 'absent' });
+    harness.clock.advance(RECONCILE_AFTER_MS + 1);
 
     expect(await sweep(harness)).toEqual({ checked: 1, settled: 0, closed: 0, alerts: 0 });
 
-    expect(harness.gateway.lookups).toEqual([]);
+    expect(harness.gateway.lookups).toEqual(['LAD-0000000001']);
   });
 
   it('adopts the charge and the status of a transaction without a charge that the gateway knows', async () => {

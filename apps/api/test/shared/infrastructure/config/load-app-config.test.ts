@@ -40,6 +40,7 @@ describe('loadAppConfig', () => {
       gateway: {
         mode: 'fake',
         environment: 'test',
+        eventsEnvironment: 'test',
         secrets: {
           source: 'env',
           privateKey: 'fake-gateway-private-key',
@@ -73,6 +74,13 @@ describe('loadAppConfig', () => {
     ]);
   });
 
+  it('expects gateway events from the gateway environment unless another one is configured', () => {
+    expect(loadAppConfig({ PAYMENT_GATEWAY_EVENTS_ENVIRONMENT: 'sandbox' }).gateway.eventsEnvironment).toBe(
+      'sandbox',
+    );
+    expect(loadAppConfig({ PAYMENT_GATEWAY_EVENTS_ENVIRONMENT: '' }).gateway.eventsEnvironment).toBe('test');
+  });
+
   it('accepts a live gateway with its URL and its secrets in the environment', () => {
     const config = loadAppConfig(LIVE_ENV);
 
@@ -80,6 +88,7 @@ describe('loadAppConfig', () => {
       mode: 'live',
       baseUrl: 'https://gateway.example.test/v1',
       environment: 'test',
+      eventsEnvironment: 'test',
       secrets: {
         source: 'env',
         privateKey: 'private-key-for-tests',
@@ -152,7 +161,11 @@ describe('loadAppConfig', () => {
       PAYMENT_GATEWAY_ENVIRONMENT: 'prod',
     });
 
-    expect(config).toMatchObject({ stage: 'prod', port: 8080, gateway: { environment: 'prod' } });
+    expect(config).toMatchObject({
+      stage: 'prod',
+      port: 8080,
+      gateway: { environment: 'prod', eventsEnvironment: 'prod' },
+    });
   });
 
   it.each([['1'], ['3000'], ['65535']])('accepts the port %s', (port) => {

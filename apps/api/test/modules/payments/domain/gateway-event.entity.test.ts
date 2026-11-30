@@ -123,6 +123,26 @@ describe('transactionUpdateOf', () => {
     });
   });
 
+  it('reads the status message when the gateway gives one', () => {
+    const transaction = { id: 'charge-1', reference: 'LAD-7K2Q9DXM4P', status: 'DECLINED' };
+
+    expect(
+      transactionUpdateOf({ transaction: { ...transaction, status_message: 'Fondos insuficientes' } }),
+    ).toEqual({
+      ok: true,
+      value: {
+        chargeId: 'charge-1',
+        reference: 'LAD-7K2Q9DXM4P',
+        status: 'DECLINED',
+        statusMessage: 'Fondos insuficientes',
+      },
+    });
+    expect(transactionUpdateOf({ transaction: { ...transaction, status_message: null } })).toEqual({
+      ok: true,
+      value: { chargeId: 'charge-1', reference: 'LAD-7K2Q9DXM4P', status: 'DECLINED' },
+    });
+  });
+
   it('refuses a transaction without id or reference', () => {
     expect(transactionUpdateOf({ transaction: { id: 'charge-1', status: 'APPROVED' } }).ok).toBe(false);
     expect(transactionUpdateOf({}).ok).toBe(false);

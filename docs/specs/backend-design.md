@@ -534,8 +534,8 @@ Es idempotente.
 ### Pendientes sin cobro registrado
 
 Si el paso 5 no obtuvo respuesta, la transacción queda `PENDING` sin `chargeId`. Lo normal es que el
-webhook la resuelva, porque trae la referencia. Si después de 30 minutos sigue así, el barrido le pregunta
-a la pasarela por la referencia:
+webhook la resuelva, porque trae la referencia. Si sigue así cuando el barrido la toma (pasados 2 minutos), le
+pregunta a la pasarela por la referencia:
 
 - **La encuentra**: adopta su `chargeId` y su estado.
 - **La pasarela dice que no existe**: la transacción sigue `PENDING` hasta pasadas 24 horas, la ventana en
@@ -556,7 +556,8 @@ cosa.
   guarda en memoria. En local salen de `.env` (ignorado por git). La URL base de la API de la pasarela
   también es configuración, nunca una constante.
 - **Firma de integridad**: SHA-256 de `referencia + montoEnCentavos + moneda + secretoDeIntegridad`.
-- **Tiempo límite** en cada llamada (`AbortSignal.timeout`, 8 s), por debajo del de la función.
+- **Tiempo límite** en cada llamada (`AbortSignal.timeout`, 15 s: en el sandbox el cobro tardó hasta 5 s), por
+  debajo del de la función.
 - **Respuestas validadas** con Zod: lo que no tenga la forma esperada es un error de infraestructura, no un
   dato.
 - **Traducción**: los estados de la pasarela (`PENDING`, `APPROVED`, `DECLINED`, `VOIDED`, `ERROR`) se

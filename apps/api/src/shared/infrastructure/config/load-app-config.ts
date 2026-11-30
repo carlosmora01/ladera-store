@@ -102,6 +102,7 @@ function buildAppConfig(vars: EnvVariables, invalid: string[]): AppConfig {
       mode: vars.PAYMENT_GATEWAY_MODE,
       ...withKey('baseUrl', baseUrl),
       environment: vars.PAYMENT_GATEWAY_ENVIRONMENT,
+      eventsEnvironment: vars.PAYMENT_GATEWAY_EVENTS_ENVIRONMENT ?? vars.PAYMENT_GATEWAY_ENVIRONMENT,
       secrets,
     },
     ...(hasOriginVerify
