@@ -93,7 +93,7 @@ describe('operations alarms', () => {
     }
   });
 
-  it('pending-unresolved fires when checked minus settled stays at 1 or more for six 5-minute periods', () => {
+  it('pending-unresolved fires when checked minus settled is 1 or more in 6 of 7 five-minute periods', () => {
     const metricStat = (metricName: string) => ({
       MetricStat: {
         Metric: { Namespace: METRICS_NAMESPACE, MetricName: metricName, Dimensions: STAGE_DIMENSION },
@@ -107,7 +107,7 @@ describe('operations alarms', () => {
       AlarmName: alarmName('dev', 'pending-unresolved'),
       ComparisonOperator: 'GreaterThanOrEqualToThreshold',
       Threshold: 1,
-      EvaluationPeriods: 6,
+      EvaluationPeriods: 7,
       DatapointsToAlarm: 6,
       TreatMissingData: 'notBreaching',
       Metrics: Match.arrayEquals([

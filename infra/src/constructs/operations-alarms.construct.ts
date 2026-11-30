@@ -36,8 +36,9 @@ interface AlarmSpec {
   readonly metric: IMetric;
   readonly operator: ComparisonOperator;
   readonly threshold: number;
-  /** Periodos evaluados; todos deben incumplir. */
-  readonly periods: number;
+  readonly evaluationPeriods: number;
+  /** Periodos que deben incumplir dentro de los evaluados. */
+  readonly datapointsToAlarm: number;
   readonly missingData: TreatMissingData;
 }
 
@@ -116,21 +117,24 @@ export class OperationsAlarms extends Construct {
         }),
         operator: atLeast,
         threshold: 1,
-        periods: 6,
+        evaluationPeriods: 7,
+        datapointsToAlarm: 6,
         missingData: TreatMissingData.NOT_BREACHING,
       },
       'pending-lookup-alerts': {
         metric: this.emfMetric(stage, 'PendingAlerts', STAT_SUM),
         operator: atLeast,
         threshold: 1,
-        periods: 1,
+        evaluationPeriods: 1,
+        datapointsToAlarm: 1,
         missingData: TreatMissingData.NOT_BREACHING,
       },
       'reconcile-heartbeat': {
         metric: this.emfMetric(stage, 'PendingChecked', STAT_SAMPLES),
         operator: ComparisonOperator.LESS_THAN_THRESHOLD,
         threshold: 1,
-        periods: 3,
+        evaluationPeriods: 3,
+        datapointsToAlarm: 3,
         missingData: TreatMissingData.BREACHING,
       },
       'paid-without-stock': {
@@ -142,21 +146,24 @@ export class OperationsAlarms extends Construct {
         }),
         operator: atLeast,
         threshold: 1,
-        periods: 1,
+        evaluationPeriods: 1,
+        datapointsToAlarm: 1,
         missingData: TreatMissingData.NOT_BREACHING,
       },
       'api-5xx': {
         metric: props.httpApi.metricServerError({ statistic: STAT_SUM, period: PERIOD }),
         operator: atLeast,
         threshold: 5,
-        periods: 1,
+        evaluationPeriods: 1,
+        datapointsToAlarm: 1,
         missingData: TreatMissingData.NOT_BREACHING,
       },
       'api-throttles': {
         metric: props.apiFunction.metricThrottles({ statistic: STAT_SUM, period: PERIOD }),
         operator: atLeast,
         threshold: 1,
-        periods: 1,
+        evaluationPeriods: 1,
+        datapointsToAlarm: 1,
         missingData: TreatMissingData.NOT_BREACHING,
       },
     };
@@ -168,8 +175,8 @@ export class OperationsAlarms extends Construct {
       metric: spec.metric,
       comparisonOperator: spec.operator,
       threshold: spec.threshold,
-      evaluationPeriods: spec.periods,
-      datapointsToAlarm: spec.periods,
+      evaluationPeriods: spec.evaluationPeriods,
+      datapointsToAlarm: spec.datapointsToAlarm,
       treatMissingData: spec.missingData,
     });
     alarm.addAlarmAction(new SnsAction(this.topic));
