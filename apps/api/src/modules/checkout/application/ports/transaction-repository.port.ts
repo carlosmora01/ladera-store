@@ -15,6 +15,12 @@ export interface StoredTransaction {
   readonly delivery: Delivery | null;
 }
 
+/** Dónde sigue una lista de pendientes: después de esta transacción. */
+export interface PendingCursor {
+  readonly id: string;
+  readonly createdAt: Date;
+}
+
 export interface Placement {
   readonly transaction: Transaction;
   readonly idempotency: { readonly key: string; readonly requestHash: string; readonly expiresAt: Date };
@@ -45,6 +51,6 @@ export interface TransactionRepository {
   findIdempotency(key: string, now: Date): Promise<{ requestHash: string; transactionId: string } | null>;
   /** Concede la consulta a la pasarela si pasó `minIntervalMs` desde la última concedida. */
   claimGatewayCheck(id: string, now: Date, minIntervalMs: number): Promise<boolean>;
-  /** Las pendientes creadas antes de `createdBefore`, de la más vieja a la más nueva. */
-  listPending(createdBefore: Date, limit: number): Promise<Transaction[]>;
+  /** Las pendientes creadas antes de `createdBefore`, de la más vieja a la más nueva, a partir de la que sigue a `after`. */
+  listPending(createdBefore: Date, limit: number, after?: PendingCursor): Promise<Transaction[]>;
 }

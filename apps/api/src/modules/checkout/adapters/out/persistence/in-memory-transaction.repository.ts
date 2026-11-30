@@ -6,6 +6,7 @@ import type { WriteBatch } from '../../../../../shared/application/ports/unit-of
 import { TABLE, type Item, type Key } from '../../../../../shared/infrastructure/dynamodb/table.js';
 import {
   TRANSACTION_WRITE_TAGS,
+  type PendingCursor,
   type Placement,
   type StoredTransaction,
   type TransactionRepository,
@@ -19,6 +20,7 @@ import {
   deliveryKey,
   flatKey,
   idempotencyKey,
+  pendingIndexSortKey,
   referenceKey,
   transactionKey,
 } from './checkout.keys.js';
@@ -123,12 +125,13 @@ export class InMemoryTransactionRepository implements TransactionRepository {
     return Promise.resolve(true);
   }
 
-  listPending(createdBefore: Date, limit: number): Promise<Transaction[]> {
+  listPending(createdBefore: Date, limit: number, after?: PendingCursor): Promise<Transaction[]> {
     const cutoff = createdBefore.toISOString();
+    const start = after === undefined ? '' : pendingIndexSortKey(after.createdAt, after.id);
     const pending = [...this.store.values()]
       .filter((item) => item[TABLE.gsi1pk] === PENDING_INDEX_PARTITION)
       .map((item) => ({ item, sortKey: String(item[TABLE.gsi1sk]) }))
-      .filter(({ sortKey }) => sortKey < cutoff)
+      .filter(({ sortKey }) => sortKey < cutoff && sortKey > start)
       .sort((a, b) => (a.sortKey < b.sortKey ? -1 : 1))
       .slice(0, Math.max(0, limit));
     return Promise.resolve(pending.map(({ item }) => fromTransactionItem(item)));

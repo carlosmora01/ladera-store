@@ -173,6 +173,12 @@ export function describeTransactionLifecycleContract(
 
       const limited = await fixture.transactions.listPending(at(3), 2);
       expect(limited.map(({ id }) => id)).toEqual([first.id, second.id]);
+      // Con el cursor sigue después de la última que ya se vio.
+      const afterSecond = await fixture.transactions.listPending(at(3), 2, second);
+      expect(afterSecond.map(({ id }) => id)).toEqual([third.id]);
+      const afterFirst = await fixture.transactions.listPending(at(3), 10, first);
+      expect(afterFirst.map(({ id }) => id)).toEqual([second.id, third.id]);
+      expect(await fixture.transactions.listPending(at(3), 10, third)).toEqual([]);
       expect(await fixture.transactions.listPending(at(0), 10)).toEqual([]);
       expect(await fixture.transactions.listPending(at(10), 0)).toEqual([]);
     });
