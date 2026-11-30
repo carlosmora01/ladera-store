@@ -14,6 +14,8 @@ import { REGION } from '../../src/config/names.js';
 export const TEST_ACCOUNT = '123456789012';
 export const TEST_ALERT_EMAIL = 'alerts@example.com';
 export const TEST_REPOSITORY = 'example-owner/ladera-store';
+export const TEST_SUBJECT_PREFIX = `repo:${TEST_REPOSITORY}`;
+export const TEST_IMMUTABLE_SUBJECT_PREFIX = 'repo:example-owner@123456/ladera-store@7654321';
 export const TEST_GATEWAY_BASE_URL = 'https://api.payment-gateway.example/v1';
 export const TEST_GATEWAY_ORIGIN = 'https://api.payment-gateway.example';
 export const TEST_DOMAIN = 'example.com';
@@ -69,6 +71,7 @@ export function testBootstrapConfig(overrides: Partial<BootstrapDeployConfig> = 
     account: TEST_ACCOUNT,
     alertEmail: TEST_ALERT_EMAIL,
     githubRepository: TEST_REPOSITORY,
+    oidcSubjectPrefix: TEST_SUBJECT_PREFIX,
     deployEnvironments: ['dev'],
     monthlyBudgetUsd: 5,
     ...overrides,

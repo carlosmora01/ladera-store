@@ -14,7 +14,7 @@ function buildBootstrap(app: App, config: BootstrapDeployConfig): readonly Stack
     description: 'Ladera Store: rol de despliegue de GitHub Actions y presupuesto',
     env: { account: config.account, region: REGION },
     tags: { project: PROJECT_TAG },
-    githubRepository: config.githubRepository,
+    oidcSubjectPrefix: config.oidcSubjectPrefix,
     deployEnvironments: config.deployEnvironments,
     alertEmail: config.alertEmail,
     monthlyBudgetUsd: config.monthlyBudgetUsd,

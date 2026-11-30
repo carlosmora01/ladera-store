@@ -13,12 +13,21 @@ import {
 import type { Stage } from '../../src/config/names.js';
 import { BootstrapStack } from '../../src/stacks/bootstrap.stack.js';
 import { iamStatements, resourcesOfType } from '../support/template-queries.js';
-import { TEST_ACCOUNT, TEST_ALERT_EMAIL, TEST_REPOSITORY, newTestApp } from '../support/test-app.js';
+import {
+  TEST_ACCOUNT,
+  TEST_ALERT_EMAIL,
+  TEST_IMMUTABLE_SUBJECT_PREFIX,
+  TEST_SUBJECT_PREFIX,
+  newTestApp,
+} from '../support/test-app.js';
 
-function bootstrapTemplate(deployEnvironments: readonly Stage[] = ['dev']): Template {
+function bootstrapTemplate(
+  deployEnvironments: readonly Stage[] = ['dev'],
+  oidcSubjectPrefix = TEST_SUBJECT_PREFIX,
+): Template {
   const stack = new BootstrapStack(newTestApp(), BOOTSTRAP_STACK_NAME, {
     env: { account: TEST_ACCOUNT, region: REGION },
-    githubRepository: TEST_REPOSITORY,
+    oidcSubjectPrefix,
     deployEnvironments,
     alertEmail: TEST_ALERT_EMAIL,
     monthlyBudgetUsd: 5,
@@ -55,7 +64,7 @@ describe('BootstrapStack', () => {
 
     for (const environments of [['dev'], ['dev', 'prod']] as const) {
       const template = bootstrapTemplate(environments);
-      const subjects = environments.map((name) => `repo:${TEST_REPOSITORY}:environment:${name}`);
+      const subjects = environments.map((name) => `${TEST_SUBJECT_PREFIX}:environment:${name}`);
 
       template.hasResourceProperties('AWS::IAM::Role', {
         AssumeRolePolicyDocument: {
@@ -78,6 +87,30 @@ describe('BootstrapStack', () => {
       });
       expect(JSON.stringify(template.toJSON())).not.toContain('StringLike');
     }
+  });
+
+  it('trusts the immutable subject of the repository, one exact sub per environment', () => {
+    const template = bootstrapTemplate(['dev', 'prod'], TEST_IMMUTABLE_SUBJECT_PREFIX);
+
+    template.hasResourceProperties('AWS::IAM::Role', {
+      AssumeRolePolicyDocument: {
+        Statement: [
+          Match.objectLike({
+            Condition: Match.exact({
+              StringEquals: {
+                [`${OIDC_HOST}:aud`]: AUDIENCE,
+                [`${OIDC_HOST}:sub`]: [
+                  'repo:example-owner@123456/ladera-store@7654321:environment:dev',
+                  'repo:example-owner@123456/ladera-store@7654321:environment:prod',
+                ],
+              },
+            }),
+          }),
+        ],
+      },
+    });
+    expect(JSON.stringify(template.toJSON())).not.toContain('StringLike');
+    expect(JSON.stringify(template.toJSON())).not.toContain('*');
   });
 
   it('the deploy role can only assume the three CDK bootstrap roles', () => {
