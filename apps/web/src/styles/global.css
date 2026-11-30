@@ -46,7 +46,8 @@ textarea {
   color: inherit;
 }
 
-button {
+button,
+select {
   cursor: pointer;
 }
 
@@ -129,6 +130,73 @@ button {
 
 .btn-block {
   width: 100%;
+}
+
+/* Lista desplegable de los selects; cada módulo activa `appearance: base-select` en el suyo. */
+@supports (appearance: base-select) {
+  ::picker(select) {
+    appearance: base-select;
+    margin-block: 6px;
+    padding: 6px;
+    max-block-size: min(320px, 50dvh);
+    overflow-y: auto;
+    border: 0;
+    border-radius: var(--r-card);
+    background: var(--surface);
+    box-shadow:
+      0 0 0 1px var(--line),
+      0 12px 32px rgb(34 32 58 / 0.16);
+    opacity: 1;
+    translate: 0 0;
+    transition:
+      opacity 140ms ease,
+      translate 160ms var(--ease-out),
+      overlay 160ms allow-discrete,
+      display 160ms allow-discrete;
+  }
+
+  select:not(:open)::picker(select) {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+
+  @starting-style {
+    select:open::picker(select) {
+      opacity: 0;
+      translate: 0 -4px;
+    }
+  }
+
+  /* El chevrón ya lo dibuja cada select como fondo. */
+  select::picker-icon,
+  option::checkmark {
+    display: none;
+  }
+
+  option {
+    padding: 10px 12px;
+    border-radius: 8px;
+    color: var(--ink-soft);
+    cursor: pointer;
+  }
+
+  option:hover,
+  option:focus-visible {
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: none;
+  }
+
+  option:checked {
+    background: rgb(91 75 214 / 0.1);
+    color: var(--violet);
+    font-weight: 650;
+  }
+
+  /* Opción vacía de relleno, p. ej. «Elige» en Departamento. */
+  option[value=''] {
+    color: var(--muted);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

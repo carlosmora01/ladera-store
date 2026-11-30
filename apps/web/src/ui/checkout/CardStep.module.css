@@ -1,0 +1,114 @@
+.preview {
+  width: min(100%, 248px);
+  margin: 0 auto var(--s1);
+}
+
+.brands {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  display: flex;
+  gap: 4px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.brands svg {
+  width: 38px;
+  height: 24px;
+}
+
+.brandDim {
+  opacity: 0.35;
+}
+
+.brandOn {
+  animation: pop 260ms var(--ease-out) both;
+}
+
+.trio {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr 0.85fr;
+  gap: var(--s2);
+}
+
+.savedCard {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s4);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+
+.savedChip {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 56px;
+  height: 38px;
+  padding: 4px 6px;
+  border-radius: 7px;
+  background: linear-gradient(140deg, #26245a, #5b4bd6);
+}
+
+.savedChip svg {
+  width: 100%;
+  height: 100%;
+}
+
+.savedText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.savedText span {
+  overflow: hidden;
+  font-size: var(--text-xs);
+  color: var(--muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.linkBtn {
+  justify-self: start;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--violet);
+  font-size: var(--text-sm);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.secure {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+@media (max-width: 340px) {
+  .trio {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (min-width: 640px) {
+  .preview {
+    width: 280px;
+  }
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.7);
+    opacity: 0;
+  }
+}
