@@ -1,7 +1,13 @@
 import type { Hasher } from '../../../../shared/application/ports/hasher.port.js';
+import type { Logger } from '../../../../shared/application/ports/logger.port.js';
 import { integrityPayload, type CardSummary } from '../../domain/charge.value-object.js';
 import type { GatewayStatus } from '../../domain/charge-status.mapping.js';
-import type { GatewayApi, GatewayCreateTransaction } from '../ports/gateway-api.port.js';
+import type {
+  GatewayApi,
+  GatewayCall,
+  GatewayCreateTransaction,
+  GatewayTransaction,
+} from '../ports/gateway-api.port.js';
 import type { GatewaySecrets } from '../ports/gateway-secrets.port.js';
 
 export interface ChargeRequest {
@@ -33,6 +39,7 @@ export class ChargeCard {
     private readonly gateway: GatewayApi,
     private readonly secrets: GatewaySecrets,
     private readonly hasher: Hasher,
+    private readonly logger: Logger,
   ) {}
 
   async execute(request: ChargeRequest): Promise<ChargeOutcome> {
@@ -42,7 +49,7 @@ export class ChargeCard {
       currency: 'COP',
     });
     const signature = this.hasher.sha256Hex(payload + (await this.secrets.integritySecret()));
-    const call = await this.gateway.createTransaction(toCreateTransaction(request, signature));
+    const call = await this.send(toCreateTransaction(request, signature));
 
     switch (call.kind) {
       case 'ok': {
@@ -53,6 +60,19 @@ export class ChargeCard {
         return { kind: 'rejected', reason: call.reason };
       case 'unavailable':
         return { kind: 'unknown' };
+    }
+  }
+
+  // Una respuesta que no se puede leer cuenta como sin respuesta; el aviso no lleva el cuerpo.
+  private async send(body: GatewayCreateTransaction): Promise<GatewayCall<GatewayTransaction>> {
+    try {
+      return await this.gateway.createTransaction(body);
+    } catch (error) {
+      this.logger.warn('payment gateway gave an unusable answer to a charge', {
+        reference: body.reference,
+        error: error instanceof Error ? error.message : 'unknown',
+      });
+      return { kind: 'unavailable' };
     }
   }
 }

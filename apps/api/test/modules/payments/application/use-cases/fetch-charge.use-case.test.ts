@@ -62,4 +62,25 @@ describe('FetchCharge', () => {
       expect.objectContaining({ message: 'payment gateway rejected a lookup', context: { status: 401 } }),
     ]);
   });
+
+  it('maps a malformed answer to unknown', async () => {
+    const logger = new MemoryLogger();
+    const malformed: GatewayApi = {
+      ...gatewayAnswering({}),
+      getTransaction: () =>
+        Promise.reject(new Error('Unexpected response from the payment gateway (data.status).')),
+    };
+
+    expect(await new FetchCharge(malformed, logger).execute('charge-123')).toEqual({ kind: 'unknown' });
+    expect(logger.at('warn')).toEqual([
+      {
+        level: 'warn',
+        message: 'payment gateway gave an unusable answer to a lookup',
+        context: {
+          chargeId: 'charge-123',
+          error: 'Unexpected response from the payment gateway (data.status).',
+        },
+      },
+    ]);
+  });
 });

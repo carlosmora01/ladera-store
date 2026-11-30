@@ -5,6 +5,7 @@ import { EnvGatewaySecrets } from '../../../../../src/modules/payments/adapters/
 import { ChargeCard } from '../../../../../src/modules/payments/application/use-cases/charge-card.use-case.js';
 import { NodeHasher } from '../../../../../src/shared/adapters/out/node.hasher.js';
 import { startGatewayStub, type GatewayStub } from '../../../../support/gateway-stub.server.js';
+import { MemoryLogger } from '../../../../support/memory.logger.js';
 import { CHARGE_REQUEST, GATEWAY_TRANSACTION, TEST_SECRETS } from '../../payments.fixtures.js';
 
 // sha256('LAD-7K2Q9DXM4P' + '32790000' + 'COP' + 'integrity-secret-for-tests')
@@ -14,14 +15,16 @@ describe('ChargeCard', () => {
   let stub: GatewayStub;
   let chargeCard: ChargeCard;
   let impatientChargeCard: ChargeCard;
+  let logger: MemoryLogger;
 
   beforeEach(async () => {
     stub = await startGatewayStub();
+    logger = new MemoryLogger();
     const secrets = new EnvGatewaySecrets(TEST_SECRETS);
     const api = new HttpGatewayApi({ baseUrl: stub.baseUrl, secrets, timeoutMs: 5_000 });
-    chargeCard = new ChargeCard(api, secrets, new NodeHasher());
+    chargeCard = new ChargeCard(api, secrets, new NodeHasher(), logger);
     const impatient = new HttpGatewayApi({ baseUrl: stub.baseUrl, secrets, timeoutMs: 100 });
-    impatientChargeCard = new ChargeCard(impatient, secrets, new NodeHasher());
+    impatientChargeCard = new ChargeCard(impatient, secrets, new NodeHasher(), logger);
   });
 
   afterEach(async () => {
@@ -85,5 +88,44 @@ describe('ChargeCard', () => {
       chargeId: 'charge-123',
       status: 'DECLINED',
     });
+  });
+
+  it('maps a malformed answer to unknown', async () => {
+    stub.reply(
+      { status: 201, body: { data: { ...GATEWAY_TRANSACTION, status: 'SOMETHING_NEW' } } },
+      { status: 200, raw: '<html>' },
+    );
+
+    expect(await chargeCard.execute(CHARGE_REQUEST)).toEqual({ kind: 'unknown' });
+    expect(await chargeCard.execute(CHARGE_REQUEST)).toEqual({ kind: 'unknown' });
+    expect(logger.at('warn').map((entry) => entry.message)).toEqual([
+      'payment gateway gave an unusable answer to a charge',
+      'payment gateway gave an unusable answer to a charge',
+    ]);
+    expect(logger.at('warn')[0]?.context).toEqual({
+      reference: 'LAD-7K2Q9DXM4P',
+      error: 'Unexpected response from the payment gateway (data.status).',
+    });
+    expect(JSON.stringify(logger.entries)).not.toMatch(/ana@example.test|tok_card_for_tests|Ana María/);
+  });
+
+  it('still fails loudly when the integrity secret cannot be read', async () => {
+    const broken = new ChargeCard(
+      {
+        createTransaction: () => Promise.reject(new Error('not reached')),
+        getTransaction: () => Promise.reject(new Error('not used')),
+        findByReference: () => Promise.reject(new Error('not used')),
+      },
+      {
+        privateKey: () => Promise.resolve('k'),
+        integritySecret: () => Promise.reject(new Error('SSM is down')),
+        eventsSecret: () => Promise.resolve('e'),
+      },
+      new NodeHasher(),
+      logger,
+    );
+
+    await expect(broken.execute(CHARGE_REQUEST)).rejects.toThrow('SSM is down');
+    expect(stub.requests).toHaveLength(0);
   });
 });

@@ -52,7 +52,7 @@ export function buildPaymentsUseCases(
 ): PaymentsUseCases {
   const { gatewayApi, secrets, hasher, logger, results, environment } = deps;
   return {
-    chargeCard: new ChargeCard(gatewayApi, secrets, hasher),
+    chargeCard: new ChargeCard(gatewayApi, secrets, hasher, logger),
     fetchCharge: new FetchCharge(gatewayApi, logger),
     findChargeByReference: new FindChargeByReference(gatewayApi, logger),
     handleGatewayEvent: new HandleGatewayEvent({ results, secrets, hasher, environment, logger }),
