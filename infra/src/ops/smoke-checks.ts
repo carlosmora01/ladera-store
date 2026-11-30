@@ -1,4 +1,5 @@
 // Prueba de humo posterior al despliegue: nunca devuelve cuerpos ni valores de cabeceras.
+import { WWW_SUBDOMAIN } from '../config/names.js';
 
 export interface SmokeResult {
   readonly name: string;
@@ -60,7 +61,8 @@ const healthMissing: Check['missing'] = (response, contentType) =>
     ['Cache-Control no-store', (response.headers.get('cache-control') ?? '').includes('no-store')],
   ]);
 
-const WWW_PATH = '/cafes/smoke-redirect?smoke=1';
+// El valor codificado comprueba que la función devuelve la consulta tal como llegó.
+const WWW_PATH = '/cafes/smoke-redirect?smoke=1&q=a%20b%26c';
 
 // Las comprobaciones del dominio propio: solo corren si se pasan sus datos.
 function domainChecks(input: SmokeInput): Check[] {
@@ -98,7 +100,7 @@ function baseUrlOf(target: Target, input: SmokeInput): string | undefined {
     case 'publicApi':
       return input.publicApiUrl;
     case 'www':
-      return input.domain === undefined ? undefined : `https://www.${input.domain}`;
+      return input.domain === undefined ? undefined : `https://${WWW_SUBDOMAIN}.${input.domain}`;
   }
 }
 

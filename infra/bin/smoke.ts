@@ -1,4 +1,4 @@
-// CLI de la prueba de humo: `npm run smoke -w infra -- --site <SiteUrl> --api <ApiEndpoint>`.
+// CLI de la prueba de humo: `npm run smoke -w infra -- --site <SiteUrl> --api <ApiEndpoint> [--public-api <PublicApiUrl>] [--domain <domain>]`.
 import { parseArgs } from 'node:util';
 
 import { formatSmokeResult, runSmokeChecks } from '../src/ops/smoke-checks.js';
@@ -24,7 +24,6 @@ function parseOptions(): Options | undefined {
     const { site, api, domain } = values;
     const publicApi = values['public-api'];
     if (!given(site) || !given(api)) return undefined;
-    // Una opción opcional que llega vacía es un error de uso, no «sin dominio».
     if ((publicApi !== undefined && !given(publicApi)) || (domain !== undefined && !given(domain))) {
       return undefined;
     }

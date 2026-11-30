@@ -118,6 +118,23 @@ describe('spa-rewrite.function.js', () => {
     }
   });
 
+  it('redirects only for a plain lowercase www host', () => {
+    const hosts = [
+      'www.example.com@evil.com',
+      'WWW.EXAMPLE.COM',
+      'www.example.com:8080',
+      'www.example',
+      'www.',
+      'www..example.com',
+      'www.exa mple.com',
+      'www.example.com/evil',
+    ];
+
+    for (const host of hosts) {
+      expect(handler({ request: requestFor('/cafes/geisha-narino', host) }).uri).toBe('/index.html');
+    }
+  });
+
   it('is plain cloudfront-js-2.0 without import, export or require', () => {
     const code = source
       .split('\n')

@@ -90,6 +90,18 @@ describe('deploy.yml', () => {
     expect(stepRunning('jq -er')).toContain('.PublicApiUrl // empty');
   });
 
+  it('warns when the domain variables are empty, because the deploy would remove the domains', () => {
+    const [first] = steps;
+    const check = first ?? '';
+
+    expect(check).toContain('DOMAIN_NAME: ${{ vars.DOMAIN_NAME }}');
+    expect(check).toContain('HOSTED_ZONE_ID: ${{ vars.HOSTED_ZONE_ID }}');
+    expect(check).toContain('[ -z "$DOMAIN_NAME" ] || [ -z "$HOSTED_ZONE_ID" ]');
+    expect(check).toContain('::notice::');
+    // Es un aviso: no cuenta como variable que falta.
+    expect(check).not.toMatch(/for name in [^;]*DOMAIN_NAME/);
+  });
+
   it('never runs on pull_request_target', () => {
     expect(workflow).not.toContain('pull_request_target');
   });

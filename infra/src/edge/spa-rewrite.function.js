@@ -1,5 +1,7 @@
 // CloudFront Function (cloudfront-js-2.0): `www.` redirige al dominio raíz y un enlace profundo sirve index.html.
 
+var WWW_HOST = /^www\.[a-z0-9-]+(\.[a-z0-9-]+)+$/;
+
 // La consulta original: `a=1&b=2`, con una entrada por valor cuando una clave se repite.
 function queryOf(querystring) {
   var parts = [];
@@ -17,9 +19,9 @@ function queryOf(querystring) {
 function handler(event) {
   var request = event.request;
   var uri = request.uri;
-  var host = request.headers.host ? request.headers.host.value.toLowerCase() : '';
+  var host = request.headers.host ? request.headers.host.value : '';
 
-  if (host.indexOf('www.') === 0) {
+  if (WWW_HOST.test(host)) {
     return {
       statusCode: 301,
       statusDescription: 'Moved Permanently',

@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 
 import { GATEWAY_ORIGIN_PATTERN } from '../edge/content-security-policy.js';
-import { STAGES } from './names.js';
+import { STAGES, WWW_SUBDOMAIN } from './names.js';
 import type { Stage } from './names.js';
 
 // Todo lo que cambia entre cuentas, o no puede estar en el repo, llega por variables de entorno.
@@ -219,12 +219,12 @@ function readCustomDomain(env: Env, problems: Problem[]): CustomDomain | undefin
     );
     return undefined;
   }
-  const validDomain = DOMAIN_PATTERN.test(domainName);
+  const validDomain = DOMAIN_PATTERN.test(domainName) && !domainName.startsWith(`${WWW_SUBDOMAIN}.`);
   const validZone = HOSTED_ZONE_PATTERN.test(hostedZoneId);
   if (!validDomain) {
     problems.push({
       variable: 'DOMAIN_NAME',
-      reason: 'must be a lowercase domain without scheme, path or trailing dot',
+      reason: 'must be a lowercase root domain without scheme, path, trailing dot or www. prefix',
     });
   }
   if (!validZone) {

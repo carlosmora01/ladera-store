@@ -91,18 +91,11 @@ describe('npm run smoke', () => {
   it('adds the www redirect check when --domain is given', async () => {
     const fake = await deployment();
 
-    const run = await runCli([
-      '--site',
-      fake.siteUrl,
-      '--api',
-      fake.apiEndpoint,
-      '--domain',
-      'unreachable.invalid',
-    ]);
+    const run = await runCli(['--site', fake.siteUrl, '--api', fake.apiEndpoint, '--domain', 'not a domain']);
 
     expect(run.code).toBe(1);
-    expect(run.stdout).toContain('FAIL www redirects to the apex: ');
-    expect(run.stdout).not.toContain('unreachable.invalid');
+    expect(run.stdout).toContain('FAIL www redirects to the apex: invalid URL');
+    expect(run.stdout).not.toContain('not a domain');
   });
 
   it('prints FAIL lines and exits 1 when a check fails', async () => {

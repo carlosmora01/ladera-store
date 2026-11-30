@@ -205,6 +205,7 @@ describe('loadDeployConfig', () => {
       'example-.com',
       'example..com',
       '.example.com',
+      'www.example.com',
       `${'a'.repeat(64)}.com`,
     ];
     for (const value of invalid) {

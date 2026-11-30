@@ -43,7 +43,12 @@ jobs:
           PAYMENT_GATEWAY_BASE_URL: ${{ secrets.PAYMENT_GATEWAY_BASE_URL }}
           PAYMENT_GATEWAY_PUBLIC_KEY: ${{ secrets.PAYMENT_GATEWAY_PUBLIC_KEY }}
           ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
+          DOMAIN_NAME: ${{ vars.DOMAIN_NAME }}
+          HOSTED_ZONE_ID: ${{ vars.HOSTED_ZONE_ID }}
         run: |
+          if [ -z "$DOMAIN_NAME" ] || [ -z "$HOSTED_ZONE_ID" ]; then
+            echo "::notice::DOMAIN_NAME or HOSTED_ZONE_ID is empty: the stacks are deployed without custom domains, and a deployment that had them loses them"
+          fi
           missing=0
           for name in AWS_ACCOUNT_ID AWS_DEPLOY_ROLE_ARN PAYMENT_GATEWAY_BASE_URL PAYMENT_GATEWAY_PUBLIC_KEY ALERT_EMAIL; do
             if [ -z "${!name}" ]; then

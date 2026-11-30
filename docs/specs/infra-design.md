@@ -195,7 +195,7 @@ Todo lo que cambia entre cuentas o no puede estar en el repo llega por variables
 | `MONTHLY_BUDGET_USD` | `bootstrap` | no (`5`) | Límite del presupuesto |
 | `PAYMENT_GATEWAY_BASE_URL` | etapa | sí | URL base del API de la pasarela (`https`, con su `/v1`). Va a la función y su origen, a la CSP |
 | `LAMBDA_ASSETS_DIR` | etapa | no (`../apps/api/dist`) | Carpeta con `api/`, `reconcile/` y `seed/`, cada una con `index.mjs`. Relativa a `infra/`. Las pruebas y el CI usan `test/fixtures/lambda-assets` |
-| `DOMAIN_NAME` | etapa | no | Dominio raíz en minúsculas, sin esquema ni punto final (`ladera-store.online`). Sin él no hay dominios propios |
+| `DOMAIN_NAME` | etapa | no | Dominio raíz en minúsculas, sin esquema, punto final ni prefijo `www.` (`ladera-store.online`). Sin él no hay dominios propios |
 | `HOSTED_ZONE_ID` | etapa | con `DOMAIN_NAME` | Id de la zona pública (`Z…`). Van las dos o ninguna |
 
 Fijar `env.account` no es un detalle: el CLI de CDK se niega a desplegar si las credenciales son de otra
@@ -613,7 +613,7 @@ aws cloudfront create-invalidation --distribution-id <id> --paths '/*'
 | El OpenAPI está publicado | `GET <site>/openapi.json` | 200, JSON con `openapi` |
 | El API rechaza a quien se salta CloudFront | `GET <api>/api/v1/health` | 403 |
 | Con `--public-api`: el API público responde | `GET <public-api>/api/v1/health` | 200, JSON, `Cache-Control` con `no-store` |
-| Con `--domain`: `www` redirige | `GET https://www.<dominio>/cafes/smoke-redirect?smoke=1` | 301 a `https://<dominio>/cafes/smoke-redirect?smoke=1` |
+| Con `--domain`: `www` redirige | `GET https://www.<dominio>/cafes/smoke-redirect?smoke=1&q=a%20b%26c` | 301 a `https://<dominio>/cafes/smoke-redirect?smoke=1&q=a%20b%26c`: el valor codificado vuelve igual |
 
 Nunca imprime cuerpos ni valores de cabeceras (la CSP contiene el origen de la pasarela): solo el nombre de
 cada comprobación, el estado HTTP y qué faltó.
@@ -742,6 +742,9 @@ esperado.
   gh secret set ALERT_EMAIL --env dev
   gh variable set AUTO_DEPLOY --body false              # de repositorio; true cuando quiera despliegue automático
   ```
+
+  Si `DOMAIN_NAME` o `HOSTED_ZONE_ID` faltan o están vacías en el entorno, el flujo lo avisa (`::notice::`)
+  y despliega sin dominios propios: un despliegue que los tenía los pierde.
 
 **7. Primer despliegue**, cuando `feat/api`, `feat/web` y `feat/infra` estén fusionadas en `main`:
 
