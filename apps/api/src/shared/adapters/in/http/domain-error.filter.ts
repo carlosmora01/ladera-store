@@ -4,6 +4,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { Logger } from '../../../application/ports/logger.port.js';
 import type { DomainErrorKind } from '../../../domain/domain-error.js';
 import { DomainErrorException } from './domain-error.exception.js';
+import { errorBody } from './error-body.js';
 
 interface Wording {
   readonly code: string;
@@ -100,8 +101,6 @@ export class DomainErrorFilter implements ExceptionFilter {
       });
     }
 
-    void reply.status(status).send({
-      error: { code, message, ...(details === undefined ? {} : { details }), requestId: request.id },
-    });
+    void reply.status(status).send(errorBody(code, message, request.id, details));
   }
 }

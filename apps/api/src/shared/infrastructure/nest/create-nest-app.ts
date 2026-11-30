@@ -7,6 +7,8 @@ import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fa
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 import { DomainErrorFilter } from '../../adapters/in/http/domain-error.filter.js';
+import { frameworkErrors } from '../../adapters/in/http/framework-errors.js';
+import { logRequestCompleted } from '../../adapters/in/http/request-log.js';
 import type { Logger } from '../../application/ports/logger.port.js';
 
 const REQUEST_ID_HEADER = 'x-request-id';
@@ -47,16 +49,9 @@ function registerRequestHooks(adapter: FastifyAdapter, logger: Logger): void {
     void reply.header(REQUEST_ID_HEADER, request.id);
     done();
   });
-  // Una línea por petición. Solo metadatos: nunca el cuerpo, las cabeceras, la query ni la IP, y la ruta es
-  // el patrón (`/api/v1/transactions/:id`), no la URL con sus valores.
+  // Una línea por petición, con el patrón de la ruta (`unmatched` si ninguna coincidió).
   fastify.addHook('onResponse', (request, reply, done) => {
-    logger.info('request completed', {
-      requestId: request.id,
-      method: request.method,
-      route: request.routeOptions.url ?? 'unmatched',
-      statusCode: reply.statusCode,
-      durationMs: Math.round(reply.elapsedTime * 10) / 10,
-    });
+    logRequestCompleted(logger, request, reply, request.routeOptions.url ?? 'unmatched');
     done();
   });
 }
@@ -68,7 +63,11 @@ export async function createNestApp(options: CreateNestAppOptions): Promise<Nest
     throw new TypeError('createNestApp: every module must be a Nest module class or dynamic module');
   }
 
-  const adapter = new FastifyAdapter({ bodyLimit: BODY_LIMIT_BYTES, genReqId: generateRequestId });
+  const adapter = new FastifyAdapter({
+    bodyLimit: BODY_LIMIT_BYTES,
+    genReqId: generateRequestId,
+    frameworkErrors: frameworkErrors(options.logger),
+  });
   // `abortOnError: false`: un error al armar la app rechaza la promesa en vez de llamar a `process.exit`.
   // Nest 12 declara sus opciones como clase, pero solo tienen campos opcionales: un literal es válido.
   // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment

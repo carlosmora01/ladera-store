@@ -58,7 +58,7 @@ describe('JsonLogger', () => {
       fullName: 'Ana Prueba',
       phone: '3001234567',
       address: { line1: 'Calle 1 # 2-3', city: 'Bogota' },
-      cardToken: 'tok_test_fake',
+      cardToken: 'tok_fake_card_for_tests',
       privateKey: 'private-key-for-tests',
       authorization: 'Bearer token-for-tests',
       status: 'PENDING',
@@ -108,6 +108,99 @@ describe('JsonLogger', () => {
     const line = lines[0] ?? '';
     expect(line).not.toContain('for-tests');
     expect(line.split('[redacted]')).toHaveLength(7);
+  });
+
+  const SENSITIVE_VARIANTS: [string, string[]][] = [
+    [
+      'snake_case',
+      [
+        'customer_email',
+        'full_name',
+        'phone_number',
+        'card_token',
+        'private_key',
+        'acceptance_token',
+        'accept_personal_auth',
+        'client_secret',
+        'user_password',
+        'ip_address',
+      ],
+    ],
+    [
+      'kebab-case',
+      ['customer-email', 'x-api-key', 'set-cookie', 'x-auth-token', 'proxy-authorization', 'x-full-name'],
+    ],
+    [
+      'camelCase',
+      [
+        'customerEmail',
+        'phoneNumber',
+        'cardToken',
+        'accessToken',
+        'apiKey',
+        'acceptanceToken',
+        'personalAuthToken',
+        'acceptPersonalAuth',
+        'clientSecret',
+        'ipAddress',
+      ],
+    ],
+    ['PascalCase and upper case', ['FullName', 'PrivateKey', 'API_KEY', 'SET-COOKIE', 'ACCEPTANCE_TOKEN']],
+  ];
+
+  it.each(SENSITIVE_VARIANTS)('redacts %s key variants at any depth', (_style, keys) => {
+    const { logger, lines } = capture();
+    const flat = Object.fromEntries(keys.map((key) => [key, 'value-for-tests']));
+
+    logger.info('variants', { ...flat, nested: { deeper: { ...flat } }, list: [{ ...flat }, [{ ...flat }]] });
+
+    const line = lines[0] ?? '';
+    expect(line).not.toContain('value-for-tests');
+    expect(line.split('[redacted]')).toHaveLength(keys.length * 4 + 1);
+  });
+
+  it('redacts a sensitive key whatever the type of its value', () => {
+    const { logger, lines } = capture();
+
+    logger.info('shapes', {
+      customer_email: ['a@example.test'],
+      card_token: { raw: 'x' },
+      phone_number: 3001234567,
+    });
+
+    expect(parse(lines[0])).toMatchObject({
+      customer_email: '[redacted]',
+      card_token: '[redacted]',
+      phone_number: '[redacted]',
+    });
+  });
+
+  it('keeps keys that only look similar to a sensitive one', () => {
+    const { logger, lines } = capture();
+
+    logger.info('harmless', {
+      requestId: 'req-3',
+      statusCode: 200,
+      route: '/api/v1/orders',
+      durationMs: 4.2,
+      tokenCount: 3,
+      emailVerified: true,
+      secretsLoaded: 2,
+      addressType: 'home',
+      keyCount: 1,
+    });
+
+    expect(parse(lines[0])).toMatchObject({
+      requestId: 'req-3',
+      statusCode: 200,
+      route: '/api/v1/orders',
+      durationMs: 4.2,
+      tokenCount: 3,
+      emailVerified: true,
+      secretsLoaded: 2,
+      addressType: 'home',
+      keyCount: 1,
+    });
   });
 
   it('serializes errors with name, message and stack', () => {
