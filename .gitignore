@@ -10,6 +10,7 @@ coverage/
 # Infraestructura (CDK)
 cdk.out/
 cdk.context.json
+cdk-outputs.json
 
 # Secretos y configuración local: las llaves de la pasarela nunca entran al repo
 .env
