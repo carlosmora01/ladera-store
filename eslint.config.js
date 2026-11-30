@@ -18,7 +18,15 @@ const layerImports = (...patterns) => ({
 });
 
 export default defineConfig(
-  globalIgnores(['**/node_modules/', '**/dist/', '**/coverage/', '**/cdk.out/', 'docs/', '.superpowers/']),
+  globalIgnores([
+    '**/node_modules/',
+    '**/dist/',
+    '**/coverage/',
+    '**/cdk.out/',
+    'docs/',
+    '.superpowers/',
+    'apps/web/src/adapters/http/generated/',
+  ]),
 
   // Reglas de tamaño para todo el código.
   {

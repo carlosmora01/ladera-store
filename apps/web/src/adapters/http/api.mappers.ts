@@ -15,8 +15,9 @@ import {
   quoteDetailsSchema,
   shortagesDetailsSchema,
   type ProductDto,
+  type OwnerTransactionDto,
+  type PublicTransactionDto,
   type QuoteDto,
-  type TransactionDto,
 } from './api.schemas';
 
 export function toProduct(dto: ProductDto): Product {
@@ -63,30 +64,43 @@ const toBrand = (brand: string): CardBrand => {
   return upper === 'VISA' || upper === 'MASTERCARD' ? upper : 'UNKNOWN';
 };
 
-export function toTransaction(dto: TransactionDto): Transaction {
-  const lines = dto.lines.map(toLine);
+const toTransactionBase = (dto: OwnerTransactionDto | PublicTransactionDto) => ({
+  id: dto.id,
+  reference: dto.reference,
+  status: dto.status,
+  createdAt: dto.createdAt,
+  lines: dto.lines.map(toLine),
+  bags: dto.bags,
+  totalInCents: dto.total.amountInCents,
+  installments: dto.installments,
+  card: dto.card ? { brand: toBrand(dto.card.brand), last4: dto.card.last4 } : null,
+});
+
+/** La vista de quien pagó: la dirección viene en `shipping` y la entrega solo trae estado y ventana. */
+export function toOwnerTransaction(dto: OwnerTransactionDto): Transaction {
   return {
-    id: dto.id,
-    reference: dto.reference,
-    status: dto.status,
-    createdAt: dto.createdAt,
-    lines,
-    bags: lines.reduce((sum, line) => sum + line.quantity, 0),
-    totalInCents: dto.total.amountInCents,
-    installments: dto.installments,
-    card: dto.card ? { brand: toBrand(dto.card.brand), last4: dto.card.last4 } : null,
-    customer: { email: dto.customer.email, fullName: dto.customer.fullName ?? null },
+    ...toTransactionBase(dto),
+    customer: { email: dto.customer.email, fullName: dto.customer.fullName },
     delivery: dto.delivery
       ? {
           status: dto.delivery.status,
-          city: dto.delivery.city,
+          city: dto.shipping.city,
           estimatedFrom: dto.delivery.estimatedFrom,
           estimatedTo: dto.delivery.estimatedTo,
-          address: dto.delivery.address ?? null,
-          addressDetail: dto.delivery.addressDetail ?? null,
-          region: dto.delivery.region ?? null,
+          address: dto.shipping.address,
+          addressDetail: dto.shipping.addressDetail ?? null,
+          region: dto.shipping.region,
         }
       : null,
+  };
+}
+
+/** La vista pública: correo enmascarado, sin nombre y de la entrega solo la ciudad. */
+export function toPublicTransaction(dto: PublicTransactionDto): Transaction {
+  return {
+    ...toTransactionBase(dto),
+    customer: { email: dto.email, fullName: null },
+    delivery: dto.delivery ? { ...dto.delivery, address: null, addressDetail: null, region: null } : null,
   };
 }
 

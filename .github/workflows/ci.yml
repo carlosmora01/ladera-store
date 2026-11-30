@@ -30,6 +30,9 @@ jobs:
       # El OpenAPI versionado es el que genera la app.
       - run: npm run openapi -w apps/api
       - run: git diff --exit-code apps/api/openapi.json
+      # Los tipos del web salen de ese OpenAPI.
+      - run: npm run api:types -w apps/web
+      - run: git diff --exit-code -- apps/web/src/adapters/http/generated
       # Pruebas con cobertura: aquí se hace cumplir el mínimo de 80 % de cada workspace.
       - run: npm run test:cov
       # Los paquetes de las funciones Lambda y su prueba de humo.

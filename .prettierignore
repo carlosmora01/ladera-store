@@ -3,6 +3,7 @@ docs/
 .superpowers/
 
 # Generados
+apps/web/src/adapters/http/generated/
 package-lock.json
 node_modules/
 dist/

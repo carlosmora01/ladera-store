@@ -5,7 +5,6 @@ import { ConnectionError } from '../../../src/ports/port.errors';
 import { sentJson } from '../../support/scripted-fetch';
 import {
   errorBody,
-  money,
   ownerTransactionView,
   productView,
   publicTransactionView,
@@ -166,6 +165,8 @@ describe('quoteOrder', () => {
   });
 });
 
+const order = { reference: 'LAD-7K2Q9DXM4P', email: 'ana@correo.com' };
+
 describe('transactions', () => {
   it('getTransaction encodes the id', async () => {
     const { api, fetchFn } = setup([{ json: publicTransactionView }]);
@@ -252,30 +253,70 @@ describe('transactions', () => {
     });
   });
 
-  it('bags are the sum of the lines', async () => {
-    const lines = [1, 2, 4].map((quantity, index) => ({
-      productId: `coffee-${index}`,
-      name: `Coffee ${index}`,
-      quantity,
-      unitPrice: money(1_000_000),
-      lineTotal: money(1_000_000 * quantity),
-    }));
-    const { api } = setup([{ json: { ...ownerTransactionView, lines } }]);
+  it('bags are the ones the API counts', async () => {
+    const { api } = setup([{ json: { ...ownerTransactionView, bags: 7 } }]);
 
-    expect((await api.getTransaction('x')).bags).toBe(7);
+    expect((await api.lookUpTransaction(order)).bags).toBe(7);
   });
 
-  it('a transaction without card or delivery maps to nulls, and an unknown brand to UNKNOWN', async () => {
+  it('an order without card or delivery maps to nulls, and an unknown brand to UNKNOWN', async () => {
     const { api } = setup([
+      { json: { ...ownerTransactionView, status: 'PENDING', card: null, delivery: null } },
       { json: { ...ownerTransactionView, status: 'PENDING', card: undefined, delivery: null } },
       { json: { ...ownerTransactionView, card: { brand: 'AMEX', last4: '0005' } } },
       { json: { ...ownerTransactionView, card: { brand: 'mastercard', last4: '4444' } } },
     ]);
 
-    const pending = await api.getTransaction('x');
-    expect(pending).toMatchObject({ status: 'PENDING', card: null, delivery: null });
-    expect((await api.getTransaction('x')).card).toEqual({ brand: 'UNKNOWN', last4: '0005' });
-    expect((await api.getTransaction('x')).card).toEqual({ brand: 'MASTERCARD', last4: '4444' });
+    expect(await api.lookUpTransaction(order)).toMatchObject({
+      status: 'PENDING',
+      card: null,
+      delivery: null,
+    });
+    expect(await api.lookUpTransaction(order)).toMatchObject({
+      status: 'PENDING',
+      card: null,
+      delivery: null,
+    });
+    expect((await api.lookUpTransaction(order)).card).toEqual({ brand: 'UNKNOWN', last4: '0005' });
+    expect((await api.lookUpTransaction(order)).card).toEqual({ brand: 'MASTERCARD', last4: '4444' });
+  });
+
+  it('an address without detail maps addressDetail to null', async () => {
+    const shipping = { address: 'Calle 10 # 5-20', city: 'Medellín', region: 'Antioquia' };
+    const { api } = setup([{ json: { ...ownerTransactionView, shipping } }]);
+
+    expect((await api.lookUpTransaction(order)).delivery).toMatchObject({
+      address: 'Calle 10 # 5-20',
+      addressDetail: null,
+    });
+  });
+
+  it('a public view that carries the owner fields is still read as public', async () => {
+    const { api } = setup([
+      { json: { ...publicTransactionView, customer: { fullName: 'Ana', email: 'ana@correo.com' } } },
+    ]);
+
+    expect((await api.getTransaction('x')).customer).toEqual({ email: 'a***@correo.com', fullName: null });
+  });
+
+  it('the owner view does not pass for the public one: the API sends the masked email at the top level', async () => {
+    const { api } = setup([{ json: ownerTransactionView }]);
+
+    await expect(failureOf(api.getTransaction('x'))).resolves.toMatchObject({ reason: 'invalid-response' });
+  });
+
+  it('a card that does not end in four digits is invalid-response', async () => {
+    const { api } = setup([
+      { json: { ...ownerTransactionView, card: { brand: 'VISA', last4: '42' } } },
+      { json: { ...ownerTransactionView, card: { brand: 'VISA', last4: '4a42' } } },
+    ]);
+
+    await expect(failureOf(api.lookUpTransaction(order))).resolves.toMatchObject({
+      reason: 'invalid-response',
+    });
+    await expect(failureOf(api.lookUpTransaction(order))).resolves.toMatchObject({
+      reason: 'invalid-response',
+    });
   });
 
   it('404 TRANSACTION_NOT_FOUND', async () => {

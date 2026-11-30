@@ -63,3 +63,7 @@ Current coverage of the API: 99.9 % statements, 97.1 % branches, 100 % functions
 ### OpenAPI
 
 `apps/api/openapi.json` is the contract the web app and the deployment read. Regenerate it with `npm run openapi -w apps/api` after changing an endpoint; CI regenerates it and fails if the committed file differs.
+
+## Web
+
+The React app lives in `apps/web`; see [apps/web/README.md](apps/web/README.md) to run it with test doubles or against the local API.

@@ -48,27 +48,43 @@ export const quoteSchema = z.object({
   total: moneySchema,
 });
 
-export const transactionSchema = z.object({
+const deliveryStatusSchema = z.enum(['PREPARING', 'ON_HOLD', 'SHIPPED', 'DELIVERED', 'CANCELLED']);
+
+// Lo que comparten las dos vistas de la transacción.
+const transactionBaseSchema = quoteSchema.extend({
   id: z.string(),
   reference: z.string().regex(REFERENCE_PATTERN),
   status: z.enum(['PENDING', 'APPROVED', 'DECLINED', 'ERROR', 'VOIDED']),
   createdAt: isoDateSchema,
-  lines: z.array(pricedLineSchema),
-  total: moneySchema,
   installments: quantitySchema,
   card: z.object({ brand: z.string(), last4: z.string().regex(/^\d{4}$/) }).nullish(),
-  customer: z.object({ email: z.string(), fullName: z.string().nullish() }),
+});
+
+/** La vista de quien pagó (`POST /transactions` y `POST /transactions/lookup`): la dirección va en `shipping`. */
+export const ownerTransactionSchema = transactionBaseSchema.extend({
+  customer: z.object({ fullName: z.string(), email: z.string() }),
+  shipping: z.object({
+    address: z.string(),
+    addressDetail: z.string().nullish(),
+    city: z.string(),
+    region: z.string(),
+  }),
+  delivery: z
+    .object({ status: deliveryStatusSchema, estimatedFrom: isoDateSchema, estimatedTo: isoDateSchema })
+    .nullable(),
+});
+
+/** La vista de quien solo tiene el enlace (`GET /transactions/{id}`): correo enmascarado y la ciudad. */
+export const publicTransactionSchema = transactionBaseSchema.extend({
+  email: z.string(),
   delivery: z
     .object({
-      status: z.enum(['PREPARING', 'ON_HOLD', 'SHIPPED', 'DELIVERED', 'CANCELLED']),
+      status: deliveryStatusSchema,
       city: z.string(),
       estimatedFrom: isoDateSchema,
       estimatedTo: isoDateSchema,
-      address: z.string().nullish(),
-      addressDetail: z.string().nullish(),
-      region: z.string().nullish(),
     })
-    .nullish(),
+    .nullable(),
 });
 
 export const errorEnvelopeSchema = z.object({
@@ -91,4 +107,5 @@ export const issuesDetailsSchema = z.object({
 
 export type ProductDto = z.infer<typeof productSchema>;
 export type QuoteDto = z.infer<typeof quoteSchema>;
-export type TransactionDto = z.infer<typeof transactionSchema>;
+export type OwnerTransactionDto = z.infer<typeof ownerTransactionSchema>;
+export type PublicTransactionDto = z.infer<typeof publicTransactionSchema>;
