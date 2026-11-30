@@ -56,6 +56,15 @@ describe('payOrder: when it does not call the API', () => {
     expect(store.getState().payment.paying).toBe(false);
   });
 
+  it('says card-expired before it says something is missing', async () => {
+    const { store, stub } = makeTestStore();
+    await prepareCheckout(store, { card: { ...usableCard(), expiresAt: TEST_NOW } });
+    store.dispatch(checkoutActions.deliveryForgotten());
+
+    expect(await store.dispatch(payOrder())).toEqual({ ok: false, error: { kind: 'card-expired' } });
+    expect(stub.storeApi.placeOrder).not.toHaveBeenCalled();
+  });
+
   it('is incomplete without the delivery, the contracts, a quote or lines', async () => {
     const withoutDelivery = makeTestStore();
     await prepareCheckout(withoutDelivery.store);
@@ -183,6 +192,29 @@ describe('payOrder: an attempt that did not get an answer', () => {
     expect(second?.[1]).toBe(first?.[1]);
     expect(second?.[0]).toEqual(first?.[0]);
     expect(store.getState().payment.current).toMatchObject({ items: PINK_LINES, source: { type: 'cart' } });
+  });
+
+  it('an unknown error keeps its requestId in the state until the next attempt', async () => {
+    const { store, stub } = makeTestStore();
+    await prepareCheckout(store);
+    stub.storeApi.placeOrder.mockRejectedValueOnce(new StoreApiError('UNKNOWN', 418, {}, 'req-1'));
+    stub.storeApi.placeOrder.mockRejectedValueOnce(new StoreApiError('INVALID_ORDER', 400, {}, 'req-2'));
+
+    await store.dispatch(payOrder());
+    expect(store.getState().payment.lastFailureRequestId).toBe('req-1');
+
+    await store.dispatch(payOrder());
+    expect(store.getState().payment.lastFailureRequestId).toBeNull();
+  });
+
+  it('a connection failure leaves no requestId', async () => {
+    const { store, stub } = makeTestStore();
+    await prepareCheckout(store);
+    stub.storeApi.placeOrder.mockRejectedValueOnce(new ConnectionError('timeout'));
+
+    await store.dispatch(payOrder());
+
+    expect(store.getState().payment.lastFailureRequestId).toBeNull();
   });
 
   it('a store rebuilt with an in-flight attempt resends it once on start and sets current', async () => {

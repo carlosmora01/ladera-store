@@ -13,6 +13,8 @@ export interface CheckoutAttempt {
   request: PlaceOrderRequest;
   source: CheckoutSource;
   card: { brand: CardBrand; last4: string };
+  /** Cuándo se creó (ms); el intento vence 24 h después, sin importar cuántas veces se guarde el progreso. */
+  createdAt: number;
   /** `true` mientras el API no haya respondido. */
   inFlight: boolean;
 }
@@ -79,13 +81,14 @@ export const checkoutSlice = createSlice({
       state.acceptance = null;
     },
     attemptStarted(state, { payload }: PayloadAction<Omit<CheckoutAttempt, 'inFlight'>>) {
-      const { key, fingerprint, request, source, card } = payload;
+      const { key, fingerprint, request, source, card, createdAt } = payload;
       state.attempt = {
         key,
         fingerprint,
         request: { ...request, items: [...request.items] },
         source: { ...source },
         card: { ...card },
+        createdAt,
         inFlight: true,
       };
     },

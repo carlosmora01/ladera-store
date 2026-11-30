@@ -9,7 +9,11 @@ const sameLines = (a: readonly CartLine[], b: readonly CartLine[]): boolean =>
 
 /** Los cafés de un pago en curso o de un intento sin respuesta. */
 function paymentProductIds(state: RootState): Set<string> {
-  const items = [...(state.payment.current?.items ?? []), ...(state.checkout.attempt?.request.items ?? [])];
+  const { attempt } = state.checkout;
+  const items = [
+    ...(state.payment.current?.items ?? []),
+    ...(attempt?.inFlight ? attempt.request.items : []),
+  ];
   return new Set(items.map((item) => item.productId));
 }
 

@@ -35,6 +35,7 @@ describe('payment slice', () => {
       current: null,
       lastSettled: null,
       lastPurchase: null,
+      lastFailureRequestId: null,
     });
   });
 
@@ -47,6 +48,16 @@ describe('payment slice', () => {
 
     store.dispatch(paymentStarted(current));
     expect(store.getState().payment).toMatchObject({ paying: false, current });
+  });
+
+  it('failed keeps the requestId it was given until the next request', () => {
+    const { store } = makeTestStore();
+
+    store.dispatch(paymentFailed('req-9'));
+    expect(store.getState().payment.lastFailureRequestId).toBe('req-9');
+
+    store.dispatch(paymentRequested());
+    expect(store.getState().payment.lastFailureRequestId).toBeNull();
   });
 
   it('failed stops paying and forgotten drops the current payment', () => {
@@ -73,6 +84,7 @@ describe('payment slice', () => {
       current: null,
       lastSettled: { ...current, status: 'DECLINED', settledAt: 9_000, toastPending: true },
       lastPurchase: null,
+      lastFailureRequestId: null,
     });
   });
 

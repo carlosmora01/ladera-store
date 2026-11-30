@@ -12,6 +12,7 @@ const VARIABLES = [
 ] as const;
 
 type VariableName = (typeof VARIABLES)[number];
+type AdapterKind = 'http' | 'fake';
 
 export interface WebConfig {
   mode: string;
@@ -40,9 +41,9 @@ const optional = <T extends z.ZodType>(schema: T) =>
   );
 
 const envSchema = z.object({
-  VITE_STORE_API: optional(z.enum(['http', 'fake'])),
+  VITE_STORE_API: optional(z.string()),
   VITE_API_BASE_URL: optional(z.string()),
-  VITE_PAYMENT_GATEWAY: optional(z.enum(['http', 'fake'])),
+  VITE_PAYMENT_GATEWAY: optional(z.string()),
   VITE_PAYMENT_GATEWAY_BASE_URL: optional(z.string()),
   VITE_PAYMENT_GATEWAY_PUBLIC_KEY: optional(z.string()),
 });
@@ -68,8 +69,15 @@ function configSchema(mode: string) {
     const invalid = (name: VariableName) => {
       ctx.addIssue({ code: 'custom', path: [name], message: 'Invalid variable' });
     };
-    const storeKind = env.VITE_STORE_API ?? (production ? 'http' : 'fake');
-    const gatewayKind = env.VITE_PAYMENT_GATEWAY ?? storeKind;
+    // Todo se valida en este paso, así que todas las variables inválidas se reportan juntas.
+    const adapter = (name: VariableName, value: string | undefined, fallback: AdapterKind): AdapterKind => {
+      if (value === undefined) return fallback;
+      if (value === 'http' || value === 'fake') return value;
+      invalid(name);
+      return fallback;
+    };
+    const storeKind = adapter('VITE_STORE_API', env.VITE_STORE_API, production ? 'http' : 'fake');
+    const gatewayKind = adapter('VITE_PAYMENT_GATEWAY', env.VITE_PAYMENT_GATEWAY, storeKind);
     const apiBaseUrl = env.VITE_API_BASE_URL ?? DEFAULT_API_BASE_URL;
     const gatewayBaseUrl = parseGatewayBase(env.VITE_PAYMENT_GATEWAY_BASE_URL ?? '', production);
     const publicKey = env.VITE_PAYMENT_GATEWAY_PUBLIC_KEY ?? '';

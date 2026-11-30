@@ -188,6 +188,17 @@ describe('production', () => {
     expect(invalidVariables({ ...fakeGateway, ...GATEWAY }, 'production')).toEqual(['VITE_PAYMENT_GATEWAY']);
   });
 
+  it('reports an adapter that is not http or fake together with the missing gateway variables', () => {
+    expect(invalidVariables({ VITE_STORE_API: 'mock' }, 'production')).toEqual([
+      'VITE_STORE_API',
+      'VITE_PAYMENT_GATEWAY_BASE_URL',
+      'VITE_PAYMENT_GATEWAY_PUBLIC_KEY',
+    ]);
+    expect(
+      invalidVariables({ VITE_STORE_API: 'mock', VITE_PAYMENT_GATEWAY: 'banana' }, 'development'),
+    ).toEqual(['VITE_STORE_API', 'VITE_PAYMENT_GATEWAY']);
+  });
+
   it('lists every invalid variable in a fixed order and nothing else', () => {
     const env = {
       VITE_PAYMENT_GATEWAY_PUBLIC_KEY: 'x',

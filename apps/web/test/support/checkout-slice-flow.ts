@@ -1,26 +1,12 @@
-import type { Acceptance } from '../../src/domain/checkout';
-import type { DeliveryForm } from '../../src/domain/validation';
 import { paymentSettled, paymentStarted } from '../../src/store/app.actions';
 import { checkoutActions } from '../../src/store/checkout.slice';
 import { makeCardSummary, makeCurrentPayment, makeTransaction } from './transaction-fixtures';
+import { ACCEPTANCE, DELIVERY, PINK } from './checkout-flow';
 import type { TestStore } from './test-store';
 
-export const PINK = 'pink-bourbon-huila';
+export { ACCEPTANCE as acceptance, DELIVERY as delivery, PINK };
 export const GEISHA = 'geisha-narino';
 
-export const delivery: DeliveryForm = {
-  fullName: 'Ana Gómez',
-  email: 'ana@correo.com',
-  phone: '3112345678',
-  address: 'Calle 10 # 5-20',
-  addressDetail: '',
-  city: 'Medellín',
-  region: 'Antioquia',
-};
-export const acceptance: Acceptance = {
-  acceptanceToken: 'fake-end-user-policy',
-  personalAuthToken: 'fake-personal-data-auth',
-};
 export const card = makeCardSummary();
 export const request = {
   items: [{ productId: PINK, quantity: 2 }],
@@ -35,10 +21,13 @@ export const attemptStart = {
   request,
   source: { type: 'cart' as const },
   card: { brand: card.brand, last4: card.last4 },
+  createdAt: 1_000_000,
 };
 
 export function submit(store: TestStore, remember = false) {
-  store.dispatch(checkoutActions.detailsSubmitted({ delivery, card, acceptance, remember }));
+  store.dispatch(
+    checkoutActions.detailsSubmitted({ delivery: DELIVERY, card, acceptance: ACCEPTANCE, remember }),
+  );
 }
 
 export function settle(store: TestStore, status: 'APPROVED' | 'DECLINED' | 'ERROR' | 'VOIDED') {

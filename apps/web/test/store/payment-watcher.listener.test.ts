@@ -87,7 +87,7 @@ describe('payment watcher: settling', () => {
     await store.dispatch(payOrder());
     await waitUntil(() => store.getState().payment.lastSettled !== null);
 
-    expect(stub.storeApi.getTransaction).toHaveBeenCalledTimes(1);
+    expect(stub.storeApi.getTransaction).not.toHaveBeenCalled();
     expect(store.getState().payment.current).toBeNull();
     expect(store.getState().cart.lines).toEqual([]);
   });

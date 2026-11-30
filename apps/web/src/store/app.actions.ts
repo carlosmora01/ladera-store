@@ -19,7 +19,9 @@ export interface CurrentPayment {
 export const appStarted = createAction('app/started');
 export const paymentRequested = createAction('payment/requested');
 export const paymentStarted = createAction<CurrentPayment>('payment/started');
-export const paymentFailed = createAction('payment/failed');
+export const paymentFailed = createAction('payment/failed', (requestId: string | null = null) => ({
+  payload: { requestId },
+}));
 export const paymentForgotten = createAction('payment/forgotten');
 
 export const paymentSettled = createAction<{

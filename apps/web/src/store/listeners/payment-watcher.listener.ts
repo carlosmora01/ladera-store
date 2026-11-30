@@ -35,13 +35,22 @@ export function registerPaymentWatcher(
       let failed = false;
       while (stillWatching()) {
         try {
-          const read = listenerApi.dispatch(
-            api.endpoints.getTransaction.initiate(watched.transactionId, {
-              subscribe: false,
-              forceRefetch: true,
-            }),
-          );
-          const transaction = await listenerApi.pause(read.unwrap());
+          const cached = api.endpoints.getTransaction.select(watched.transactionId)(
+            listenerApi.getState(),
+          ).data;
+          const transaction =
+            cached && isFinalStatus(cached.status)
+              ? cached
+              : await listenerApi.pause(
+                  listenerApi
+                    .dispatch(
+                      api.endpoints.getTransaction.initiate(watched.transactionId, {
+                        subscribe: false,
+                        forceRefetch: true,
+                      }),
+                    )
+                    .unwrap(),
+                );
           failed = false;
           const current = listenerApi.getState().payment.current;
           if (current?.transactionId !== watched.transactionId) return;

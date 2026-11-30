@@ -52,6 +52,7 @@ const attempt = z.object({
   request: placeOrderRequest,
   source: checkoutSource,
   card: maskedCard,
+  createdAt: z.number(),
   inFlight: z.boolean(),
 });
 

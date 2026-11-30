@@ -11,7 +11,7 @@ import {
 } from '../domain/checkout';
 import { fingerprintOf } from '../domain/fingerprint';
 import { newIdempotencyKey } from '../domain/ids';
-import type { Transaction } from '../domain/transaction';
+import { isFinalStatus, type Transaction } from '../domain/transaction';
 import type { DeliveryForm } from '../domain/validation';
 import { api, toApiError, type ApiError } from './api';
 import { paymentFailed, paymentRequested, paymentStarted } from './app.actions';
@@ -58,14 +58,14 @@ function check(state: RootState, now: number): Ready | PayError {
   const { delivery, card, acceptance } = state.checkout;
   const lines = selectCheckoutLines(state);
   const quote = lines.length > 0 ? api.endpoints.quoteOrder.select(lines)(state).data : undefined;
+  if (card && !isCardUsable(card, now)) return { kind: 'card-expired' };
   if (!delivery || !card || !acceptance || !quote) return { kind: 'incomplete' };
-  if (!isCardUsable(card, now)) return { kind: 'card-expired' };
   return { lines, quote, delivery, card };
 }
 
 const isPayError = (value: Ready | PayError): value is PayError => 'kind' in value;
 
-/** Cada intento nuevo lleva contratos nuevos: la pasarela los gasta al usarlos, también si rechaza. */
+/** Lee los contratos de la pasarela de nuevo para cada intento nuevo. */
 async function readAcceptance(dispatch: PayDispatch): Promise<Acceptance | null> {
   try {
     const terms = await dispatch(
@@ -77,9 +77,9 @@ async function readAcceptance(dispatch: PayDispatch): Promise<Acceptance | null>
   }
 }
 
-/** Un 5xx o un código desconocido no es definitivo: el API pudo haber creado la transacción. */
-const isDefinitive = (error: ApiError): error is Extract<ApiError, { kind: 'api' }> =>
-  error.kind === 'api' && error.status < 500 && error.code !== 'UNKNOWN';
+/** Un 5xx o un código `UNKNOWN` no es una respuesta definitiva. */
+const isDefinitive = (error: Extract<ApiError, { kind: 'api' }>): boolean =>
+  error.status < 500 && error.code !== 'UNKNOWN';
 
 /** Paga el pedido leyendo todo del estado. Un intento sin respuesta se reenvía tal cual, con su clave. */
 export const payOrder =
@@ -96,7 +96,7 @@ export const payOrder =
     } else {
       const ready = check(state, now());
       if (isPayError(ready)) return fail(ready);
-      // `paying` se enciende antes de cualquier espera: un segundo clic ya no encuentra nada que pagar.
+      // `paying` se enciende antes de esperar.
       dispatch(paymentRequested());
       const acceptance = await readAcceptance(dispatch);
       if (!acceptance) {
@@ -111,13 +111,16 @@ export const payOrder =
         source: state.checkout.source,
         card: { brand: ready.card.brand, last4: ready.card.last4 },
       };
-      dispatch(checkoutActions.attemptStarted({ ...shipment, fingerprint }));
+      dispatch(checkoutActions.attemptStarted({ ...shipment, fingerprint, createdAt: now() }));
     }
 
     const { key, request, source, card } = shipment;
     try {
       const { transaction } = await ports.storeApi.placeOrder(request, key);
       dispatch(checkoutActions.attemptAnswered());
+      if (isFinalStatus(transaction.status)) {
+        await dispatch(api.util.upsertQueryData('getTransaction', transaction.id, transaction));
+      }
       dispatch(
         paymentStarted({
           transactionId: transaction.id,
@@ -132,10 +135,12 @@ export const payOrder =
       return { ok: true, transaction };
     } catch (error) {
       const apiError = toApiError(error);
-      dispatch(paymentFailed());
-      if (!isDefinitive(apiError))
+      if (apiError.kind !== 'api' || !isDefinitive(apiError)) {
+        dispatch(paymentFailed(apiError.kind === 'api' ? apiError.requestId : null));
         return fail({ kind: apiError.kind === 'unexpected' ? 'unexpected' : 'connection' });
+      }
 
+      dispatch(paymentFailed());
       dispatch(checkoutActions.attemptAnswered());
       dispatch(checkoutActions.attemptDiscarded());
       return fail(await answerFor(apiError, request, dispatch, getState));

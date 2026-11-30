@@ -51,7 +51,7 @@ beforeEach(() => {
 afterEach(() => {
   const logged = loggedErrors();
   consoleError?.mockRestore();
-  // Un vigilante que sigue sondeando no deja que la prueba termine limpia.
+  // Detiene los vigilantes que siguen sondeando.
   for (const store of created.splice(0)) store.dispatch(paymentForgotten());
   expect(logged).toEqual([]);
 });

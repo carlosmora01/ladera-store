@@ -1,6 +1,6 @@
 import type { Middleware, UnknownAction } from '@reduxjs/toolkit';
 
-/** El único dato de tarjeta que se busca en las pruebas. El CVC no puede aparecer dentro de un id. */
+/** Número y CVC de prueba que se buscan en las acciones, el estado y el almacenamiento. */
 export const CARD_DATA = { number: '4242424242424242', cvc: '731' } as const;
 
 const FORBIDDEN_KEYS = new Set(['cvc', 'cvv', 'number', 'cardNumber', 'pan']);

@@ -2,6 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { checkoutActions } from '../../src/store/checkout.slice';
 import { PINK, acceptance, card, delivery, submit } from '../support/checkout-slice-flow';
+import { CARD_DATA, findCardData } from '../support/action-recorder';
 import { makeTestStore } from '../support/test-store';
 
 describe('checkout slice', () => {
@@ -42,10 +43,7 @@ describe('checkout slice', () => {
     expect(state.delivery).toEqual(delivery);
     expect(state.acceptance).toEqual(acceptance);
     expect(state.rememberDelivery).toBe(true);
-    const text = JSON.stringify(store.getState());
-    expect(text).not.toContain('4242424242424242');
-    expect(text).not.toContain('731');
-    expect(text).not.toContain('"cvc"');
+    expect(findCardData(store.getState(), CARD_DATA)).toEqual([]);
   });
 
   it('deliveryForgotten clears delivery and remember', () => {

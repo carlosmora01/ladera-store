@@ -184,6 +184,35 @@ describe('the catalog does not touch what is being paid', () => {
     expect(store.getState().cart.notice).toBeNull();
   });
 
+  it('an attempt that was already answered no longer protects its coffees', async () => {
+    const stub = makeStubPorts();
+    stub.storeApi.listProducts.mockResolvedValue(catalogWith({ [PINK]: 2 }));
+    const { store } = makeTestStore({ stub });
+    await prepareCheckout(store);
+    store.dispatch(
+      checkoutActions.attemptStarted({
+        key: 'key-1',
+        fingerprint: 'abc',
+        request: {
+          items: [{ productId: PINK, quantity: 2 }],
+          expectedTotalInCents: 14_790_000,
+          customer: { fullName: 'Ana Gómez', email: 'ana@correo.com', phone: '3112345678' },
+          shipping: { address: 'Calle 10 # 5-20', city: 'Medellín', region: 'Antioquia' },
+          payment: { cardToken: 't', installments: 1, acceptanceToken: 'a', personalAuthToken: 'p' },
+        },
+        source: { type: 'cart' },
+        card: { brand: 'VISA', last4: '4242' },
+        createdAt: 1_000_000,
+      }),
+    );
+    store.dispatch(checkoutActions.attemptAnswered());
+    stub.storeApi.listProducts.mockResolvedValue(catalogWith({ [PINK]: 0 }));
+
+    await reloadCatalog(store);
+
+    expect(store.getState().cart.lines).toEqual([]);
+  });
+
   it('adjusts again once nothing is being paid', async () => {
     const { store, stub } = await payForTheLastBags();
     stub.storeApi.getTransaction.mockResolvedValue(makeTransaction({ status: 'DECLINED' }));

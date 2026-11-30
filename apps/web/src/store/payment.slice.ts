@@ -33,9 +33,17 @@ export interface PaymentState {
   current: CurrentPayment | null;
   lastSettled: SettledPayment | null;
   lastPurchase: LastPurchase | null;
+  /** El `requestId` del último fallo que el API no explicó (código desconocido o 5xx), para depurar. */
+  lastFailureRequestId: string | null;
 }
 
-const initialState: PaymentState = { paying: false, current: null, lastSettled: null, lastPurchase: null };
+const initialState: PaymentState = {
+  paying: false,
+  current: null,
+  lastSettled: null,
+  lastPurchase: null,
+  lastFailureRequestId: null,
+};
 
 export const paymentSlice = createSlice({
   name: 'payment',
@@ -52,13 +60,15 @@ export const paymentSlice = createSlice({
     builder
       .addCase(paymentRequested, (state) => {
         state.paying = true;
+        state.lastFailureRequestId = null;
       })
       .addCase(paymentStarted, (state, { payload }) => {
         state.current = payload;
         state.paying = false;
       })
-      .addCase(paymentFailed, (state) => {
+      .addCase(paymentFailed, (state, { payload }) => {
         state.paying = false;
+        state.lastFailureRequestId = payload.requestId;
       })
       .addCase(paymentForgotten, (state) => {
         state.current = null;

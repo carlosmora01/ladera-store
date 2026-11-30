@@ -225,6 +225,7 @@ describe('payOrder: the idempotency key', () => {
         request,
         source: { type: 'cart' },
         card: { brand: 'VISA', last4: '4242' },
+        createdAt: TEST_NOW,
       }),
     );
     store.dispatch(checkoutActions.attemptAnswered());
@@ -251,6 +252,7 @@ describe('payOrder: the idempotency key', () => {
         request,
         source: { type: 'cart' },
         card: { brand: 'VISA', last4: '4242' },
+        createdAt: TEST_NOW,
       }),
     );
     store.dispatch(checkoutActions.attemptAnswered());

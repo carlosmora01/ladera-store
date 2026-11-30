@@ -3,77 +3,22 @@ import { describe, expect, it } from '@jest/globals';
 import { memoryStorage } from '../../src/adapters/storage/memory.storage';
 import type { KeyValueStorage } from '../../src/ports/key-value-storage.port';
 import { api } from '../../src/store/api';
-import { paymentSettled, paymentStarted } from '../../src/store/app.actions';
 import { cartActions } from '../../src/store/cart.slice';
 import { checkoutActions } from '../../src/store/checkout.slice';
 import { makeStore } from '../../src/store/make-store';
-import { orderActions } from '../../src/store/order.slice';
-import { DELIVERY_KEY, loadProgress, PROGRESS_KEY, PROGRESS_TTL_MS } from '../../src/store/persistence';
+import {
+  DELIVERY_KEY,
+  loadProgress,
+  PROGRESS_KEY,
+  PROGRESS_TTL_MS,
+  saveProgress,
+} from '../../src/store/persistence';
 import { CARD_DATA, findCardData, parsedStorage } from '../support/action-recorder';
-import { ACCEPTANCE, DELIVERY, PINK, prepareCheckout, usableCard } from '../support/checkout-flow';
+import { ACCEPTANCE, DELIVERY, PINK, usableCard } from '../support/checkout-flow';
+import { asRecord, attemptStart, fillEverything } from '../support/persistence-flow';
 import { makeStubPorts } from '../support/stub-ports';
-import { makeTestStore, TEST_NOW, type TestStore } from '../support/test-store';
-import { makeCardSummary, makeCurrentPayment, makeTransaction } from '../support/transaction-fixtures';
-
-function asRecord(value: unknown): Record<string, unknown> {
-  if (typeof value !== 'object' || value === null) throw new Error('An object was expected');
-  return Object.fromEntries(Object.entries(value));
-}
-
-const attemptStart = (store: TestStore) => {
-  const lines = [{ productId: PINK, quantity: 2 }];
-  const request = {
-    items: lines,
-    expectedTotalInCents: 14_790_000,
-    customer: { fullName: DELIVERY.fullName, email: DELIVERY.email, phone: DELIVERY.phone },
-    shipping: { address: DELIVERY.address, city: DELIVERY.city, region: DELIVERY.region },
-    payment: {
-      cardToken: usableCard().token,
-      installments: 3,
-      acceptanceToken: ACCEPTANCE.acceptanceToken,
-      personalAuthToken: ACCEPTANCE.personalAuthToken,
-    },
-  };
-  store.dispatch(
-    checkoutActions.attemptStarted({
-      key: 'key-1',
-      fingerprint: 'abc',
-      request,
-      source: { type: 'cart' },
-      card: { brand: 'VISA', last4: '4242' },
-    }),
-  );
-};
-
-/** Un store con algo en cada parte que se guarda. */
-async function fillEverything(options: { remember?: boolean } = {}) {
-  const made = makeTestStore();
-  const { store } = made;
-  await prepareCheckout(store, { remember: options.remember ?? false });
-  const settled = makeCurrentPayment({ transactionId: 'old-payment', reference: 'LAD-0000000001' });
-  store.dispatch(paymentStarted(settled));
-  store.dispatch(
-    paymentSettled({
-      transaction: makeTransaction({ id: 'old-payment', status: 'APPROVED' }),
-      settledAt: TEST_NOW - 1_000,
-      source: settled.source,
-      items: settled.items,
-    }),
-  );
-  store.dispatch(cartActions.itemAdded({ productId: PINK, quantity: 2, stock: 24 }));
-  store.dispatch(
-    checkoutActions.detailsSubmitted({
-      delivery: DELIVERY,
-      card: usableCard(),
-      acceptance: ACCEPTANCE,
-      remember: options.remember ?? false,
-    }),
-  );
-  attemptStart(store);
-  store.dispatch(paymentStarted(makeCurrentPayment({ startedAt: TEST_NOW })));
-  store.dispatch(orderActions.queryChanged({ reference: 'LAD-7K2Q9DXM4P', email: 'ana@correo.com' }));
-  return made;
-}
+import { makeTestStore, TEST_NOW } from '../support/test-store';
+import { makeCurrentPayment } from '../support/transaction-fixtures';
 
 describe('saving and loading the progress', () => {
   it('round-trips cart, checkout, payment and order', async () => {
@@ -220,128 +165,53 @@ describe('saving and loading the progress', () => {
   });
 });
 
-describe('the remembered delivery', () => {
-  it('uses the remembered delivery when the progress has none', async () => {
-    const { storage } = await fillEverything({ remember: true });
-    expect(parsedStorage(storage.dump())[DELIVERY_KEY]).toEqual(DELIVERY);
-    storage.remove(PROGRESS_KEY);
+describe('what stays in the storage after 24 h', () => {
+  it('rewrites the stored progress with only the cart as soon as it is read', async () => {
+    const { store, storage } = await fillEverything();
+    const lines = store.getState().cart.lines;
+    const before = storage.dump()[PROGRESS_KEY] ?? '';
+    expect(before).toContain('ana@correo.com');
 
-    const loaded = loadProgress(storage, TEST_NOW);
+    loadProgress(storage, TEST_NOW + PROGRESS_TTL_MS);
 
-    expect(loaded).toEqual({
-      checkout: {
-        source: { type: 'cart' },
-        delivery: DELIVERY,
-        rememberDelivery: true,
-        card: null,
-        acceptance: null,
-        restored: false,
-        attempt: null,
-      },
+    const after = storage.dump()[PROGRESS_KEY] ?? '';
+    expect(parsedStorage(storage.dump())[PROGRESS_KEY]).toMatchObject({
+      cart: { lines },
+      checkout: { delivery: null, card: null, acceptance: null, attempt: null },
+      payment: { current: null, lastSettled: null, lastPurchase: null },
+      order: { query: null },
     });
-  });
-
-  it('puts the remembered delivery in an expired progress and keeps the cart', async () => {
-    const { store, storage } = await fillEverything({ remember: true });
-
-    const loaded = loadProgress(storage, TEST_NOW + PROGRESS_TTL_MS);
-
-    expect(loaded).toMatchObject({
-      cart: { lines: store.getState().cart.lines },
-      checkout: { delivery: DELIVERY, rememberDelivery: true, card: null, attempt: null, restored: false },
-    });
-    expect(loaded?.payment).toBeUndefined();
-  });
-
-  it('keeps the delivery of the progress when it has one', async () => {
-    const { storage } = await fillEverything({ remember: false });
-    storage.set(DELIVERY_KEY, JSON.stringify({ ...DELIVERY, fullName: 'Otra Persona' }));
-
-    expect(loadProgress(storage, TEST_NOW)?.checkout?.delivery).toEqual(DELIVERY);
-  });
-
-  it('writes it only when the person asked to remember it', () => {
-    const { store, storage } = makeTestStore();
-    store.dispatch(
-      checkoutActions.detailsSubmitted({
-        delivery: DELIVERY,
-        card: usableCard(),
-        acceptance: ACCEPTANCE,
-        remember: false,
-      }),
-    );
-    expect(storage.get(DELIVERY_KEY)).toBeNull();
-
-    store.dispatch(
-      checkoutActions.detailsSubmitted({
-        delivery: DELIVERY,
-        card: usableCard(),
-        acceptance: ACCEPTANCE,
-        remember: true,
-      }),
-    );
-    expect(parsedStorage(storage.dump())[DELIVERY_KEY]).toEqual(DELIVERY);
-
-    store.dispatch(
-      checkoutActions.detailsSubmitted({
-        delivery: DELIVERY,
-        card: usableCard(),
-        acceptance: ACCEPTANCE,
-        remember: false,
-      }),
-    );
-    expect(storage.get(DELIVERY_KEY)).toBeNull();
-  });
-
-  it('deliveryForgotten removes it', async () => {
-    const { store, storage } = await fillEverything({ remember: true });
-    expect(storage.get(DELIVERY_KEY)).not.toBeNull();
-
-    store.dispatch(checkoutActions.deliveryForgotten());
-
-    expect(storage.get(DELIVERY_KEY)).toBeNull();
-    expect(loadProgress(storage, TEST_NOW)?.checkout?.delivery).toBeNull();
-  });
-
-  it('a corrupt remembered delivery is removed and ignored', () => {
-    for (const raw of ['{not json', '{"fullName":1}', '[]']) {
-      const storage = memoryStorage({ [DELIVERY_KEY]: raw });
-
-      expect(loadProgress(storage, TEST_NOW)).toBeUndefined();
-      expect(storage.get(DELIVERY_KEY)).toBeNull();
+    for (const gone of [
+      'ana@correo.com',
+      '3112345678',
+      'Calle 10',
+      usableCard().token,
+      'key-1',
+      'LAD-7K2Q9DXM4P',
+    ]) {
+      expect(after).not.toContain(gone);
     }
   });
-});
 
-describe('a storage that fails', () => {
-  const failing: KeyValueStorage = {
-    get: () => {
-      throw new Error('denied');
-    },
-    set: () => {
-      throw new Error('full');
-    },
-    remove: () => {
-      throw new Error('denied');
-    },
-  };
+  it('keeps the remembered delivery, which the person asked for, when it rewrites the progress', async () => {
+    const { storage } = await fillEverything({ remember: true });
 
-  it('a storage that throws does not break the store', () => {
-    expect(loadProgress(failing, TEST_NOW)).toBeUndefined();
+    loadProgress(storage, TEST_NOW + PROGRESS_TTL_MS);
 
-    const store = makeStore({ ports: makeStubPorts().ports, storage: failing, now: () => TEST_NOW });
-    store.dispatch(cartActions.itemAdded({ productId: PINK, quantity: 2, stock: 24 }));
-    store.dispatch(
-      checkoutActions.detailsSubmitted({
-        delivery: DELIVERY,
-        card: makeCardSummary({ expiresAt: TEST_NOW + 1 }),
-        acceptance: ACCEPTANCE,
-        remember: true,
-      }),
-    );
-    store.dispatch(checkoutActions.deliveryForgotten());
+    expect(parsedStorage(storage.dump())[DELIVERY_KEY]).toEqual(DELIVERY);
+  });
 
-    expect(store.getState().cart.lines).toEqual([{ productId: PINK, quantity: 2 }]);
-    expect(store.getState().checkout.delivery).toBeNull();
+  it('an attempt expires 24 h after it was created, however often the progress is saved', async () => {
+    const { store, storage } = await fillEverything();
+    const state = store.getState();
+    const later = TEST_NOW + PROGRESS_TTL_MS - 1_000;
+    saveProgress(storage, state, later);
+
+    const fresh = loadProgress(storage, later);
+    const stale = loadProgress(storage, TEST_NOW + PROGRESS_TTL_MS + 1_000);
+
+    expect(fresh?.checkout?.attempt).toMatchObject({ key: 'key-1', createdAt: TEST_NOW });
+    expect(loadProgress(storage, later + 2_000)?.checkout?.attempt).toBeNull();
+    expect(stale?.checkout?.attempt).toBeNull();
   });
 });

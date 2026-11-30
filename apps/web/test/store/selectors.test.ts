@@ -169,6 +169,7 @@ describe('an attempt in flight', () => {
     },
     source: { type: 'cart' as const },
     card: { brand: 'VISA' as const, last4: '4242' },
+    createdAt: NOW,
   });
 
   it('draws the summary from attempt.request while the attempt is in flight', async () => {
