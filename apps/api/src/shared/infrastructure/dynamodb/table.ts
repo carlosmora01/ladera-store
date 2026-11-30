@@ -12,6 +12,9 @@ export const TABLE = {
 /** La llave primaria de un ítem. */
 export type Key = Readonly<Record<typeof TABLE.pk | typeof TABLE.sk, string>>;
 
+/** Un ítem tal como se escribe o se lee. */
+export type Item = Record<string, unknown>;
+
 /** Bajo demanda, con `GSI1` proyectando el ítem completo. El TTL se activa aparte. */
 export function createTableInput(tableName: string): CreateTableCommandInput {
   return {

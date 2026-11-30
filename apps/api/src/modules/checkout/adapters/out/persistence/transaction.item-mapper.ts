@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { TABLE } from '../../../../../shared/infrastructure/dynamodb/table.js';
+import { TABLE, type Item } from '../../../../../shared/infrastructure/dynamodb/table.js';
 import { Delivery, type DeliverySnapshot } from '../../../domain/delivery.entity.js';
 import { Transaction, type TransactionSnapshot } from '../../../domain/transaction.entity.js';
 import type { ShippingAddress } from '../../../domain/shipping-address.value-object.js';
@@ -13,8 +13,6 @@ import {
   referenceKey,
   transactionKey,
 } from './checkout.keys.js';
-
-export type Item = Record<string, unknown>;
 
 const integer = z.number().int();
 const isoDate = z.iso.datetime().transform((text) => new Date(text));
@@ -70,7 +68,7 @@ const deliverySchema = z.object({
 });
 
 const linkSchema = z.object({ transactionId: text });
-const idempotencySchema = z.object({ requestHash: text, transactionId: text });
+const idempotencySchema = z.object({ requestHash: text, transactionId: text, expiresAt: integer });
 
 // Sin detalle de dirección, el atributo no existe.
 function shippingItem(shipping: ShippingAddress): Item {
@@ -191,6 +189,11 @@ export function toIdempotencyItem(input: {
   };
 }
 
-export function fromIdempotencyItem(raw: unknown): { requestHash: string; transactionId: string } {
-  return idempotencySchema.parse(raw);
+/** La clave guardada, o `null` si ya venció: el TTL de DynamoDB tarda en borrarla. */
+export function fromIdempotencyItem(
+  raw: unknown,
+  now: Date,
+): { requestHash: string; transactionId: string } | null {
+  const { requestHash, transactionId, expiresAt } = idempotencySchema.parse(raw);
+  return expiresAt <= epochSeconds(now) ? null : { requestHash, transactionId };
 }

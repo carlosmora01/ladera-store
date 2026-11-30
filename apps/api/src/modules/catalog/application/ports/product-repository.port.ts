@@ -9,7 +9,7 @@ export interface ProductRepository {
   findByIds(ids: readonly string[]): Promise<Product[]>;
   /**
    * Resta cada cantidad si el stock alcanza. Si no alcanza (o el café no existe), el conflicto lleva la
-   * etiqueta `stock:<id>` y el ítem actual, con su `stock`.
+   * etiqueta `stock:<id>` y el ítem actual; de ese ítem solo se puede confiar en `stock`.
    */
   stageReservation(batch: WriteBatch, lines: readonly StockLine[]): void;
   /** Suma cada cantidad. Un café que no existe da conflicto con la etiqueta `stock:<id>`. */

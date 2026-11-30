@@ -7,7 +7,8 @@ import {
   type DynamoWriteBatch,
 } from '../../../../../shared/adapters/out/dynamo.unit-of-work.js';
 import type { WriteBatch } from '../../../../../shared/application/ports/unit-of-work.port.js';
-import { TABLE, type Key } from '../../../../../shared/infrastructure/dynamodb/table.js';
+import { setAttributes } from '../../../../../shared/infrastructure/dynamodb/item-update.expression.js';
+import { TABLE, type Item, type Key } from '../../../../../shared/infrastructure/dynamodb/table.js';
 import {
   TRANSACTION_WRITE_TAGS,
   type Placement,
@@ -24,7 +25,6 @@ import {
   referenceKey,
   transactionKey,
 } from './checkout.keys.js';
-import { setAttributes } from './item-update.expression.js';
 import {
   epochSeconds,
   fromDeliveryItem,
@@ -36,10 +36,9 @@ import {
   toIdempotencyItem,
   toReferenceItem,
   toTransactionItem,
-  type Item,
 } from './transaction.item-mapper.js';
 
-const NOT_EXISTS: Condition = { expression: 'attribute_not_exists(PK)' };
+const NOT_EXISTS: Condition = { expression: 'attribute_not_exists(#pk)', names: { '#pk': TABLE.pk } };
 
 export class DynamoTransactionRepository implements TransactionRepository {
   constructor(
@@ -61,8 +60,8 @@ export class DynamoTransactionRepository implements TransactionRepository {
     // El TTL de DynamoDB tarda en borrar: una clave vencida se puede volver a usar.
     dynamo.put(toIdempotencyItem({ ...idempotency, transactionId: snapshot.id }), {
       condition: {
-        expression: 'attribute_not_exists(PK) OR #expiresAt <= :now',
-        names: { '#expiresAt': TABLE.ttl },
+        expression: 'attribute_not_exists(#pk) OR #expiresAt <= :now',
+        names: { '#pk': TABLE.pk, '#expiresAt': TABLE.ttl },
         values: { ':now': epochSeconds(snapshot.createdAt) },
       },
       tag: TRANSACTION_WRITE_TAGS.idempotency,
@@ -82,6 +81,8 @@ export class DynamoTransactionRepository implements TransactionRepository {
     batch: WriteBatch,
     input: { transaction: Transaction; expectedVersion: number; delivery?: Delivery },
   ): void {
+    if (input.transaction.version <= input.expectedVersion)
+      throw new RangeError('A settlement must carry a version above the expected one.');
     const dynamo = asDynamoBatch(batch);
     stageVersionedUpdate(dynamo, input.transaction.toSnapshot(), input.expectedVersion);
     if (input.delivery !== undefined) dynamo.put(toDeliveryItem(input.delivery.toSnapshot()));
@@ -116,9 +117,12 @@ export class DynamoTransactionRepository implements TransactionRepository {
     return this.findLinked(chargeKey(chargeId));
   }
 
-  async findIdempotency(key: string): Promise<{ requestHash: string; transactionId: string } | null> {
+  async findIdempotency(
+    key: string,
+    now: Date,
+  ): Promise<{ requestHash: string; transactionId: string } | null> {
     const item = await this.getItem(idempotencyKey(key));
-    return item === undefined ? null : fromIdempotencyItem(item);
+    return item === undefined ? null : fromIdempotencyItem(item, now);
   }
 
   async claimGatewayCheck(id: string, now: Date, minIntervalMs: number): Promise<boolean> {
@@ -128,7 +132,7 @@ export class DynamoTransactionRepository implements TransactionRepository {
           TableName: this.tableName,
           Key: transactionKey(id),
           UpdateExpression: 'SET #checked = :now',
-          // Sin `attribute_exists`, el UpdateItem crearía una transacción vacía.
+          // La transacción tiene que existir.
           ConditionExpression:
             'attribute_exists(#pk) AND (attribute_not_exists(#checked) OR #checked <= :threshold)',
           ExpressionAttributeNames: { '#pk': TABLE.pk, '#checked': GATEWAY_CHECKED_AT },
@@ -174,7 +178,7 @@ export class DynamoTransactionRepository implements TransactionRepository {
   }
 }
 
-// Actualiza en vez de reemplazar para no pisar `gatewayCheckedAt`, que lo escribe otro camino.
+// Conserva `gatewayCheckedAt`, que se escribe aparte.
 function stageVersionedUpdate(
   batch: DynamoWriteBatch,
   snapshot: TransactionSnapshot,

@@ -10,6 +10,7 @@ export class CompositionModule {
     const providers = [
       { provide: TOKENS.container, useValue: container },
       { provide: TOKENS.catalog, useValue: container.catalog },
+      { provide: TOKENS.checkout, useValue: container.checkout },
     ];
     return {
       module: CompositionModule,

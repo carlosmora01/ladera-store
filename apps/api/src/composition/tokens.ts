@@ -2,4 +2,5 @@
 export const TOKENS = {
   container: Symbol('Container'),
   catalog: Symbol('Catalog'),
+  checkout: Symbol('Checkout'),
 } as const;

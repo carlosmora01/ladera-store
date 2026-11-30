@@ -209,6 +209,50 @@ export function describeTransactionLifecycleContract(
       expect(await fixture.transactions.claimGatewayCheck(pending.id, soon, 5_000)).toBe(false);
     });
 
+    it('refuses a settlement whose version is not above the expected one', () => {
+      const pending = aPlacedTransaction();
+      const batch = fixture.unitOfWork.begin();
+
+      expect(() => {
+        fixture.transactions.stageSettlement(batch, {
+          transaction: pending,
+          expectedVersion: pending.version,
+        });
+      }).toThrow('version');
+      expect(() => {
+        fixture.transactions.stageSettlement(batch, { transaction: pending, expectedVersion: 5 });
+      }).toThrow('version');
+    });
+
+    it('accepts a settlement that jumps more than one version', async () => {
+      const pending = aPlacedTransaction();
+      await place(fixture, pending);
+      const charged = pending.withCharge({ chargeId: `ch-${pending.id}` }, LATER);
+      const approved = settled(charged, { status: 'APPROVED', closedBy: 'gateway' });
+
+      expect(await commitSettlement(fixture, approved, pending.version)).toEqual({
+        ok: true,
+        value: undefined,
+      });
+
+      expect((await fixture.transactions.findById(pending.id))?.transaction.version).toBe(3);
+    });
+
+    it('refuses to record a charge and settle the same transaction in one batch', () => {
+      const pending = aPlacedTransaction();
+      const charged = pending.withCharge({ chargeId: 'ch-1' }, LATER);
+      const approved = settled(charged, { status: 'APPROVED', closedBy: 'gateway' });
+      const batch = fixture.unitOfWork.begin();
+      fixture.transactions.stageChargeRecorded(batch, charged);
+
+      expect(() => {
+        fixture.transactions.stageSettlement(batch, {
+          transaction: approved,
+          expectedVersion: charged.version,
+        });
+      }).toThrow('same key');
+    });
+
     it('refuses to record a charge on a transaction that has no charge id', () => {
       const batch = fixture.unitOfWork.begin();
 
