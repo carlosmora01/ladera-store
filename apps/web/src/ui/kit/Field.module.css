@@ -1,0 +1,155 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.control {
+  position: relative;
+}
+
+.input {
+  width: 100%;
+  height: 56px;
+  padding: 22px 14px 6px;
+  border: 0;
+  border-radius: var(--r-field);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--line-strong);
+  font-size: var(--text-md); /* 16px: evita el zoom automático en iOS */
+  line-height: 1.5;
+  transition: box-shadow 140ms ease;
+  appearance: none;
+}
+
+/* La pista solo aparece con el foco, cuando la etiqueta ya subió. */
+.input::placeholder {
+  color: transparent;
+  transition: color 140ms ease;
+}
+
+.input:focus::placeholder {
+  color: #a3a1b6;
+}
+
+.input:hover {
+  box-shadow: inset 0 0 0 1.5px var(--muted);
+}
+
+.input:focus-visible {
+  box-shadow:
+    inset 0 0 0 2px var(--violet),
+    0 0 0 4px rgb(91 75 214 / 0.16);
+}
+
+select.input {
+  padding-right: 36px;
+  background-image: url('./chevron-down.svg');
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px;
+}
+
+.label {
+  position: absolute;
+  top: 50%;
+  left: 15px;
+  max-width: calc(100% - 30px);
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-md);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transform: translateY(-50%);
+  transform-origin: left top;
+  pointer-events: none;
+  transition:
+    top 160ms var(--ease-out),
+    transform 160ms var(--ease-out),
+    font-size 160ms var(--ease-out),
+    color 160ms ease;
+}
+
+.input:focus ~ .label,
+.input:not(:placeholder-shown) ~ .label,
+.floated {
+  top: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  transform: none;
+}
+
+.input:focus ~ .label {
+  color: var(--violet);
+}
+
+.invalid .input {
+  box-shadow: inset 0 0 0 1.5px var(--cherry);
+}
+
+.invalid .input:focus-visible {
+  box-shadow:
+    inset 0 0 0 2px var(--cherry),
+    0 0 0 4px rgb(192 34 62 / 0.14);
+}
+
+.invalid .label {
+  color: var(--cherry);
+}
+
+.adornment {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  width: 42px;
+  height: 27px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+/* Prefijo (p. ej. +57): visible cuando la etiqueta ya subió. */
+.prefix {
+  position: absolute;
+  top: 22px;
+  left: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--muted);
+  pointer-events: none;
+  transition: opacity 140ms ease;
+}
+
+.input:placeholder-shown:not(:focus) ~ .prefix {
+  opacity: 0;
+}
+
+.error,
+.hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: var(--text-xs);
+  line-height: 1.35;
+}
+
+.error {
+  color: var(--cherry);
+  font-weight: 550;
+}
+
+.error svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 1px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.hint {
+  color: var(--muted);
+}

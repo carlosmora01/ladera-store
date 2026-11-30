@@ -1,0 +1,165 @@
+.perks {
+  max-width: 1240px;
+  margin: var(--s7) auto 0;
+  padding: 0 var(--s4);
+}
+
+.perks ul {
+  display: grid;
+  gap: var(--s4);
+  margin: 0;
+  padding: var(--s5);
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  list-style: none;
+}
+
+.perks li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s3);
+}
+
+.perks svg {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--lilac);
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.perks div {
+  display: grid;
+  gap: 2px;
+  font-size: var(--text-sm);
+}
+
+.perks strong {
+  font-weight: 700;
+}
+
+.perks span {
+  color: var(--muted);
+}
+
+.footer {
+  margin-top: var(--s7);
+  padding: var(--s7) 0 var(--s5);
+  background: var(--ink);
+  color: rgb(255 255 255 / 0.72);
+  font-size: var(--text-sm);
+}
+
+.wrap {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 var(--s4);
+}
+
+.inner {
+  display: grid;
+  gap: var(--s6);
+}
+
+.about {
+  display: grid;
+  gap: var(--s3);
+  max-width: 42ch;
+}
+
+/* El logo sobre fondo oscuro */
+.about a {
+  color: #fff;
+}
+
+.about a svg path {
+  fill: #fff;
+}
+
+.col {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+}
+
+.col h2 {
+  margin-bottom: var(--s1);
+  color: #fff;
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.col a,
+.footLink {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.payments {
+  display: flex;
+  gap: var(--s2);
+  margin-bottom: var(--s1);
+}
+
+.payLogo {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 34px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.payLogo svg {
+  width: 100%;
+  height: 100%;
+}
+
+.legal {
+  margin-top: var(--s6);
+  padding-top: var(--s4);
+  border-top: 1px solid rgb(255 255 255 / 0.12);
+  font-size: var(--text-xs);
+  color: rgb(255 255 255 / 0.5);
+}
+
+@media (min-width: 720px) {
+  .perks {
+    padding-inline: var(--s5);
+  }
+
+  .perks ul {
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--s5);
+    padding: var(--s5) var(--s6);
+  }
+
+  .wrap {
+    padding-inline: var(--s5);
+  }
+
+  .inner {
+    grid-template-columns: 1.6fr 1fr 1fr 1fr;
+  }
+}
+
+@media (min-width: 960px) {
+  .perks,
+  .wrap {
+    padding-inline: var(--s6);
+  }
+}

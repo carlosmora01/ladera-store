@@ -1,0 +1,53 @@
+.steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  display: grid;
+  gap: 6px;
+}
+
+.bar {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+.label {
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--muted);
+}
+
+.done .bar,
+.current .bar {
+  background: var(--ink);
+}
+
+.current .label {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+/* Sobre fondo oscuro */
+.dark .bar {
+  background: rgb(255 255 255 / 0.2);
+}
+
+.dark .label {
+  color: rgb(255 255 255 / 0.6);
+}
+
+.dark .done .bar,
+.dark .current .bar {
+  background: var(--mustard);
+}
+
+.dark .current .label {
+  color: #fff;
+}
