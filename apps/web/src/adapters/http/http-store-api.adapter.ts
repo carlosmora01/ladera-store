@@ -3,8 +3,13 @@ import type { z } from 'zod';
 import type { CartLine } from '../../domain/cart';
 import { ConnectionError } from '../../ports/port.errors';
 import type { StoreApi } from '../../ports/store-api.port';
-import { productListSchema, quoteSchema, transactionSchema } from './api.schemas';
-import { toProduct, toQuote, toStoreApiError, toTransaction } from './api.mappers';
+import {
+  ownerTransactionSchema,
+  productListSchema,
+  publicTransactionSchema,
+  quoteSchema,
+} from './api.schemas';
+import { toOwnerTransaction, toProduct, toPublicTransaction, toQuote, toStoreApiError } from './api.mappers';
 import { fetchJson, type FetchLike } from './fetch-json';
 
 const DEFAULT_TIMEOUTS = { defaultMs: 10_000, placeOrderMs: 20_000 };
@@ -77,7 +82,7 @@ export function createHttpStoreApi(options: {
     },
 
     async placeOrder(request, idempotencyKey, signal) {
-      const { data, status, headers } = await send(transactionSchema, {
+      const { data, status, headers } = await send(ownerTransactionSchema, {
         method: 'POST',
         path: '/transactions',
         body: request,
@@ -86,30 +91,30 @@ export function createHttpStoreApi(options: {
         signal,
       });
       return {
-        transaction: toTransaction(data),
+        transaction: toOwnerTransaction(data),
         replayed: status === 200 && headers.get('Idempotent-Replayed') === 'true',
       };
     },
 
     async getTransaction(transactionId, signal) {
-      const { data } = await send(transactionSchema, {
+      const { data } = await send(publicTransactionSchema, {
         method: 'GET',
         path: `/transactions/${encodeURIComponent(transactionId)}`,
         timeoutMs: defaultMs,
         signal,
       });
-      return toTransaction(data);
+      return toPublicTransaction(data);
     },
 
     async lookUpTransaction(query, signal) {
-      const { data } = await send(transactionSchema, {
+      const { data } = await send(ownerTransactionSchema, {
         method: 'POST',
         path: '/transactions/lookup',
         body: { reference: query.reference, email: query.email },
         timeoutMs: defaultMs,
         signal,
       });
-      return toTransaction(data);
+      return toOwnerTransaction(data);
     },
   };
 }

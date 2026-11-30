@@ -48,11 +48,15 @@ export const quoteView = {
   total: money(24_390_000),
 };
 
-export const ownerTransactionView = {
+// Lo que comparten las dos vistas de la transacción, como las manda el API.
+const transactionBase = {
   id: '0191c3a2-7b1e-7c3a-9d5e-3f2a1b0c9d8e',
   reference: 'LAD-7K2Q9DXM4P',
   status: 'APPROVED',
+  installments: 3,
+  card: { brand: 'VISA', last4: '4242' },
   createdAt: '2026-11-27T15:00:00.000Z',
+  updatedAt: '2026-11-27T15:00:05.000Z',
   lines: [
     {
       productId: 'pink-bourbon-huila',
@@ -69,30 +73,27 @@ export const ownerTransactionView = {
       lineTotal: money(8_400_000),
     },
   ],
+  bags: 3,
+  productAmount: money(22_000_000),
+  baseFee: money(290_000),
+  deliveryFee: money(900_000),
   total: money(23_190_000),
-  installments: 3,
-  card: { brand: 'VISA', last4: '4242' },
-  customer: { email: 'ana@correo.com', fullName: 'Ana Gómez' },
-  delivery: {
-    status: 'PREPARING',
-    city: 'Medellín',
-    estimatedFrom: '2026-12-01T15:00:00.000Z',
-    estimatedTo: '2026-12-03T15:00:00.000Z',
-    address: 'Calle 10 # 5-20',
-    addressDetail: 'Apto 301',
-    region: 'Antioquia',
-  },
+};
+
+const window = { estimatedFrom: '2026-12-01T15:00:00.000Z', estimatedTo: '2026-12-03T15:00:00.000Z' };
+
+export const ownerTransactionView = {
+  ...transactionBase,
+  customer: { fullName: 'Ana Gómez', email: 'ana@correo.com', phone: '3112345678' },
+  shipping: { address: 'Calle 10 # 5-20', addressDetail: 'Apto 301', city: 'Medellín', region: 'Antioquia' },
+  reason: null,
+  delivery: { status: 'PREPARING', ...window },
 };
 
 export const publicTransactionView = {
-  ...ownerTransactionView,
-  customer: { email: 'a***@correo.com' },
-  delivery: {
-    status: 'PREPARING',
-    city: 'Medellín',
-    estimatedFrom: '2026-12-01T15:00:00.000Z',
-    estimatedTo: '2026-12-03T15:00:00.000Z',
-  },
+  ...transactionBase,
+  email: 'a***@correo.com',
+  delivery: { status: 'PREPARING', city: 'Medellín', ...window },
 };
 
 export const placeRequest: PlaceOrderRequest = {
