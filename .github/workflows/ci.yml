@@ -35,3 +35,17 @@ jobs:
       # Los paquetes de las funciones Lambda y su prueba de humo.
       - run: npm run bundle -w apps/api
       - run: npm run test:bundle -w apps/api
+      - name: Synthesize the bootstrap stack (example configuration)
+        run: npm run synth -w infra
+        env:
+          DEPLOY_TARGET: bootstrap
+          AWS_ACCOUNT_ID: '123456789012'
+          ALERT_EMAIL: alerts@example.com
+      - name: Synthesize the dev stacks (stub bundles, example configuration)
+        run: npm run synth -w infra
+        env:
+          DEPLOY_TARGET: dev
+          AWS_ACCOUNT_ID: '123456789012'
+          ALERT_EMAIL: alerts@example.com
+          PAYMENT_GATEWAY_BASE_URL: https://api.payment-gateway.example/v1
+          LAMBDA_ASSETS_DIR: test/fixtures/lambda-assets
