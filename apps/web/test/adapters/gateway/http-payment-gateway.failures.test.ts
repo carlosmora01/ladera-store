@@ -34,21 +34,21 @@ describe('the status decides before the body is read', () => {
     ]);
 
     for (let attempt = 0; attempt < 3; attempt += 1) {
-      await expect(gateway.getLegalTerms()).rejects.toMatchObject({ reason: 'network' });
+      await expect(gateway.tokenizeCard(card)).rejects.toMatchObject({ reason: 'network' });
     }
   });
 
   it('a 2xx with an empty or HTML body is invalid-response', async () => {
     const { gateway } = setup([{ status: 200, text: html }, { status: 204 }]);
 
-    await expect(gateway.getLegalTerms()).rejects.toMatchObject({ reason: 'invalid-response' });
-    await expect(gateway.getLegalTerms()).rejects.toMatchObject({ reason: 'invalid-response' });
+    await expect(gateway.tokenizeCard(card)).rejects.toMatchObject({ reason: 'invalid-response' });
+    await expect(gateway.tokenizeCard(card)).rejects.toMatchObject({ reason: 'invalid-response' });
   });
 
   it('a 3xx is invalid-response', async () => {
     const { gateway } = setup([{ status: 302, headers: { location: 'https://example.com' } }]);
 
-    await expect(gateway.getLegalTerms()).rejects.toMatchObject({ reason: 'invalid-response' });
+    await expect(gateway.tokenizeCard(card)).rejects.toMatchObject({ reason: 'invalid-response' });
   });
 });
 
@@ -168,7 +168,7 @@ describe('failures', () => {
       timeoutMs: 2_000,
     });
 
-    const pending = failureOf(gateway.getLegalTerms());
+    const pending = failureOf(gateway.tokenizeCard(card));
     await jest.advanceTimersByTimeAsync(2_000);
 
     expect(await pending).toMatchObject({ reason: 'timeout' });
@@ -199,22 +199,14 @@ describe('failures', () => {
 });
 
 describe('a signal from the caller', () => {
-  it('aborts the request of getLegalTerms and of tokenizeCard', async () => {
-    const calls = [
-      (gateway: ReturnType<typeof setup>['gateway'], signal: AbortSignal) => gateway.getLegalTerms(signal),
-      (gateway: ReturnType<typeof setup>['gateway'], signal: AbortSignal) =>
-        gateway.tokenizeCard(card, signal),
-    ];
+  it('aborts the request of tokenizeCard', async () => {
+    const { gateway, fetchFn } = setup([{ hangs: true }]);
+    const controller = new AbortController();
+    const pending = failureOf(gateway.tokenizeCard(card, controller.signal));
 
-    for (const call of calls) {
-      const { gateway, fetchFn } = setup([{ hangs: true }]);
-      const controller = new AbortController();
-      const pending = failureOf(call(gateway, controller.signal));
+    controller.abort();
 
-      controller.abort();
-
-      expect(await pending).toMatchObject({ reason: 'network' });
-      expect(fetchFn.calls[0]?.init.signal?.aborted).toBe(true);
-    }
+    expect(await pending).toMatchObject({ reason: 'network' });
+    expect(fetchFn.calls[0]?.init.signal?.aborted).toBe(true);
   });
 });

@@ -58,7 +58,7 @@ describe('endpoints', () => {
     const result = await store.dispatch(api.endpoints.getLegalTerms.initiate());
 
     expect(result.data).toEqual(STUB_LEGAL_TERMS);
-    expect(stub.paymentGateway.getLegalTerms).toHaveBeenCalledTimes(1);
+    expect(stub.storeApi.getLegalTerms).toHaveBeenCalledTimes(1);
   });
 
   it('getTransaction and lookUpTransaction pass their argument to the port', async () => {
@@ -125,7 +125,7 @@ describe('cancelling a query', () => {
 
     await store.dispatch(api.endpoints.getLegalTerms.initiate());
 
-    expect(stub.paymentGateway.getLegalTerms).toHaveBeenCalledWith(expect.any(AbortSignal));
+    expect(stub.storeApi.getLegalTerms).toHaveBeenCalledWith(expect.any(AbortSignal));
   });
 });
 

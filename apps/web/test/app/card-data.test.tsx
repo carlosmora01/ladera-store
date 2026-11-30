@@ -7,7 +7,7 @@ import { createHttpPaymentGateway } from '../../src/adapters/gateway/http-paymen
 import { memoryStorage } from '../../src/adapters/storage/memory.storage';
 import { findCardData, makeActionRecorder, parsedStorage } from '../support/action-recorder';
 import { CARD, fillCard, reachSummary, seedCart } from '../support/app-checkout-flow';
-import { BASE, KEY, merchantInfo, tokenResponse } from '../support/gateway-views';
+import { BASE, KEY, tokenResponse } from '../support/gateway-views';
 import { renderApp } from '../support/render-app';
 import { sentJson } from '../support/scripted-fetch';
 
@@ -17,9 +17,8 @@ const GATEWAY_TEXT = 'El número de tarjeta no es válido, pruébalo con otra.';
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
-/** La pasarela real contestando por URL: rechaza el número `REJECTED_NUMBER` con un 422 sobre `number`. */
+/** La pasarela real: rechaza el número `REJECTED_NUMBER` con un 422 sobre `number`. */
 const gatewayFetch: FetchLike = (url, init) => {
-  if (url.includes('/merchants/')) return Promise.resolve(json(200, merchantInfo));
   const sent = sentJson({ url, init });
   const number = typeof sent === 'object' && sent !== null && 'number' in sent ? sent.number : null;
   if (number === REJECTED_NUMBER) {

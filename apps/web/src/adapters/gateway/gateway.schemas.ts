@@ -1,18 +1,5 @@
 import { z } from 'zod';
 
-const contractSchema = z.object({
-  acceptance_token: z.string().min(1),
-  // Solo https.
-  permalink: z.url({ protocol: /^https$/ }),
-});
-
-export const merchantInfoSchema = z.object({
-  data: z.object({
-    presigned_acceptance: contractSchema,
-    presigned_personal_data_auth: contractSchema,
-  }),
-});
-
 export const cardTokenSchema = z.object({
   data: z.object({
     id: z.string().min(1),
