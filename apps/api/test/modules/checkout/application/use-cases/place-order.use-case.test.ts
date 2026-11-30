@@ -6,6 +6,7 @@ import {
   customerKey,
   flatKey,
 } from '../../../../../src/modules/checkout/adapters/out/persistence/checkout.keys.js';
+import { PAYMENT_NOT_ACCEPTED } from '../../../../../src/modules/checkout/application/use-cases/place-order.use-case.js';
 import { SequentialReferenceGenerator } from '../../../../support/sequential-references.js';
 import { unwrap, unwrapErr } from '../../domain/checkout.fixtures.js';
 import {
@@ -138,7 +139,7 @@ describe('PlaceOrder', () => {
 
     const { transaction } = unwrap(await harness.placeOrder.execute(anOrder()));
 
-    expect(transaction).toMatchObject({ status: 'ERROR', reason: 'The card token expired', delivery: null });
+    expect(transaction).toMatchObject({ status: 'ERROR', reason: PAYMENT_NOT_ACCEPTED, delivery: null });
     expect(await harness.stockOf(GEISHA)).toBe(3);
     expect(harness.notifier.events).toEqual([{ transactionId: 'tx-1', status: 'ERROR' }]);
   });

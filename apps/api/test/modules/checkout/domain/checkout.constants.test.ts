@@ -28,7 +28,7 @@ describe('checkout constants', () => {
   it('keep the payment timings of the design, in milliseconds', () => {
     expect(PENDING_SYNC_INTERVAL_MS).toBe(5 * 1_000);
     expect(RECONCILE_AFTER_MS).toBe(2 * 60 * 1_000);
-    expect(RECONCILE_RECHECK_MS).toBe(5 * 60 * 1_000);
+    expect(RECONCILE_RECHECK_MS).toBe(4 * 60 * 1_000);
     expect(UNCHARGED_LOOKUP_AFTER_MS).toBe(RECONCILE_AFTER_MS);
     expect(UNCHARGED_CLOSE_AFTER_MS).toBe(24 * 60 * 60 * 1_000);
     expect(IDEMPOTENCY_TTL_MS).toBe(24 * 60 * 60 * 1_000);

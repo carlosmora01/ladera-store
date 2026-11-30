@@ -46,6 +46,8 @@ export function createApiHandler(options: ApiHandlerOptions = {}): ApiHandler {
   const boot = async (): Promise<ApiHandler> => {
     const built = await container();
     const originVerifySecret = await originVerifySecretOf(built.config, ssm);
+    if (originVerifySecret === undefined && built.config.stage !== 'local')
+      throw new Error(`The ${built.config.stage} API needs an origin-verify secret to boot.`);
     const app = await createNestApp({
       modules: [AppModule.register(built)],
       swagger: false,

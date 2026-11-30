@@ -1,6 +1,7 @@
 import type { Clock } from '../../../../shared/application/ports/clock.port.js';
 import type { Hasher } from '../../../../shared/application/ports/hasher.port.js';
 import type { IdGenerator } from '../../../../shared/application/ports/id-generator.port.js';
+import type { Logger } from '../../../../shared/application/ports/logger.port.js';
 import type { UnitOfWork, WriteConflict } from '../../../../shared/application/ports/unit-of-work.port.js';
 import { AsyncResult, err, ok, type Result } from '../../../../shared/domain/result.js';
 import {
@@ -74,7 +75,11 @@ export interface PlaceOrderDeps {
   readonly clock: Clock;
   readonly ids: IdGenerator;
   readonly hasher: Hasher;
+  readonly logger: Logger;
 }
+
+/** Lo que ve el comprador cuando la pasarela rechaza el cobro; el motivo de la pasarela va al log. */
+export const PAYMENT_NOT_ACCEPTED = 'The payment was not accepted, so no charge was made.';
 
 interface Draft {
   readonly contact: CustomerContact;
@@ -219,8 +224,18 @@ export class PlaceOrder {
     const reference = transaction.reference.value;
     if (outcome.kind === 'unknown') return this.reload(transaction.id);
     if (outcome.kind === 'rejected') {
+      this.deps.logger.warn('the payment gateway rejected the charge', {
+        transactionId: transaction.id,
+        reference,
+        reason: outcome.reason,
+      });
       const { stored } = await this.found(
-        this.deps.settle.resolve({ reference, status: 'ERROR', closedBy: 'store', reason: outcome.reason }),
+        this.deps.settle.resolve({
+          reference,
+          status: 'ERROR',
+          closedBy: 'store',
+          reason: PAYMENT_NOT_ACCEPTED,
+        }),
       );
       return stored;
     }
@@ -252,10 +267,16 @@ export class PlaceOrder {
     return `CUS-${this.deps.hasher.sha256Hex(email).slice(0, 20)}`;
   }
 
-  /** La huella del pedido: todo menos la clave de idempotencia. */
+  /** La huella del pedido: todo menos la clave y los tokens de un solo uso. */
   private fingerprint(input: PlaceOrderInput): string {
     const { items, expectedTotalInCents, customer, shipping, payment } = input;
-    return requestFingerprint(this.deps.hasher, { items, expectedTotalInCents, customer, shipping, payment });
+    return requestFingerprint(this.deps.hasher, {
+      items,
+      expectedTotalInCents,
+      customer,
+      shipping,
+      payment: { installments: payment.installments },
+    });
   }
 }
 

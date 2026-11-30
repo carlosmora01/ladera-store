@@ -34,6 +34,8 @@ export type ChargeOutcome =
 // La pasarela pide el celular con el indicativo del país.
 const COLOMBIA_DIALING_CODE = '57';
 
+const UNSIGNED_CHARGE_REASON = 'The store could not sign the payment, so it was not sent.';
+
 export class ChargeCard {
   constructor(
     private readonly gateway: GatewayApi,
@@ -43,23 +45,38 @@ export class ChargeCard {
   ) {}
 
   async execute(request: ChargeRequest): Promise<ChargeOutcome> {
-    const payload = integrityPayload({
-      reference: request.reference,
-      amountInCents: request.amountInCents,
-      currency: 'COP',
-    });
-    const signature = this.hasher.sha256Hex(payload + (await this.secrets.integritySecret()));
-    const call = await this.send(toCreateTransaction(request, signature));
+    const { reference } = request;
+    const secret = await this.integritySecret(reference);
+    // Sin la firma no se envía nada: la tienda puede cerrar la transacción y devolver el stock.
+    if (secret === undefined) return { kind: 'rejected', reason: UNSIGNED_CHARGE_REASON };
+    const payload = integrityPayload({ reference, amountInCents: request.amountInCents, currency: 'COP' });
+    const call = await this.send(toCreateTransaction(request, this.hasher.sha256Hex(payload + secret)));
 
     switch (call.kind) {
       case 'ok': {
         const { id, status, card } = call.value;
         return { kind: 'accepted', chargeId: id, status, ...(card === undefined ? {} : { card }) };
       }
-      case 'rejected':
+      case 'rejected': {
+        // 401 y 403 son de configuración (llaves); los demás, de la petición.
+        const level = call.status === 401 || call.status === 403 ? 'error' : 'warn';
+        this.logger[level]('payment gateway rejected a charge', { reference, status: call.status });
         return { kind: 'rejected', reason: call.reason };
+      }
       case 'unavailable':
         return { kind: 'unknown' };
+    }
+  }
+
+  private async integritySecret(reference: string): Promise<string | undefined> {
+    try {
+      return await this.secrets.integritySecret();
+    } catch (error) {
+      this.logger.error('the integrity secret could not be read; the charge was not sent', {
+        reference,
+        error: error instanceof Error ? error.message : 'unknown',
+      });
+      return undefined;
     }
   }
 

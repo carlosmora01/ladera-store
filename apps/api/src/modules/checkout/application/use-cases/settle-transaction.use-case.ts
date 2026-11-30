@@ -64,13 +64,12 @@ interface Change {
 export class SettleTransaction {
   constructor(private readonly deps: SettleTransactionDeps) {}
 
-  /** Un estado de la pasarela; cerrar por la tienda va por `resolve`. */
-  execute(
-    input: Omit<SettleInput, 'closedBy' | 'reason'>,
-  ): AsyncResult<OwnerTransactionView, TransactionNotFound> {
-    const { reference, chargeId, status, card } = input;
-    return this.resolve({ reference, chargeId, status, card }).map(({ stored }) =>
-      toOwnerTransactionView(stored),
+  /** Un estado de la pasarela, con su motivo si es DECLINED o ERROR; cerrar por la tienda va por `resolve`. */
+  execute(input: Omit<SettleInput, 'closedBy'>): AsyncResult<OwnerTransactionView, TransactionNotFound> {
+    const { reference, chargeId, status, card, reason } = input;
+    const keepsReason = reason !== undefined && (status === 'DECLINED' || status === 'ERROR');
+    return this.resolve({ reference, chargeId, status, card, ...(keepsReason ? { reason } : {}) }).map(
+      ({ stored }) => toOwnerTransactionView(stored),
     );
   }
 

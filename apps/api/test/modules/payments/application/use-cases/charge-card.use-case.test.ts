@@ -109,7 +109,7 @@ describe('ChargeCard', () => {
     expect(JSON.stringify(logger.entries)).not.toMatch(/ana@example.test|tok_card_for_tests|Ana María/);
   });
 
-  it('still fails loudly when the integrity secret cannot be read', async () => {
+  it('rejects without sending anything when the integrity secret cannot be read', async () => {
     const broken = new ChargeCard(
       {
         createTransaction: () => Promise.reject(new Error('not reached')),
@@ -125,7 +125,36 @@ describe('ChargeCard', () => {
       logger,
     );
 
-    await expect(broken.execute(CHARGE_REQUEST)).rejects.toThrow('SSM is down');
+    expect(await broken.execute(CHARGE_REQUEST)).toEqual({
+      kind: 'rejected',
+      reason: 'The store could not sign the payment, so it was not sent.',
+    });
     expect(stub.requests).toHaveLength(0);
+    expect(logger.at('error')).toEqual([
+      {
+        level: 'error',
+        message: 'the integrity secret could not be read; the charge was not sent',
+        context: { reference: 'LAD-7K2Q9DXM4P', error: 'SSM is down' },
+      },
+    ]);
+  });
+
+  it.each([
+    [422, 'warn'],
+    [400, 'warn'],
+    [401, 'error'],
+    [403, 'error'],
+  ] as const)('logs a %i rejection as %s, with the reference and status only', async (status, level) => {
+    stub.reply({ status, body: { error: { type: 'SOMETHING', reason: 'Details from the gateway' } } });
+
+    await chargeCard.execute(CHARGE_REQUEST);
+
+    expect(logger.entries).toEqual([
+      {
+        level,
+        message: 'payment gateway rejected a charge',
+        context: { reference: 'LAD-7K2Q9DXM4P', status },
+      },
+    ]);
   });
 });

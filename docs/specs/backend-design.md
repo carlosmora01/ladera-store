@@ -437,6 +437,8 @@ Validaciones que piden las situaciones reales:
 - **Idempotencia**: `POST /transactions` exige la cabecera `Idempotency-Key` (UUID). La misma clave con el
   mismo cuerpo devuelve la misma transacción (`200`, cabecera `Idempotent-Replayed: true`); con otro cuerpo,
   `422 IDEMPOTENCY_KEY_REUSED`. La clave se guarda en la misma escritura atómica y vence a las 24 h.
+  La comparación del cuerpo deja fuera los tokens de un solo uso (`cardToken`, `acceptanceToken`,
+  `personalAuthToken`): un reintento con la misma clave y tokens nuevos repite la transacción.
 - **Cliente y entrega**: nombre de al menos dos palabras, correo válido (se normaliza a minúsculas),
   celular colombiano de 10 dígitos que empieza por 3, dirección obligatoria y detalle opcional, ciudad como
   texto libre (de 2 a 60 caracteres) y departamento que debe ser uno de los 32 de Colombia o Bogotá D. C.
@@ -526,8 +528,9 @@ Estados de la entrega que produce el backend: `PREPARING`, `ON_HOLD` y `CANCELLE
    nombre y celular del cliente, token de tarjeta, cuotas y los dos tokens de aceptación.
    - La pasarela acepta: se guarda el `chargeId` (y su ítem `CHARGE#…`). Si ya trae un estado final, se
      resuelve en el acto.
-   - La pasarela rechaza la petición (token vencido, datos inválidos): la transacción pasa a `ERROR` con el
-     motivo y se devuelve el stock.
+   - La pasarela rechaza la petición (token vencido, datos inválidos): la transacción pasa a `ERROR` con un
+     motivo fijo de la tienda y se devuelve el stock. El motivo de la pasarela solo va al log, sin datos
+     personales. Si la tienda no puede leer el secreto de integridad, no envía nada y cierra igual.
    - No hay respuesta (tiempo límite, error 5xx): la transacción queda `PENDING` sin `chargeId`. No se
      marca como fallida, porque la pasarela pudo haber cobrado (ver «Pendientes sin cobro registrado»).
 6. Responder `201` con la transacción.
@@ -560,10 +563,10 @@ cosa.
 ### El barrido
 
 Recorre las pendientes de la más vieja a la más nueva, por páginas, y revisa hasta `limit`. Antes de consultar
-a la pasarela toma con `claimGatewayCheck` una reserva de 5 minutos por transacción: la que ya se revisó
-(por el barrido o al leerla) se salta y se pasa a la siguiente. Así las que nunca se cierran (la pasarela no
-responde o no sabe buscar por referencia) no llenan el lote ni dejan sin revisar a las más nuevas. Una que
-falla se registra y las demás siguen.
+a la pasarela toma con `claimGatewayCheck` una reserva de 4 minutos por transacción, menos que el intervalo
+del barrido: la que ya se revisó (por el barrido o al leerla) se salta y se pasa a la siguiente. Así las que
+nunca se cierran (la pasarela no responde o no sabe buscar por referencia) no llenan el lote ni dejan sin
+revisar a las más nuevas. Una que falla se registra y las demás siguen.
 
 ## La pasarela (módulo `payments`)
 

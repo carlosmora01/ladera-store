@@ -106,4 +106,23 @@ describe('api handler', () => {
       'Missing SSM parameter: /ladera/test/origin-verify',
     );
   });
+
+  it('refuses to boot outside local without an origin secret', async () => {
+    const handler = createApiHandler({ container: () => memoryContainer({ STAGE: 'dev' }) });
+
+    await expect(handler(HEALTH, CONTEXT)).rejects.toThrow('origin-verify secret');
+  });
+
+  it('boots outside local when the origin secret is configured', async () => {
+    const handler = createApiHandler({
+      container: () => memoryContainer({ STAGE: 'dev', ORIGIN_VERIFY_SECRET: 'origin-secret-for-tests' }),
+    });
+
+    const result = await handler(
+      { ...HEALTH, headers: { ...HEALTH.headers, 'x-origin-verify': 'origin-secret-for-tests' } },
+      CONTEXT,
+    );
+
+    expect(result.statusCode).toBe(200);
+  });
 });

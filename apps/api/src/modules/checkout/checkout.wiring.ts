@@ -81,6 +81,7 @@ export function buildCheckoutUseCases(deps: CheckoutDependencies): CheckoutUseCa
       clock,
       ids,
       hasher,
+      logger,
     }),
     getTransaction: new GetTransaction({ transactions, gateway: deps.paymentGateway, settle, clock }),
     lookUpTransaction: new LookUpTransaction(transactions),

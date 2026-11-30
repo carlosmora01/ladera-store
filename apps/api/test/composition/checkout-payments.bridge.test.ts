@@ -19,6 +19,7 @@ function signedEvent(transaction: {
   reference: string;
   status: string;
   amount_in_cents: number;
+  status_message?: string;
 }) {
   const timestamp = 1_764_600_000;
   const payload = `${transaction.id}${transaction.status}${String(transaction.amount_in_cents)}${String(timestamp)}`;
@@ -133,6 +134,25 @@ describe('payments wired into checkout (memory mode, fake gateway)', () => {
     });
     expect(logger.entries.filter((entry) => entry.message === 'Transaction settled')).toHaveLength(1);
     expect(await stockOfGeisha()).toBe(1);
+  });
+
+  it('keeps the reason the gateway gives for a DECLINED', async () => {
+    const pending = await placePending();
+    const event = signedEvent({
+      id: pending.chargeId,
+      reference: pending.reference,
+      status: 'DECLINED',
+      amount_in_cents: pending.amountInCents,
+      status_message: 'Fondos insuficientes',
+    });
+
+    await container.payments.handleGatewayEvent.execute({ body: event });
+
+    const owner = await container.checkout.lookUpTransaction.execute({
+      reference: pending.reference,
+      email: anOrder().customer.email,
+    });
+    expect(owner).toMatchObject({ ok: true, value: { status: 'DECLINED', reason: 'Fondos insuficientes' } });
   });
 
   it('a later VOIDED event wins over the approval and gives the stock back', async () => {
