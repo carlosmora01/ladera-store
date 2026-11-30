@@ -33,6 +33,14 @@ describe('formatDeliveryWindow', () => {
 });
 
 describe('formatDateTime', () => {
+  it('joins the day and the time with a comma, never with the connector of the platform', () => {
+    const text = formatDateTime('2026-11-28T16:42:00Z');
+
+    expect(text).toMatch(/^28 de noviembre, 11:42 a\.\sm\.$/);
+    expect(text).not.toContain('a las');
+    expect(text).not.toContain('\u202f');
+  });
+
   it('writes the day, the month and the time in Bogotá', () => {
     expect(plain(formatDateTime('2026-11-28T16:42:00Z'))).toBe('28 de noviembre, 11:42 a. m.');
     expect(plain(formatDateTime('2026-11-28T22:05:00Z'))).toBe('28 de noviembre, 5:05 p. m.');

@@ -26,11 +26,10 @@ export function addBusinessDays(from: Date, days: number): Date {
 // El instante ya está corrido a UTC−5: Intl escribe sus campos UTC.
 const dayMonth = new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 const dayOnly = new Intl.DateTimeFormat('es-CO', { day: 'numeric', timeZone: 'UTC' });
-const dateTime = new Intl.DateTimeFormat('es-CO', {
-  day: 'numeric',
-  month: 'long',
+const time = new Intl.DateTimeFormat('es-CO', {
   hour: 'numeric',
   minute: '2-digit',
+  hour12: true,
   timeZone: 'UTC',
 });
 
@@ -44,5 +43,8 @@ export function formatDeliveryWindow(fromIso: string, toIso: string): string {
     : `entre el ${dayMonth.format(from)} y el ${dayMonth.format(to)}`;
 }
 
-/** "28 de noviembre, 11:42 a. m." */
-export const formatDateTime = (iso: string): string => dateTime.format(colombiaWallClock(Date.parse(iso)));
+/** "28 de noviembre, 11:42 a. m." La fecha y la hora se juntan aquí: el conector de `Intl` cambia según el ICU. */
+export function formatDateTime(iso: string): string {
+  const wallClock = colombiaWallClock(Date.parse(iso));
+  return `${dayMonth.format(wallClock)}, ${time.format(wallClock)}`.replace(/\u202f/g, ' ');
+}
