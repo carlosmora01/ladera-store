@@ -452,7 +452,7 @@ correo. Periodo de 5 minutos en todas.
 
 | Alarma | Métrica | Condición | Sin datos cuenta como |
 |---|---|---|---|
-| `pending-unresolved` | `PendingChecked − PendingSettled` (EMF, `LaderaStore`, dimensión `Stage`) | ≥ 1 en 6 de 6 periodos (30 min) | OK |
+| `pending-unresolved` | `PendingChecked − PendingSettled` (EMF, `LaderaStore`, dimensión `Stage`) | ≥ 1 en 6 de 7 periodos (35 min) | OK |
 | `pending-lookup-alerts` | `PendingAlerts` (EMF) | ≥ 1 en un periodo | OK |
 | `reconcile-heartbeat` | Cantidad de muestras de `PendingChecked` (EMF) | < 1 en 3 de 3 periodos (15 min) | **Alarma** |
 | `paid-without-stock` | `PaidWithoutStock` (filtro de logs, espacio `LaderaStore/<etapa>`) | ≥ 1 en un periodo | OK |
@@ -460,8 +460,8 @@ correo. Periodo de 5 minutos en todas.
 | `api-throttles` | `Throttles` de la función `api` | ≥ 1 en un periodo | OK |
 
 - **Pendientes de más de 30 minutos.** El barrido revisa cada 5 minutos las transacciones `PENDING` de más
-  de 2 minutos. Si en seis rondas seguidas revisó alguna que no pudo resolver, hay una pendiente desde hace
-  unos 30 minutos. Con tráfico continuo de pagos lentos podría avisar sin que una sola tenga 30 minutos; en
+  de 2 minutos. Si en seis de siete rondas revisó alguna que no pudo resolver, hay una pendiente desde hace
+  unos 30 minutos; la séptima ronda evita que un dato de métrica que llega tarde haga oscilar la alarma. Con tráfico continuo de pagos lentos podría avisar sin que una sola tenga 30 minutos; en
   esta tienda eso también merece una mirada.
 - **El latido.** Las dos alarmas de pendientes dependen de que lleguen las métricas EMF. Si el programador
   no invoca, si la función falla antes de escribirlas, o si CloudWatch no las extrae (formato o dimensiones
@@ -634,6 +634,9 @@ DEPLOY_TARGET=bootstrap npm run cdk -w infra -- bootstrap "aws://$AWS_ACCOUNT_ID
 ```
 
 **4. Pila `bootstrap`:**
+
+Antes, revisar que la cuenta no tenga ya el proveedor OIDC de GitHub (`aws iam list-open-id-connect-providers`):
+solo puede haber uno por URL y, si existe, la pila falla al crearlo. En una cuenta nueva no existe.
 
 ```sh
 DEPLOY_TARGET=bootstrap npm run cdk -w infra -- deploy ladera-store-bootstrap
