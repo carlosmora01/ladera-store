@@ -14,11 +14,16 @@
     "verify": "npm run typecheck && npm run lint && npm run depcruise && npm run test:cov"
   },
   "dependencies": {
+    "@fastify/static": "10.1.11",
     "@nestjs/common": "12.6.3",
     "@nestjs/core": "12.6.3",
     "@nestjs/platform-fastify": "12.6.3",
+    "@nestjs/swagger": "12.1.2",
+    "fastify": "5.12.8",
     "reflect-metadata": "0.2.2",
-    "rxjs": "7.8.2"
+    "rxjs": "7.8.2",
+    "uuid": "14.0.3",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@jest/globals": "30.5.2",

@@ -4,18 +4,26 @@ import type { IncomingMessage } from 'node:http';
 import { Module, type ModuleMetadata } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+
+import { DomainErrorFilter } from '../../adapters/in/http/domain-error.filter.js';
+import type { Logger } from '../../application/ports/logger.port.js';
 
 const REQUEST_ID_HEADER = 'x-request-id';
 const BODY_LIMIT_BYTES = 16_384;
 // Un id del cliente se acepta solo si es corto y de caracteres seguros: va a los logs y a la respuesta.
 const SAFE_REQUEST_ID = /^[\w.:-]{1,128}$/;
+// La interfaz de Swagger solo se sirve en local; en AWS el documento OpenAPI se publica como archivo.
+const SWAGGER_PATH = 'api/docs';
 
 type ModuleImport = NonNullable<ModuleMetadata['imports']>[number];
 
 export interface CreateNestAppOptions {
   modules: unknown[];
-  // Sin efecto todavía: la documentación OpenAPI se agrega cuando exista `@nestjs/swagger`.
+  // Publica el documento OpenAPI y Swagger UI en `/api/docs`.
   swagger: boolean;
+  // Lo usan el filtro global de errores y el registro de cada petición.
+  logger: Logger;
 }
 
 /** Respeta `x-request-id` si es seguro; si no, crea un UUID. */
@@ -31,6 +39,27 @@ function isModuleImport(candidate: unknown): candidate is ModuleImport {
 /** Módulo raíz vacío: solo reúne los módulos que le pasa quien arranca la app. */
 @Module({})
 class RootModule {}
+
+function registerRequestHooks(adapter: FastifyAdapter, logger: Logger): void {
+  const fastify = adapter.getInstance();
+  // Toda respuesta lleva el id con el que se atendió la petición.
+  fastify.addHook('onRequest', (request, reply, done) => {
+    void reply.header(REQUEST_ID_HEADER, request.id);
+    done();
+  });
+  // Una línea por petición. Solo metadatos: nunca el cuerpo, las cabeceras, la query ni la IP, y la ruta es
+  // el patrón (`/api/v1/transactions/:id`), no la URL con sus valores.
+  fastify.addHook('onResponse', (request, reply, done) => {
+    logger.info('request completed', {
+      requestId: request.id,
+      method: request.method,
+      route: request.routeOptions.url ?? 'unmatched',
+      statusCode: reply.statusCode,
+      durationMs: Math.round(reply.elapsedTime * 10) / 10,
+    });
+    done();
+  });
+}
 
 /** Arma la app de Nest sobre Fastify. La usan tanto el servidor local como Lambda. */
 export async function createNestApp(options: CreateNestAppOptions): Promise<NestFastifyApplication> {
@@ -49,11 +78,12 @@ export async function createNestApp(options: CreateNestAppOptions): Promise<Nest
   });
 
   app.setGlobalPrefix('api/v1');
-  // Toda respuesta lleva el id con el que se atendió la petición.
-  adapter.getInstance().addHook('onRequest', (request, reply, done) => {
-    void reply.header(REQUEST_ID_HEADER, request.id);
-    done();
-  });
+  app.useGlobalFilters(new DomainErrorFilter(options.logger));
+  registerRequestHooks(adapter, options.logger);
+  if (options.swagger) {
+    const config = new DocumentBuilder().setTitle('Ladera Store API').setVersion('1.0').build();
+    SwaggerModule.setup(SWAGGER_PATH, app, SwaggerModule.createDocument(app, config));
+  }
   app.enableShutdownHooks();
   return app;
 }

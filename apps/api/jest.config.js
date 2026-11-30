@@ -7,9 +7,10 @@ const swcOptions = {
   module: { type: 'es6' },
 };
 
-// Paquetes que solo publican ESM pero los carga con `require` código CommonJS de Fastify. Antes de
-// Node 24.9 Jest no puede hacer `require` de ESM; compilarlos con swc funciona en cualquier versión.
-const esmOnlyDependencies = ['path-to-regexp', 'cookie'];
+// Paquetes que solo publican ESM pero los carga con `require` código CommonJS de Fastify y de
+// `@fastify/static`. Antes de Node 24.9 Jest no puede hacer `require` de ESM; compilarlos con swc funciona
+// en cualquier versión.
+const esmOnlyDependencies = ['path-to-regexp', 'cookie', 'content-disposition'];
 
 export default {
   transform: {
@@ -22,7 +23,8 @@ export default {
   moduleNameMapper: { '^(\\.{1,2}/.*)\\.js$': '$1' },
   testMatch: ['<rootDir>/test/**/*.test.ts'],
   coverageProvider: 'v8',
-  collectCoverageFrom: ['src/**/*.ts', '!src/main.ts'],
+  // Los puertos son solo tipos: no tienen código que cubrir.
+  collectCoverageFrom: ['src/**/*.ts', '!src/main.ts', '!src/**/*.port.ts'],
   coverageThreshold: {
     global: { lines: 80, branches: 80, functions: 80, statements: 80 },
   },
