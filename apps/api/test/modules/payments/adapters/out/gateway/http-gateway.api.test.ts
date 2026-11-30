@@ -146,6 +146,17 @@ describe('HttpGatewayApi against a local gateway stub', () => {
     expect(await api.findByReference('LAD-7K2Q9DXM4P')).toEqual({ kind: 'unsupported' });
   });
 
+  it('treats a list that carries another reference as unsupported: the gateway ignored the filter', async () => {
+    const other = { ...GATEWAY_TRANSACTION, id: 'charge-999', reference: 'LAD-0THER00000' };
+    stub.reply(
+      { status: 200, body: { data: [other] } },
+      { status: 200, body: { data: [GATEWAY_TRANSACTION, other] } },
+    );
+
+    expect(await api.findByReference('LAD-7K2Q9DXM4P')).toEqual({ kind: 'unsupported' });
+    expect(await api.findByReference('LAD-7K2Q9DXM4P')).toEqual({ kind: 'unsupported' });
+  });
+
   it('accepts a base URL with a trailing slash', async () => {
     const trailing = new HttpGatewayApi({
       baseUrl: `${stub.baseUrl}/`,

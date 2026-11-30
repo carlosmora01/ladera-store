@@ -59,11 +59,11 @@ export class HttpGatewayApi implements GatewayApi {
     const answer = await this.request('GET', `/transactions?reference=${encodeURIComponent(reference)}`);
     if (answer.kind === 'answered' && (answer.status === 404 || answer.status === 405))
       return { kind: 'unsupported' };
-    return this.toCall(
-      answer,
-      (body) =>
-        fromTransactionListResponse(body).find((transaction) => transaction.reference === reference) ?? null,
-    );
+    const call = this.toCall(answer, fromTransactionListResponse);
+    if (call.kind !== 'ok') return call;
+    // Una lista con otra referencia significa que la pasarela no filtró: no se sabe si la buscada existe.
+    if (call.value.some((transaction) => transaction.reference !== reference)) return { kind: 'unsupported' };
+    return { kind: 'ok', value: call.value[0] ?? null };
   }
 
   private toCall<T>(answer: Answer, read: (body: unknown) => T): GatewayCall<T> {
