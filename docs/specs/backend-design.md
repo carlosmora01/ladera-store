@@ -239,7 +239,8 @@ Lo que en otros proyectos se llama «helper» aquí siempre es algo más preciso
 - **`payments`**: la capa anticorrupción de la pasarela. Es el único lugar que conoce su vocabulario
   (centavos, firma de integridad, tokens de aceptación, estados, eventos). Casos de uso: `ChargeCard`,
   `FetchCharge`, `HandleGatewayEvent`. `checkout` lo usa por su puerto `PaymentGateway`, y el webhook le
-  pasa los resultados a `checkout` por el puerto `PaymentResults` (implementado con `SettleTransaction`).
+  pasa los resultados a `checkout` por el puerto `PaymentResults`, que responde `{ found }`: la composición lo
+  implementa con `SettleTransaction` y traduce `TRANSACTION_NOT_FOUND` a `found: false`.
 
 La composición es TypeScript plano (`composition/container.ts`), al estilo de un _composition root_: crea
 los adaptadores compartidos, llama al `*.wiring.ts` de cada módulo y conecta los puertos entre módulos con
@@ -383,8 +384,8 @@ Una tabla, `ladera-store-<etapa>`, en modo bajo demanda, con recuperación a un 
 | Entrega | `TRANSACTION#<id>` | `DELIVERY` | id, estado, dirección, ventana estimada |
 | Referencia | `REFERENCE#<reference>` | `REFERENCE` | `transactionId` (unicidad y búsqueda por referencia) |
 | Cobro | `CHARGE#<chargeId>` | `CHARGE` | `transactionId` (para avisos de la pasarela que no traigan la referencia) |
-| Cliente | `CUSTOMER#<correo normalizado>` | `CUSTOMER` | `customerId`, nombre, teléfono, primera y última compra |
-| Idempotencia | `IDEMPOTENCY#<clave>` | `IDEMPOTENCY` | `requestHash`, `transactionId`, `expiresAt` (24 h) |
+| Cliente | `CUSTOMER#<correo normalizado>` | `CUSTOMER` | `customerId` (`CUS-` y los 20 primeros caracteres de `sha256(correo normalizado)`: sale del correo, sin leer antes ni carrera entre dos primeras compras), nombre, teléfono, primera y última compra |
+| Idempotencia | `IDEMPOTENCY#<clave>` | `IDEMPOTENCY` | `requestHash`, `transactionId`, `expiresAt` (24 h; el TTL de DynamoDB tarda en borrar, así que una clave vencida se trata como inexistente) |
 
 Patrones de acceso (ninguno usa `Scan`; el rol de la función ni siquiera tiene ese permiso):
 
@@ -396,8 +397,8 @@ Patrones de acceso (ninguno usa `Scan`; el rol de la función ni siquiera tiene 
 | Leer una transacción con su entrega | `Query PK = TRANSACTION#<id>` (trae los dos ítems) | fuerte |
 | Buscar por referencia (consulta del pedido, webhook) | `GetItem REFERENCE#…` y luego la transacción | fuerte |
 | Resolver un pago (aprobar, rechazar, anular) | un `TransactWriteItems` condicionado al estado | — |
-| Transacciones pendientes para el barrido | `Query GSI1 PK = PENDING`, `SK < hace 2 minutos`, con límite | eventual |
-| Repetición de una petición de pago | `GetItem IDEMPOTENCY#…` (solo si la escritura chocó con esa clave) | fuerte |
+| Transacciones pendientes para el barrido | `Query GSI1 PK = PENDING`, `SK < hace 2 minutos`, con límite y cursor (el barrido recorre páginas) | eventual |
+| Repetición de una petición de pago | `GetItem IDEMPOTENCY#…` (antes de cotizar, y de nuevo si la escritura chocó con esa clave) | fuerte |
 
 El ítem de cada producto vive en una sola partición (`PRODUCT`): son seis ítems y se listan con una lectura.
 `stock` es lo disponible para vender: baja al apartar (transacción `PENDING`) y vuelve si el pago no se
@@ -482,6 +483,8 @@ la operación responde con el estado actual. Las reglas de qué paso es válido 
 **Quién cerró la transacción.** Cada cierre guarda `closedBy`:
 
 - `gateway`: el estado final lo informó la pasarela. Sus estados finales son definitivos y no se reabren.
+  La transacción lleva además `stockReserved`: el stock solo se devuelve si está apartado (un pago tardío sin
+  stock no devuelve bolsas que nunca se tomaron).
 - `store`: el cierre lo decidió la tienda sin un estado final de la pasarela. Pasa cuando la pasarela
   rechazó la petición de cobro, o cuando confirmó que la referencia no existe (ver «Pendientes sin cobro
   registrado»).
@@ -489,6 +492,10 @@ la operación responde con el estado actual. Las reglas de qué paso es válido 
 Si después llega un `APPROVED` de la pasarela para una transacción cerrada por la tienda, el aviso
 **gana**: la transacción pasa a `APPROVED` y se intenta volver a apartar el stock con la misma condición
 de siempre.
+
+Si lo que llega después es otro estado final de la pasarela (`DECLINED`, `VOIDED` o `ERROR`), el cierre de la
+tienda se corrige sin efectos: la transacción pasa a ese estado con `closedBy: gateway` (el stock ya se había
+devuelto) y desde ahí es definitiva.
 
 - Si alcanza, la entrega nace en `PREPARING`.
 - Si no alcanza, la entrega nace en `ON_HOLD` y se dispara una alarma (`PAID_WITHOUT_STOCK`). La SPA
@@ -501,7 +508,9 @@ Estados de la entrega que produce el backend: `PREPARING`, `ON_HOLD` y `CANCELLE
 
 ### Pagar (`POST /transactions`)
 
-1. Validar la petición en el borde (Zod) y armar la entrada del caso de uso.
+1. Validar la petición en el borde (Zod) y armar la entrada del caso de uso. Si la clave de idempotencia ya
+   existe, se responde antes de cotizar: la misma clave y el mismo cuerpo devuelven la transacción guardada
+   (con su estado de ahora) y otro cuerpo da `422`.
 2. Cotizar con los precios actuales (`ProductCatalog`) y comparar con `expectedTotalInCents`.
 3. `Transaction.place(...)`: transacción `PENDING` con referencia nueva, líneas con precio congelado,
    montos, cliente y dirección.
@@ -534,7 +543,7 @@ Es idempotente.
 ### Pendientes sin cobro registrado
 
 Si el paso 5 no obtuvo respuesta, la transacción queda `PENDING` sin `chargeId`. Lo normal es que el
-webhook la resuelva, porque trae la referencia. Si después de 30 minutos sigue así, el barrido le pregunta
+webhook la resuelva, porque trae la referencia. Si después de 2 minutos sigue así, el barrido le pregunta
 a la pasarela por la referencia:
 
 - **La encuentra**: adopta su `chargeId` y su estado.
@@ -548,6 +557,14 @@ a la pasarela por la referencia:
 Un cierre decidido por la tienda siempre deja abierta la vía para corregirse si la pasarela informa otra
 cosa.
 
+### El barrido
+
+Recorre las pendientes de la más vieja a la más nueva, por páginas, y revisa hasta `limit`. Antes de consultar
+a la pasarela toma con `claimGatewayCheck` una reserva de 5 minutos por transacción: la que ya se revisó
+(por el barrido o al leerla) se salta y se pasa a la siguiente. Así las que nunca se cierran (la pasarela no
+responde o no sabe buscar por referencia) no llenan el lote ni dejan sin revisar a las más nuevas. Una que
+falla se registra y las demás siguen.
+
 ## La pasarela (módulo `payments`)
 
 - **Llaves**: la privada (crear y consultar transacciones), el secreto de integridad (firmar cada cobro) y
@@ -557,14 +574,15 @@ cosa.
   también es configuración, nunca una constante.
 - **Firma de integridad**: SHA-256 de `referencia + montoEnCentavos + moneda + secretoDeIntegridad`.
 - **Tiempo límite** en cada llamada (`AbortSignal.timeout`, 8 s), por debajo del de la función.
-- **Respuestas validadas** con Zod: lo que no tenga la forma esperada es un error de infraestructura, no un
-  dato.
+- **Respuestas validadas** con Zod: una respuesta que no se puede leer cuenta como `unknown` (sin respuesta) y
+  se registra sin su cuerpo. El cliente de la pasarela no lanza por problemas de la pasarela: devuelve
+  `rejected` (4xx), `unknown` o `unsupported`.
 - **Traducción**: los estados de la pasarela (`PENDING`, `APPROVED`, `DECLINED`, `VOIDED`, `ERROR`) se
   traducen a los de la transacción en `charge-status.mapping.ts`. Ningún nombre de campo, estado o código
   de la pasarela sale de este módulo.
 - **Doble para desarrollo y pruebas**: `fake-gateway.api.ts` responde como el sandbox según la tarjeta
-  (`4242…` aprueba, `4111…` rechaza, cualquier otra da error, y una tarjeta extra que tarda, para el caso
-  lento). La configuración elige entre el doble y la pasarela real.
+  (token terminado en `4242` aprueba, `1111` rechaza, `0002` queda `PENDING` 45 s y luego aprueba, cualquier
+  otro termina en `ERROR`). La configuración elige entre el doble y la pasarela real.
 
 ### El webhook
 
