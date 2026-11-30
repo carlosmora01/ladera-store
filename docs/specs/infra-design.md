@@ -128,9 +128,10 @@ Cosas que harían fracasar la infraestructura aunque «despliegue»:
 | `ladera-store-<etapa>-api` | En cada despliegue de la etapa | Tres funciones, siembra, programador, API HTTP, alarmas y su tema SNS |
 | `ladera-store-<etapa>-web` | En cada despliegue de la etapa | Bucket, OAC, función de CloudFront, políticas de cabeceras, distribución y el permiso del rol de despliegue |
 
-Dependencias: `api` usa la tabla de `data`; `web` usa el dominio del API HTTP de `api`. CDK crea los
-_exports_ y el orden de despliegue. La tabla vive en su propia pila (y se retiene al borrarla) para poder
-destruir y recrear el API sin tocar los datos.
+Dependencias: `api` usa la tabla de `data`; `web` usa el dominio del API HTTP de `api`. CDK deduce el orden
+de despliegue, y la bandera `@aws-cdk/core:defaultCrossStackReferences: weak` de `cdk.json` hace que cada
+valor se lea con `Fn::GetStackOutput` (sin _exports_ de CloudFormation). La tabla vive en su propia pila (y
+se retiene al borrarla) para poder destruir y recrear el API sin tocar los datos.
 
 La variable `DEPLOY_TARGET` decide qué sintetiza la aplicación de CDK: `bootstrap` produce solo la pila
 `bootstrap`; `dev` o `prod`, solo las tres pilas de esa etapa. Así `cdk deploy --all` nunca despliega más
@@ -724,8 +725,10 @@ aws cloudformation describe-stacks --stack-name ladera-store-dev-api --query 'St
 **11. Verificar.**
 
 - `npm run smoke -w infra -- --site <SiteUrl> --api <ApiEndpoint>`: todo en `ok`.
-- A los 15 minutos, ninguna alarma en `ALARM`:
+- A los 20 minutos del primer despliegue, ninguna alarma en `ALARM`:
   `aws cloudwatch describe-alarms --alarm-name-prefix ladera-store-dev --state-value ALARM --query 'MetricAlarms[].AlarmName'`.
+  Hasta entonces `reconcile-heartbeat` puede seguir en `ALARM` (unos 15 a 20 minutos): necesita las primeras
+  métricas EMF del barrido. Es lo esperado, y SNS manda un correo al volver a OK.
 - En el navegador: portada, detalle de un café, carrito y pago con la tarjeta de prueba que aprueba; la
   consola sin errores de CSP.
 
