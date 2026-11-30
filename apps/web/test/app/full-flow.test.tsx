@@ -1,10 +1,8 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import { act, screen, waitFor } from '@testing-library/react';
 
-import { createFakePaymentGateway } from '../../src/adapters/fake/fake-payment-gateway.adapter';
 import { createFakeStoreApi } from '../../src/adapters/fake/fake-store-api.adapter';
 import { memoryStorage, type MemoryStorage } from '../../src/adapters/storage/memory.storage';
-import type { PaymentGateway } from '../../src/ports/payment-gateway.port';
 import { PAYMENT_TIMING } from '../../src/store/listeners/payment-watcher.listener';
 import { fillCard, fillDelivery, reachSummary, seedCart } from '../support/app-checkout-flow';
 import { GEISHA, PINK } from '../support/fake-store-harness';
@@ -19,24 +17,6 @@ const SLOW_CARD = '4000000000000002';
 // Un doble que tarda en resolver el pago.
 const fakeApi = (storage: MemoryStorage) =>
   createFakeStoreApi({ storage, latencyMs: 0, processingMs: 2_000 });
-
-/** Una pasarela que da contratos nuevos en cada consulta, como la real. */
-function freshTermsGateway(): PaymentGateway & { issued: () => number } {
-  const base = createFakePaymentGateway({ latencyMs: 0 });
-  let issued = 0;
-  return {
-    ...base,
-    issued: () => issued,
-    async getLegalTerms(signal) {
-      const terms = await base.getLegalTerms(signal);
-      issued += 1;
-      return {
-        endUserPolicy: { ...terms.endUserPolicy, token: `policy-${issued}` },
-        personalDataAuth: { ...terms.personalDataAuth, token: `data-${issued}` },
-      };
-    },
-  };
-}
 
 afterEach(() => {
   jest.useRealTimers();
@@ -72,13 +52,8 @@ describe('a purchase from start to end', () => {
     seedCart(storage, Date.now());
     const storeApi = fakeApi(storage);
     const placeOrder = jest.spyOn(storeApi, 'placeOrder');
-    const gateway = freshTermsGateway();
-    const { user, router, store } = renderApp({
-      path: '/carrito',
-      storage,
-      storeApi,
-      paymentGateway: gateway,
-    });
+    const getLegalTerms = jest.spyOn(storeApi, 'getLegalTerms');
+    const { user, router, store } = renderApp({ path: '/carrito', storage, storeApi });
     await reachSummary(user, { card: '4111111111111111' });
     await user.click(await payButton());
     expect(await screen.findByRole('heading', { name: 'Pago rechazado' })).toBeInTheDocument();
@@ -105,7 +80,7 @@ describe('a purchase from start to end', () => {
     const tokens = placeOrder.mock.calls.map(([request]) => request.payment.acceptanceToken);
     expect(tokens).toHaveLength(2);
     expect(new Set(tokens).size).toBe(2);
-    expect(gateway.issued()).toBeGreaterThanOrEqual(2);
+    expect(getLegalTerms.mock.calls.length).toBeGreaterThanOrEqual(2);
     const stock = (await storeApi.listProducts()).find((product) => product.id === PINK)?.stock;
     expect(stock).toBe(22);
   });

@@ -7,6 +7,9 @@ export const TEST_SECRETS = {
   eventsSecret: 'events-secret-for-tests',
 } as const;
 
+/** Una llave pública evidentemente falsa. */
+export const TEST_PUBLIC_KEY = 'public-key-for-tests';
+
 /** Una transacción tal como la responde la pasarela. */
 export const GATEWAY_TRANSACTION = {
   id: 'charge-123',

@@ -4,7 +4,7 @@ import { HttpGatewayApi } from '../../../../../../src/modules/payments/adapters/
 import { EnvGatewaySecrets } from '../../../../../../src/modules/payments/adapters/out/secrets/env-gateway.secrets.js';
 import type { GatewayCreateTransaction } from '../../../../../../src/modules/payments/application/ports/gateway-api.port.js';
 import { startGatewayStub, type GatewayStub } from '../../../../../support/gateway-stub.server.js';
-import { GATEWAY_TRANSACTION, TEST_SECRETS } from '../../../payments.fixtures.js';
+import { GATEWAY_TRANSACTION, TEST_PUBLIC_KEY, TEST_SECRETS } from '../../../payments.fixtures.js';
 
 const BODY: GatewayCreateTransaction = {
   acceptance_token: 'acceptance-token-for-tests',
@@ -26,6 +26,7 @@ describe('HttpGatewayApi against a local gateway stub', () => {
     stub = await startGatewayStub();
     api = new HttpGatewayApi({
       baseUrl: stub.baseUrl,
+      publicKey: TEST_PUBLIC_KEY,
       secrets: new EnvGatewaySecrets(TEST_SECRETS),
       timeoutMs: 5_000,
     });
@@ -82,6 +83,7 @@ describe('HttpGatewayApi against a local gateway stub', () => {
     // Responde mucho después del tiempo límite de este cliente: el resultado no depende del reloj.
     const impatient = new HttpGatewayApi({
       baseUrl: stub.baseUrl,
+      publicKey: TEST_PUBLIC_KEY,
       secrets: new EnvGatewaySecrets(TEST_SECRETS),
       timeoutMs: 100,
     });
@@ -160,6 +162,7 @@ describe('HttpGatewayApi against a local gateway stub', () => {
   it('accepts a base URL with a trailing slash', async () => {
     const trailing = new HttpGatewayApi({
       baseUrl: `${stub.baseUrl}/`,
+      publicKey: TEST_PUBLIC_KEY,
       secrets: new EnvGatewaySecrets(TEST_SECRETS),
     });
     stub.reply({ status: 200, body: { data: GATEWAY_TRANSACTION } });

@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 
 import { describe, expect, it } from '@jest/globals';
 
-import { expectInOrder, runBlock, stepRunning, steps, workflow } from './deploy-workflow.parse.js';
+import { expectInOrder, read, runBlock, stepRunning, steps, workflow } from './deploy-workflow.parse.js';
 
 describe('deploy.yml', () => {
   it('deploys with OIDC and never with access keys', () => {
@@ -143,6 +143,16 @@ describe('deploy.yml', () => {
     }
     expect(workflow).toContain('VITE_PAYMENT_GATEWAY_BASE_URL: ${{ secrets.PAYMENT_GATEWAY_BASE_URL }}');
     expect(workflow).toContain('VITE_PAYMENT_GATEWAY_PUBLIC_KEY: ${{ secrets.PAYMENT_GATEWAY_PUBLIC_KEY }}');
+  });
+
+  it('passes the gateway public key to the deploy step, and an example key to the CI synthesis', () => {
+    const deploy = stepRunning('npm run cdk -w infra');
+
+    expect(deploy).toContain('PAYMENT_GATEWAY_PUBLIC_KEY: ${{ secrets.PAYMENT_GATEWAY_PUBLIC_KEY }}');
+    expect(steps[0]).toContain('PAYMENT_GATEWAY_PUBLIC_KEY');
+    expect(read('../../../.github/workflows/ci.yml')).toContain(
+      'PAYMENT_GATEWAY_PUBLIC_KEY: example-public-key',
+    );
   });
 
   it('keeps the secrets out of the job env so npm ci never sees them', () => {

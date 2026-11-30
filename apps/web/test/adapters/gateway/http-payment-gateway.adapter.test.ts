@@ -1,80 +1,10 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
 
-import { GatewayError } from '../../../src/ports/port.errors';
-import { failureOf } from '../../support/failure-of';
-import {
-  KEY,
-  MINUTE,
-  NOW,
-  card,
-  merchantInfo,
-  merchantInfoWith,
-  setup,
-  tokenResponse,
-} from '../../support/gateway-views';
+import { KEY, MINUTE, NOW, card, setup, tokenResponse } from '../../support/gateway-views';
 import { sentJson } from '../../support/scripted-fetch';
 
 afterEach(() => {
   jest.useRealTimers();
-});
-
-describe('getLegalTerms', () => {
-  it('getLegalTerms asks for the merchant by its public key and maps both contracts', async () => {
-    const { gateway, fetchFn } = setup([{ json: merchantInfo }]);
-
-    const terms = await gateway.getLegalTerms();
-
-    expect(terms).toEqual({
-      endUserPolicy: {
-        token: 'fake-end-user-policy',
-        permalink: 'https://example.com/legal/reglamento-de-prueba.pdf',
-      },
-      personalDataAuth: {
-        token: 'fake-personal-data-auth',
-        permalink: 'https://example.com/legal/datos-personales-de-prueba.pdf',
-      },
-    });
-    const [call] = fetchFn.calls;
-    expect(call?.url).toBe(`https://sandbox.test/v1/merchants/${KEY}`);
-    expect(call?.init).toMatchObject({ method: 'GET' });
-    expect(call?.init.body).toBeUndefined();
-  });
-
-  it('getLegalTerms sends no custom request header, so a browser needs no preflight', async () => {
-    const { gateway, fetchFn } = setup([{ json: merchantInfo }]);
-
-    await gateway.getLegalTerms();
-
-    expect(fetchFn.calls[0]?.init.headers).toEqual({ Accept: 'application/json' });
-  });
-
-  it('a javascript: permalink is invalid-response', async () => {
-    const { gateway } = setup([{ json: merchantInfoWith('javascript:alert(1)') }]);
-
-    const error = await failureOf(gateway.getLegalTerms());
-
-    expect(error).toBeInstanceOf(GatewayError);
-    expect(error).toMatchObject({ reason: 'invalid-response' });
-  });
-
-  it('a permalink that is not https or a body without the contracts is invalid-response', async () => {
-    const insecure = merchantInfoWith(undefined, 'http://example.com/legal.pdf');
-    const { gateway } = setup([{ json: insecure }, { json: { data: {} } }, { json: { data: null } }]);
-
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      await expect(gateway.getLegalTerms()).rejects.toMatchObject({ reason: 'invalid-response' });
-    }
-  });
-
-  it('a 4xx is rejected and a 5xx is network', async () => {
-    const { gateway } = setup([
-      { status: 401, json: { error: { type: 'INPUT_VALIDATION_ERROR' } } },
-      { status: 503, json: { message: 'unavailable' } },
-    ]);
-
-    await expect(gateway.getLegalTerms()).rejects.toMatchObject({ reason: 'rejected' });
-    await expect(gateway.getLegalTerms()).rejects.toMatchObject({ reason: 'network' });
-  });
 });
 
 describe('tokenizeCard', () => {
@@ -185,23 +115,19 @@ describe('tokenizeCard', () => {
 });
 
 describe('the base URL', () => {
-  it('the gateway adapter calls {base}/merchants/{key} and {base}/tokens/cards on a base that already has /v1', async () => {
-    const { gateway, fetchFn } = setup([{ json: merchantInfo }, { status: 201, json: tokenResponse() }]);
+  it('the gateway adapter calls {base}/tokens/cards on a base that already has /v1', async () => {
+    const { gateway, fetchFn } = setup([{ status: 201, json: tokenResponse() }]);
 
-    await gateway.getLegalTerms();
     await gateway.tokenizeCard(card);
 
-    expect(fetchFn.calls.map((call) => call.url)).toEqual([
-      `https://sandbox.test/v1/merchants/${KEY}`,
-      'https://sandbox.test/v1/tokens/cards',
-    ]);
+    expect(fetchFn.calls.map((call) => call.url)).toEqual(['https://sandbox.test/v1/tokens/cards']);
   });
 
   it('strips a trailing slash from the base', async () => {
-    const { gateway, fetchFn } = setup([{ json: merchantInfo }], 'https://sandbox.test/v1/');
+    const { gateway, fetchFn } = setup([{ status: 201, json: tokenResponse() }], 'https://sandbox.test/v1/');
 
-    await gateway.getLegalTerms();
+    await gateway.tokenizeCard(card);
 
-    expect(fetchFn.calls[0]?.url).toBe(`https://sandbox.test/v1/merchants/${KEY}`);
+    expect(fetchFn.calls[0]?.url).toBe('https://sandbox.test/v1/tokens/cards');
   });
 });

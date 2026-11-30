@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { buildPlaceOrderRequest } from '../../src/domain/checkout';
 import { fingerprintOf } from '../../src/domain/fingerprint';
-import { ConnectionError, GatewayError, StoreApiError } from '../../src/ports/port.errors';
+import { ConnectionError, StoreApiError } from '../../src/ports/port.errors';
 import { api } from '../../src/store/api';
 import { cartActions } from '../../src/store/cart.slice';
 import { checkoutActions } from '../../src/store/checkout.slice';
@@ -106,7 +106,7 @@ const termsWith = (n: number) => ({
 describe('payOrder: the acceptance tokens', () => {
   it('two consecutive payments never send the same token', async () => {
     const stub = makeStubPorts();
-    stub.paymentGateway.getLegalTerms.mockResolvedValueOnce(termsWith(1)).mockResolvedValueOnce(termsWith(2));
+    stub.storeApi.getLegalTerms.mockResolvedValueOnce(termsWith(1)).mockResolvedValueOnce(termsWith(2));
     stub.storeApi.placeOrder.mockRejectedValueOnce(new StoreApiError('INVALID_ORDER', 400));
     const { store } = makeTestStore({ stub });
     await prepareCheckout(store);
@@ -122,35 +122,35 @@ describe('payOrder: the acceptance tokens', () => {
       ['accept-1', 'personal-1'],
       ['accept-2', 'personal-2'],
     ]);
-    expect(stub.paymentGateway.getLegalTerms).toHaveBeenCalledTimes(2);
+    expect(stub.storeApi.getLegalTerms).toHaveBeenCalledTimes(2);
   });
 
   it('reads the contracts again even when they are cached', async () => {
     const stub = makeStubPorts();
-    stub.paymentGateway.getLegalTerms.mockResolvedValueOnce(termsWith(1)).mockResolvedValueOnce(termsWith(2));
+    stub.storeApi.getLegalTerms.mockResolvedValueOnce(termsWith(1)).mockResolvedValueOnce(termsWith(2));
     const { store } = makeTestStore({ stub });
     await prepareCheckout(store);
     await store.dispatch(api.endpoints.getLegalTerms.initiate());
-    expect(stub.paymentGateway.getLegalTerms).toHaveBeenCalledTimes(1);
+    expect(stub.storeApi.getLegalTerms).toHaveBeenCalledTimes(1);
 
     await store.dispatch(payOrder());
 
-    expect(stub.paymentGateway.getLegalTerms).toHaveBeenCalledTimes(2);
+    expect(stub.storeApi.getLegalTerms).toHaveBeenCalledTimes(2);
     expect(stub.storeApi.placeOrder.mock.calls[0]?.[0].payment.acceptanceToken).toBe('accept-2');
   });
 
   it('does not ask for new tokens when it resends an attempt in flight', async () => {
     const stub = makeStubPorts();
-    stub.paymentGateway.getLegalTerms.mockResolvedValue(termsWith(1));
+    stub.storeApi.getLegalTerms.mockResolvedValue(termsWith(1));
     stub.storeApi.placeOrder.mockRejectedValueOnce(new ConnectionError('network'));
     const { store } = makeTestStore({ stub });
     await prepareCheckout(store);
     await store.dispatch(payOrder());
-    stub.paymentGateway.getLegalTerms.mockResolvedValue(termsWith(2));
+    stub.storeApi.getLegalTerms.mockResolvedValue(termsWith(2));
 
     await store.dispatch(payOrder());
 
-    expect(stub.paymentGateway.getLegalTerms).toHaveBeenCalledTimes(1);
+    expect(stub.storeApi.getLegalTerms).toHaveBeenCalledTimes(1);
     const [first, second] = stub.storeApi.placeOrder.mock.calls;
     expect(second?.[0]).toEqual(first?.[0]);
     expect(second?.[0].payment.acceptanceToken).toBe('accept-1');
@@ -158,7 +158,7 @@ describe('payOrder: the acceptance tokens', () => {
 
   it('sends nothing when the contracts cannot be read, and lets the person try again', async () => {
     const stub = makeStubPorts();
-    stub.paymentGateway.getLegalTerms.mockRejectedValueOnce(new GatewayError('network'));
+    stub.storeApi.getLegalTerms.mockRejectedValueOnce(new ConnectionError('network'));
     const { store } = makeTestStore({ stub });
     await prepareCheckout(store);
 

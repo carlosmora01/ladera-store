@@ -10,7 +10,7 @@ import { resolveLambdaAssets } from '../../src/config/lambda-assets.js';
 import type { FunctionPart, Stage } from '../../src/config/names.js';
 import { STAGE_SETTINGS } from '../../src/config/stage-settings.js';
 import { iamStatements, type IamStatement } from './template-queries.js';
-import { newTestStack, STUB_ASSETS_DIR, TEST_GATEWAY_BASE_URL } from './test-app.js';
+import { newTestStack, STUB_ASSETS_DIR, TEST_GATEWAY_BASE_URL, TEST_GATEWAY_PUBLIC_KEY } from './test-app.js';
 
 export interface ApiFunctionsFixture {
   readonly stack: Stack;
@@ -31,6 +31,7 @@ export function buildApiFunctionsFixture(
     settings: STAGE_SETTINGS[stage],
     table,
     gatewayBaseUrl: TEST_GATEWAY_BASE_URL,
+    gatewayPublicKey: TEST_GATEWAY_PUBLIC_KEY,
     assets: resolveLambdaAssets(assetsDir),
   });
   return { stack, table, functions, template: Template.fromStack(stack) };

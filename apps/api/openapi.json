@@ -1515,6 +1515,73 @@
         "tags": ["transactions"]
       }
     },
+    "/api/v1/checkout/terms": {
+      "get": {
+        "operationId": "AcceptanceTermsController_terms",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The terms.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "endUserPolicy": {
+                      "type": "object",
+                      "properties": {
+                        "token": { "type": "string", "minLength": 1 },
+                        "permalink": { "type": "string", "format": "uri" }
+                      },
+                      "required": ["token", "permalink"],
+                      "additionalProperties": false
+                    },
+                    "personalDataAuth": {
+                      "type": "object",
+                      "properties": {
+                        "token": { "type": "string", "minLength": 1 },
+                        "permalink": { "type": "string", "format": "uri" }
+                      },
+                      "required": ["token", "permalink"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["endUserPolicy", "personalDataAuth"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "PAYMENT_GATEWAY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": { "type": "string" },
+                        "message": { "type": "string" },
+                        "details": { "type": "object", "additionalProperties": {} },
+                        "requestId": { "type": "string" }
+                      },
+                      "required": ["code", "message", "requestId"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "The terms to accept before paying, with single-use tokens: every call asks the gateway for new ones.",
+        "tags": ["checkout"]
+      }
+    },
     "/api/v1/webhooks/payment-gateway": {
       "post": {
         "operationId": "GatewayWebhookController_receive",

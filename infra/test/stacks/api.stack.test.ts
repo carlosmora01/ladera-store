@@ -22,6 +22,7 @@ import {
   TEST_ACCOUNT,
   TEST_ALERT_EMAIL,
   TEST_GATEWAY_BASE_URL,
+  TEST_GATEWAY_PUBLIC_KEY,
   newTestApp,
 } from '../support/test-app.js';
 
@@ -44,6 +45,7 @@ beforeAll(() => {
     settings: STAGE_SETTINGS.dev,
     table: data.table,
     gatewayBaseUrl: TEST_GATEWAY_BASE_URL,
+    gatewayPublicKey: TEST_GATEWAY_PUBLIC_KEY,
     alertEmail: TEST_ALERT_EMAIL,
     assets: resolveLambdaAssets(STUB_ASSETS_DIR),
   });

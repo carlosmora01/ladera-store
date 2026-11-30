@@ -1,4 +1,4 @@
-import { CARD_TOKEN_MAX_AGE_MS, type CardSummary, type LegalTerms } from '../../domain/checkout';
+import { CARD_TOKEN_MAX_AGE_MS, type CardSummary } from '../../domain/checkout';
 import { detectBrand, lastFour } from '../../domain/card';
 import { validateCard, type CardForm } from '../../domain/validation';
 import { GatewayError } from '../../ports/port.errors';
@@ -9,18 +9,7 @@ const TOKEN_PATTERN = /^tok_fake_[a-z0-9]{8}_(\d{4})$/;
 /** Los cuatro últimos dígitos que lleva un token del doble; `null` si el token no es del doble. */
 export const fakeTokenLast4 = (token: string): string | null => TOKEN_PATTERN.exec(token)?.[1] ?? null;
 
-const legalTerms = (): LegalTerms => ({
-  endUserPolicy: {
-    token: 'fake-end-user-policy',
-    permalink: 'https://example.com/legal/reglamento-de-prueba.pdf',
-  },
-  personalDataAuth: {
-    token: 'fake-personal-data-auth',
-    permalink: 'https://example.com/legal/datos-personales-de-prueba.pdf',
-  },
-});
-
-type GatewayOperation = 'tokenizeCard' | 'getLegalTerms';
+type GatewayOperation = 'tokenizeCard';
 
 export type FakePaymentGateway = PaymentGateway & {
   failNext(operation: GatewayOperation, times?: number): void;
@@ -51,12 +40,6 @@ export function createFakePaymentGateway(
   return {
     failNext(operation, times = 1) {
       failures.set(operation, (failures.get(operation) ?? 0) + times);
-    },
-
-    async getLegalTerms(signal) {
-      await pause(signal);
-      failIfScheduled('getLegalTerms');
-      return legalTerms();
     },
 
     async tokenizeCard(card: CardForm, signal): Promise<CardSummary> {

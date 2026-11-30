@@ -31,6 +31,7 @@ describe('payments wiring', () => {
     const config = loadAppConfig({
       PAYMENT_GATEWAY_MODE: 'live',
       PAYMENT_GATEWAY_BASE_URL: 'https://gateway.example.test/v1',
+      PAYMENT_GATEWAY_PUBLIC_KEY: 'public-key-for-tests',
       PAYMENT_GATEWAY_SECRETS_SOURCE: 'ssm',
       PAYMENT_GATEWAY_PRIVATE_KEY_PARAM: '/ladera/dev/gateway/private-key',
       PAYMENT_GATEWAY_INTEGRITY_SECRET_PARAM: '/ladera/dev/gateway/integrity-secret',
@@ -51,7 +52,15 @@ describe('payments wiring', () => {
     );
   });
 
-  it('builds the four use cases of the module', () => {
+  it('refuses live mode without a public key', () => {
+    const { gateway } = loadAppConfig({});
+
+    expect(() =>
+      createPaymentsAdapters({ ...gateway, mode: 'live', baseUrl: 'https://gateway.example.test/v1' }, deps),
+    ).toThrow('PAYMENT_GATEWAY_PUBLIC_KEY');
+  });
+
+  it('builds the five use cases of the module', () => {
     const useCases = buildPaymentsUseCases({
       ...createPaymentsAdapters(loadAppConfig({}).gateway, deps),
       hasher: new NodeHasher(),

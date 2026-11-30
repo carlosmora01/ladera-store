@@ -11,6 +11,8 @@ export interface AppConfig {
   gateway: {
     mode: 'fake' | 'live';
     baseUrl?: string;
+    /** La llave pública de la pasarela; obligatoria con `mode: 'live'`. */
+    publicKey?: string;
     environment: 'test' | 'prod';
     /** El `environment` que deben traer los avisos de la pasarela; por omisión, `environment`. */
     eventsEnvironment: string;

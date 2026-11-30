@@ -2,17 +2,10 @@ import type { z } from 'zod';
 
 import type { GatewayTransaction } from '../../../application/ports/gateway-api.port.js';
 import { cardOf } from '../../../domain/charge.value-object.js';
+import { parseResponse } from './gateway-response.parser.js';
 import { listSchema, singleSchema, transactionSchema } from './gateway-transaction.schemas.js';
 
 type RawTransaction = z.output<typeof transactionSchema>;
-
-function parse<T>(schema: z.ZodType<T>, body: unknown): T {
-  const parsed = schema.safeParse(body);
-  if (parsed.success) return parsed.data;
-  // El error lista las rutas que fallaron, sin sus valores.
-  const fields = [...new Set(parsed.error.issues.map((issue) => issue.path.map(String).join('.')))];
-  throw new Error(`Unexpected response from the payment gateway (${fields.join(', ') || 'response'}).`);
-}
 
 function translate({
   id,
@@ -25,15 +18,15 @@ function translate({
 }
 
 export function toGatewayTransaction(raw: unknown): GatewayTransaction {
-  return translate(parse(transactionSchema, raw));
+  return translate(parseResponse(transactionSchema, raw));
 }
 
 /** El cuerpo de una respuesta con una transacción (`{ data: {...} }`). */
 export function fromTransactionResponse(body: unknown): GatewayTransaction {
-  return translate(parse(singleSchema, body).data);
+  return translate(parseResponse(singleSchema, body).data);
 }
 
 /** El cuerpo de una respuesta con una lista de transacciones (`{ data: [...] }`). */
 export function fromTransactionListResponse(body: unknown): GatewayTransaction[] {
-  return parse(listSchema, body).data.map(translate);
+  return parseResponse(listSchema, body).data.map(translate);
 }

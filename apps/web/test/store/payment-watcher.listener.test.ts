@@ -116,11 +116,11 @@ describe('payment watcher: settling', () => {
     await prepareCheckout(store);
     await store.dispatch(api.endpoints.getLegalTerms.initiate());
     await store.dispatch(payOrder());
-    const reads = stub.paymentGateway.getLegalTerms.mock.calls.length;
+    const reads = stub.storeApi.getLegalTerms.mock.calls.length;
 
     await waitUntil(() => store.getState().payment.lastSettled !== null);
 
-    await waitUntil(() => stub.paymentGateway.getLegalTerms.mock.calls.length > reads);
+    await waitUntil(() => stub.storeApi.getLegalTerms.mock.calls.length > reads);
   });
 
   it('a store rebuilt from storage with a current payment settles it without the UI', async () => {

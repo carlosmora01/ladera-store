@@ -6,7 +6,12 @@ import { ChargeCard } from '../../../../../src/modules/payments/application/use-
 import { NodeHasher } from '../../../../../src/shared/adapters/out/node.hasher.js';
 import { startGatewayStub, type GatewayStub } from '../../../../support/gateway-stub.server.js';
 import { MemoryLogger } from '../../../../support/memory.logger.js';
-import { CHARGE_REQUEST, GATEWAY_TRANSACTION, TEST_SECRETS } from '../../payments.fixtures.js';
+import {
+  CHARGE_REQUEST,
+  GATEWAY_TRANSACTION,
+  TEST_PUBLIC_KEY,
+  TEST_SECRETS,
+} from '../../payments.fixtures.js';
 
 // sha256('LAD-7K2Q9DXM4P' + '32790000' + 'COP' + 'integrity-secret-for-tests')
 const EXPECTED_SIGNATURE = '3a573697495ec1e6862e106f68f2f9918516db568c474caefb1987d19d3bf99f';
@@ -21,9 +26,19 @@ describe('ChargeCard', () => {
     stub = await startGatewayStub();
     logger = new MemoryLogger();
     const secrets = new EnvGatewaySecrets(TEST_SECRETS);
-    const api = new HttpGatewayApi({ baseUrl: stub.baseUrl, secrets, timeoutMs: 5_000 });
+    const api = new HttpGatewayApi({
+      baseUrl: stub.baseUrl,
+      publicKey: TEST_PUBLIC_KEY,
+      secrets,
+      timeoutMs: 5_000,
+    });
     chargeCard = new ChargeCard(api, secrets, new NodeHasher(), logger);
-    const impatient = new HttpGatewayApi({ baseUrl: stub.baseUrl, secrets, timeoutMs: 100 });
+    const impatient = new HttpGatewayApi({
+      baseUrl: stub.baseUrl,
+      publicKey: TEST_PUBLIC_KEY,
+      secrets,
+      timeoutMs: 100,
+    });
     impatientChargeCard = new ChargeCard(impatient, secrets, new NodeHasher(), logger);
   });
 
@@ -112,6 +127,7 @@ describe('ChargeCard', () => {
   it('rejects without sending anything when the integrity secret cannot be read', async () => {
     const broken = new ChargeCard(
       {
+        getMerchantTerms: () => Promise.reject(new Error('not used')),
         createTransaction: () => Promise.reject(new Error('not reached')),
         getTransaction: () => Promise.reject(new Error('not used')),
         findByReference: () => Promise.reject(new Error('not used')),

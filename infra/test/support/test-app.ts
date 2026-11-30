@@ -17,6 +17,7 @@ export const TEST_REPOSITORY = 'example-owner/ladera-store';
 export const TEST_SUBJECT_PREFIX = `repo:${TEST_REPOSITORY}`;
 export const TEST_IMMUTABLE_SUBJECT_PREFIX = 'repo:example-owner@123456/ladera-store@7654321';
 export const TEST_GATEWAY_BASE_URL = 'https://api.payment-gateway.example/v1';
+export const TEST_GATEWAY_PUBLIC_KEY = 'example-public-key';
 export const TEST_GATEWAY_ORIGIN = 'https://api.payment-gateway.example';
 export const TEST_DOMAIN = 'example.com';
 export const TEST_HOSTED_ZONE_ID = 'Z0000000000EXAMPLE';
@@ -58,6 +59,7 @@ export function testStageConfig(overrides: Partial<StageDeployConfig> = {}): Sta
     account: TEST_ACCOUNT,
     alertEmail: TEST_ALERT_EMAIL,
     gatewayBaseUrl: TEST_GATEWAY_BASE_URL,
+    gatewayPublicKey: TEST_GATEWAY_PUBLIC_KEY,
     gatewayOrigin: TEST_GATEWAY_ORIGIN,
     lambdaAssetsDir: STUB_ASSETS_DIR,
     customDomain: undefined,

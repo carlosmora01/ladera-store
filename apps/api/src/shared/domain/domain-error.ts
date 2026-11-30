@@ -1,6 +1,7 @@
 // Un error de negocio como dato: viaja por el carril `Err`; `code` es estable y `kind` decide el estado HTTP.
 
-export type DomainErrorKind = 'validation' | 'not_found' | 'conflict' | 'unprocessable' | 'unauthorized';
+export type DomainErrorKind =
+  'validation' | 'not_found' | 'conflict' | 'unprocessable' | 'unauthorized' | 'unavailable';
 
 export interface DomainError<C extends string = string> {
   readonly code: C;

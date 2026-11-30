@@ -48,6 +48,7 @@ export function makeStubPorts(): {
 } {
   const storeApi: StubStoreApi = {
     listProducts: jest.fn<StoreApi['listProducts']>().mockResolvedValue([...FAKE_CATALOG]),
+    getLegalTerms: jest.fn<StoreApi['getLegalTerms']>().mockResolvedValue(STUB_LEGAL_TERMS),
     quoteOrder: jest.fn<StoreApi['quoteOrder']>().mockResolvedValue(STUB_QUOTE),
     placeOrder: jest
       .fn<StoreApi['placeOrder']>()
@@ -56,7 +57,6 @@ export function makeStubPorts(): {
     lookUpTransaction: jest.fn<StoreApi['lookUpTransaction']>().mockResolvedValue(makeTransaction()),
   };
   const paymentGateway: StubPaymentGateway = {
-    getLegalTerms: jest.fn<PaymentGateway['getLegalTerms']>().mockResolvedValue(STUB_LEGAL_TERMS),
     tokenizeCard: jest.fn<PaymentGateway['tokenizeCard']>().mockResolvedValue(makeCardSummary()),
   };
   return { storeApi, paymentGateway, ports: { storeApi, paymentGateway } };

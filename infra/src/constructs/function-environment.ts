@@ -4,6 +4,7 @@ export interface FunctionEnvironmentInput {
   readonly stage: Stage;
   readonly tableName: string;
   readonly gatewayBaseUrl: string;
+  readonly gatewayPublicKey: string;
   readonly withOriginVerify: boolean;
 }
 
@@ -16,6 +17,7 @@ export function buildFunctionEnvironment(input: FunctionEnvironmentInput): Recor
     TABLE_NAME: input.tableName,
     PAYMENT_GATEWAY_MODE: 'live',
     PAYMENT_GATEWAY_BASE_URL: input.gatewayBaseUrl,
+    PAYMENT_GATEWAY_PUBLIC_KEY: input.gatewayPublicKey,
     PAYMENT_GATEWAY_ENVIRONMENT: 'test',
     PAYMENT_GATEWAY_SECRETS_SOURCE: 'ssm',
     PAYMENT_GATEWAY_PRIVATE_KEY_PARAM: parameters.privateKey,
