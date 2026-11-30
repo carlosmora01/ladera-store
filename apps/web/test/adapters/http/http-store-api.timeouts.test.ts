@@ -18,7 +18,7 @@ describe('a signal from the caller', () => {
       (api, signal) => api.placeOrder(placeRequest, 'key-1', signal),
       (api, signal) => api.getTransaction('tx-1', signal),
       (api, signal) =>
-        api.lookUpTransaction({ reference: 'LAD-7K2Q9DXM4P', email: 'ana@correo.com' }, signal),
+        api.lookUpTransaction({ reference: 'LAD-7K2Q9DXM4P', email: 'ana@example.com' }, signal),
     ];
 
     for (const call of calls) {
@@ -55,7 +55,7 @@ describe('timeouts', () => {
       (api: StoreApi) => api.listProducts(),
       (api: StoreApi) => api.quoteOrder([{ productId: 'pink-bourbon-huila', quantity: 1 }]),
       (api: StoreApi) => api.getTransaction('x'),
-      (api: StoreApi) => api.lookUpTransaction({ reference: 'LAD-7K2Q9DXM4P', email: 'ana@correo.com' }),
+      (api: StoreApi) => api.lookUpTransaction({ reference: 'LAD-7K2Q9DXM4P', email: 'ana@example.com' }),
     ]) {
       const other = await abortedAt(call, 10_000);
       expect(other).toMatchObject({ before: false, after: true });

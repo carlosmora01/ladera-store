@@ -15,7 +15,7 @@ export const CARD = { number: CARD_NUMBER, cvc: CVC };
 
 export const DELIVERY: DeliveryForm = {
   fullName: 'Ana Gómez',
-  email: 'ana@correo.com',
+  email: 'ana@example.com',
   phone: '300 123 4567',
   address: 'Calle 10 # 5-20',
   addressDetail: '',

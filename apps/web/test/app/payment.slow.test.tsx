@@ -89,7 +89,7 @@ describe('a slow payment', () => {
     await waitFor(() => {
       expect(screen.getByLabelText('Referencia')).toHaveValue(transaction.reference);
     });
-    expect(screen.getByLabelText('Correo de la compra')).toHaveValue('Ana@Correo.com');
+    expect(screen.getByLabelText('Correo de la compra')).toHaveValue('Ana@Example.com');
   });
 
   it("somebody else's pending payment is slow from the first render", async () => {

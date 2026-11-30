@@ -3,7 +3,7 @@ import { describe, expect, it, jest } from '@jest/globals';
 import { buildPorts } from '../../src/app/build-ports';
 import { FAKE_CATALOG } from '../../src/adapters/fake/fake-catalog.seed';
 import { memoryStorage } from '../../src/adapters/storage/memory.storage';
-import type { WebConfig } from '../../src/config/web-config';
+import { PUBLIC_SANDBOX_KEY_PREFIX, type WebConfig } from '../../src/config/web-config';
 import { scriptedFetch } from '../support/scripted-fetch';
 
 const NOW = Date.parse('2026-11-30T15:00:00Z');
@@ -32,7 +32,7 @@ describe('buildPorts', () => {
         paymentGateway: {
           kind: 'http',
           baseUrl: 'https://gateway.example.invalid/v1',
-          publicKey: 'pub_test_x',
+          publicKey: `${PUBLIC_SANDBOX_KEY_PREFIX}x`,
         },
       },
       { fetch: scripted, storage, now: () => NOW },

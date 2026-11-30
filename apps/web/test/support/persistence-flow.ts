@@ -63,6 +63,6 @@ export async function fillEverything(options: { remember?: boolean } = {}) {
   );
   attemptStart(store);
   store.dispatch(paymentStarted(makeCurrentPayment({ startedAt: TEST_NOW })));
-  store.dispatch(orderActions.queryChanged({ reference: 'LAD-7K2Q9DXM4P', email: 'ana@correo.com' }));
+  store.dispatch(orderActions.queryChanged({ reference: 'LAD-7K2Q9DXM4P', email: 'ana@example.com' }));
   return made;
 }

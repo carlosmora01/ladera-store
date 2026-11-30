@@ -76,7 +76,7 @@ describe('the routes', () => {
       {
         items: [{ productId: 'pink-bourbon-huila', quantity: 1 }],
         expectedTotalInCents: quote.totalInCents,
-        customer: { fullName: 'Ana Gómez', email: 'ana@correo.com', phone: '3112345678' },
+        customer: { fullName: 'Ana Gómez', email: 'ana@example.com', phone: '3112345678' },
         shipping: { address: 'Calle 10 # 5-20', city: 'Medellín', region: 'Antioquia' },
         payment: {
           cardToken: 'tok_fake_abcd1234_4242',

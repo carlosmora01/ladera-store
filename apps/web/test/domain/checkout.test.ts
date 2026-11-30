@@ -44,7 +44,7 @@ const acceptance: Acceptance = {
 
 const delivery: DeliveryForm = {
   fullName: 'Ana Gómez',
-  email: 'ana@correo.com',
+  email: 'ana@example.com',
   phone: '311 234 5678',
   address: 'Calle 10 # 5-20',
   addressDetail: 'Apto 301',
@@ -61,7 +61,7 @@ describe('buildPlaceOrderRequest', () => {
     expect(request).toEqual({
       items: [{ productId: 'pink-bourbon-huila', quantity: 2 }],
       expectedTotalInCents: 14_790_000,
-      customer: { fullName: 'Ana Gómez', email: 'ana@correo.com', phone: '3112345678' },
+      customer: { fullName: 'Ana Gómez', email: 'ana@example.com', phone: '3112345678' },
       shipping: {
         address: 'Calle 10 # 5-20',
         addressDetail: 'Apto 301',
@@ -118,7 +118,7 @@ describe('buildPlaceOrderRequest', () => {
       delivery: {
         ...delivery,
         fullName: '  Ana Gómez ',
-        email: ' ana@correo.com ',
+        email: ' ana@example.com ',
         address: ' Calle 10 # 5-20 ',
         addressDetail: ' Apto 301 ',
         city: ' Medellín ',
@@ -126,7 +126,11 @@ describe('buildPlaceOrderRequest', () => {
       card,
       acceptance,
     });
-    expect(request.customer).toEqual({ fullName: 'Ana Gómez', email: 'ana@correo.com', phone: '3112345678' });
+    expect(request.customer).toEqual({
+      fullName: 'Ana Gómez',
+      email: 'ana@example.com',
+      phone: '3112345678',
+    });
     expect(request.shipping).toEqual({
       address: 'Calle 10 # 5-20',
       addressDetail: 'Apto 301',

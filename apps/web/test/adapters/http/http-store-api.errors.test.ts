@@ -202,8 +202,8 @@ describe('what the errors say', () => {
     const leaky = {
       error: {
         code: 'TRANSACTION_NOT_FOUND',
-        message: 'No transaction for ana@correo.com',
-        details: { email: 'ana@correo.com', cardToken: 'tok_fake_abcd1234_4242' },
+        message: 'No transaction for ana@example.com',
+        details: { email: 'ana@example.com', cardToken: 'tok_fake_abcd1234_4242' },
         requestId: 'req-1',
       },
     };
@@ -212,21 +212,21 @@ describe('what the errors say', () => {
       {
         status: 400,
         json: errorBody('VALIDATION_FAILED', {
-          issues: [{ path: 'customer.email', message: 'ana@correo.com' }],
+          issues: [{ path: 'customer.email', message: 'ana@example.com' }],
         }),
       },
-      { fails: new TypeError('Failed to fetch https://example.com/?email=ana@correo.com') },
+      { fails: new TypeError('Failed to fetch https://example.com/?email=ana@example.com') },
     ]);
 
     const errors = [
-      await failureOf(api.lookUpTransaction({ reference: 'LAD-7K2Q9DXM4P', email: 'ana@correo.com' })),
+      await failureOf(api.lookUpTransaction({ reference: 'LAD-7K2Q9DXM4P', email: 'ana@example.com' })),
       await failureOf(api.placeOrder(placeRequest, 'key-1')),
       await failureOf(api.placeOrder(placeRequest, 'key-2')),
     ];
 
     for (const error of errors) {
       const text = `${error.message} ${error.stack ?? ''} ${JSON.stringify(error)}`;
-      expect(text).not.toContain('ana@correo.com');
+      expect(text).not.toContain('ana@example.com');
       expect(text).not.toContain('tok_fake_abcd1234_4242');
     }
   });

@@ -66,7 +66,7 @@ describe('endpoints', () => {
     const transaction = makeTransaction({ status: 'APPROVED' });
     stub.storeApi.getTransaction.mockResolvedValue(transaction);
     stub.storeApi.lookUpTransaction.mockResolvedValue(transaction);
-    const query = { reference: 'LAD-7K2Q9DXM4P', email: 'ana@correo.com' };
+    const query = { reference: 'LAD-7K2Q9DXM4P', email: 'ana@example.com' };
 
     const byId = await store.dispatch(api.endpoints.getTransaction.initiate('tx-1'));
     const byQuery = await store.dispatch(api.endpoints.lookUpTransaction.initiate(query));
@@ -216,7 +216,7 @@ describe('the store', () => {
       checkoutActions.detailsSubmitted({
         delivery: {
           fullName: 'Ana Gómez',
-          email: 'ana@correo.com',
+          email: 'ana@example.com',
           phone: '3112345678',
           address: 'Calle 10 # 5-20',
           addressDetail: '',
@@ -237,7 +237,7 @@ describe('the store', () => {
         items: current.items,
       }),
     );
-    store.dispatch(orderActions.queryChanged({ reference: 'LAD-7K2Q9DXM4P', email: 'ana@correo.com' }));
+    store.dispatch(orderActions.queryChanged({ reference: 'LAD-7K2Q9DXM4P', email: 'ana@example.com' }));
 
     expect(loggedErrors()).toEqual([]);
   });

@@ -12,7 +12,7 @@ export const PINK_LINES: CartLine[] = [{ productId: PINK, quantity: 2 }];
 
 export const DELIVERY: DeliveryForm = {
   fullName: 'Ana Gómez',
-  email: 'ana@correo.com',
+  email: 'ana@example.com',
   phone: '3112345678',
   address: 'Calle 10 # 5-20',
   addressDetail: '',

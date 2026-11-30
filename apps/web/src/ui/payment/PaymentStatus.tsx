@@ -178,7 +178,8 @@ function Result({
 }: ResultProps) {
   const { delivery } = transaction;
   const approved = status === 'APPROVED';
-  const seconds = useCountdown(approved ? autoReturnSeconds : null, onBackToStore);
+  const [stayed, setStayed] = useState(false);
+  const seconds = useCountdown(approved && !stayed ? autoReturnSeconds : null, onBackToStore);
   const copy =
     status === 'APPROVED' ? { title: 'Pago aprobado', lead: approvedLead(delivery) } : FAILED_COPY[status];
   const card = cardText(cardLabel);
@@ -244,9 +245,20 @@ function Result({
               {backLabel}
             </button>
             {seconds !== null && (
-              <p className={styles.countdown} aria-live="off">
-                Volvemos solos en {seconds} s.
-              </p>
+              <>
+                <p className={styles.countdown} aria-live="off">
+                  Volvemos solos en {seconds} s.
+                </p>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-block"
+                  onClick={() => {
+                    setStayed(true);
+                  }}
+                >
+                  Quedarme aquí
+                </button>
+              </>
             )}
           </>
         ) : (

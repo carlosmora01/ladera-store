@@ -38,7 +38,7 @@ describe('payOrder: what it sends', () => {
     expect(request).toEqual({
       items: [{ productId: PINK, quantity: 2 }],
       expectedTotalInCents: STUB_QUOTE.totalInCents,
-      customer: { fullName: 'Ana Gómez', email: 'ana@correo.com', phone: '3112345678' },
+      customer: { fullName: 'Ana Gómez', email: 'ana@example.com', phone: '3112345678' },
       shipping: { address: 'Calle 10 # 5-20', city: 'Medellín', region: 'Antioquia' },
       payment: {
         cardToken: usableCard().token,
@@ -64,7 +64,7 @@ describe('payOrder: what it sends', () => {
       current: {
         transactionId: makeTransaction().id,
         reference: 'LAD-7K2Q9DXM4P',
-        email: 'ana@correo.com',
+        email: 'ana@example.com',
         startedAt: TEST_NOW,
         source: { type: 'cart' },
         items: PINK_LINES,

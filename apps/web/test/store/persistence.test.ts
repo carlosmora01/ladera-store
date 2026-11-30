@@ -170,7 +170,7 @@ describe('what stays in the storage after 24 h', () => {
     const { store, storage } = await fillEverything();
     const lines = store.getState().cart.lines;
     const before = storage.dump()[PROGRESS_KEY] ?? '';
-    expect(before).toContain('ana@correo.com');
+    expect(before).toContain('ana@example.com');
 
     loadProgress(storage, TEST_NOW + PROGRESS_TTL_MS);
 
@@ -182,7 +182,7 @@ describe('what stays in the storage after 24 h', () => {
       order: { query: null },
     });
     for (const gone of [
-      'ana@correo.com',
+      'ana@example.com',
       '3112345678',
       'Calle 10',
       usableCard().token,

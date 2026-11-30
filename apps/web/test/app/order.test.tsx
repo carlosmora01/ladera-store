@@ -64,11 +64,36 @@ describe('Mi pedido', () => {
     expect(await screen.findByText('Pago aprobado', STATUS)).toBeInTheDocument();
   });
 
+  it('asks again every 5 s while the order is PENDING', async () => {
+    jest.useFakeTimers();
+    const {
+      storage,
+      storeApi,
+      transaction,
+      email: buyer,
+    } = await orderWith('0002', { slowProcessingMs: 60_000 });
+    const lookUp = jest.spyOn(storeApi, 'lookUpTransaction');
+    const { user } = renderApp({ path: '/pedido', storage, storeApi, now: Date.now });
+    await search(user, transaction.reference, buyer);
+    await screen.findByText('Pago en proceso', STATUS);
+    expect(lookUp).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(4_000);
+    });
+    expect(lookUp).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(1_500);
+    });
+    expect(lookUp).toHaveBeenCalledTimes(2);
+  });
+
   it('a wrong email shows the not-found text', async () => {
     const { storage, storeApi, transaction } = await orderWith('4242');
     const { user } = renderApp({ path: '/pedido', storage, storeApi });
 
-    await search(user, transaction.reference, 'otra@correo.com');
+    await search(user, transaction.reference, 'otra@example.com');
 
     expect(
       await screen.findByText(
@@ -111,7 +136,7 @@ describe('Mi pedido', () => {
     await search(user, transaction.reference, buyer);
     expect(await screen.findByText('Pago aprobado', STATUS)).toBeInTheDocument();
 
-    await search(user, transaction.reference, 'otra@correo.com');
+    await search(user, transaction.reference, 'otra@example.com');
 
     expect(await screen.findByText(/No encontramos un pedido/)).toBeInTheDocument();
     expect(screen.queryByText('Pago aprobado', STATUS)).not.toBeInTheDocument();

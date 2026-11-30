@@ -4,6 +4,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import { createFakeStoreApi } from '../../src/adapters/fake/fake-store-api.adapter';
 import { memoryStorage } from '../../src/adapters/storage/memory.storage';
 import { newIdempotencyKey } from '../../src/domain/ids';
+import { StoreApiError } from '../../src/ports/port.errors';
 import { cartActions } from '../../src/store/cart.slice';
 import { PINK, PINK_LINES } from '../support/checkout-flow';
 import { requestFor } from '../support/fake-store-harness';
@@ -60,6 +61,20 @@ describe('the payment screen of this browser', () => {
     await waitFor(() => {
       expect(pathname(router)).toBe('/');
     });
+  });
+
+  it("'Quedarme aquí' cancels the countdown and the page stays", async () => {
+    jest.useFakeTimers();
+    const { user, router } = await renderPayment();
+    await user.click(await screen.findByRole('button', { name: 'Quedarme aquí' }));
+
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(30_000);
+    });
+
+    expect(pathname(router)).toMatch(/^\/pago\/[0-9a-f-]{36}$/);
+    expect(screen.queryByText(/Volvemos solos/)).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Pago aprobado' })).toBeInTheDocument();
   });
 
   it('on a direct purchase the way back is the coffee', async () => {
@@ -162,6 +177,18 @@ describe('the payment screen of somebody else, or of a payment that is not in th
     await user.click(screen.getByRole('button', { name: 'Ir al catálogo' }));
 
     expect(pathname(router)).toBe('/');
+  });
+
+  it("/pago/{garbage} that the API rejects as malformed says 'No encontramos ese pago.' too", async () => {
+    const real = createFakeStoreApi({ storage: memoryStorage(), latencyMs: 0, processingMs: 0 });
+    const storeApi = {
+      ...real,
+      getTransaction: () => Promise.reject(new StoreApiError('VALIDATION_FAILED', 400)),
+    };
+    renderApp({ path: '/pago/not-an-id', storeApi });
+
+    expect(await screen.findByRole('heading', { name: 'No encontramos ese pago.' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument();
   });
 
   it('a failed read of the payment can be retried', async () => {

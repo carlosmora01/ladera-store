@@ -57,7 +57,7 @@ export function DeliveryStep({ form, legal, legalError, onRetryLegal }: Props) {
           type="email"
           inputMode="email"
           autoComplete="email"
-          placeholder="nombre@correo.com"
+          placeholder="nombre@ejemplo.com"
           value={delivery.email}
           onChange={(event) => {
             updateDelivery('email', event.target.value);

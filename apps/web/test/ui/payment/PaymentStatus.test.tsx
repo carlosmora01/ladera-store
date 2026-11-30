@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 
@@ -228,6 +228,30 @@ describe('PaymentStatus, countdown', () => {
 
     expect(screen.queryByText(/Volvemos solos/)).not.toBeInTheDocument();
     expect(onBackToStore).not.toHaveBeenCalled();
+  });
+
+  it("'Quedarme aquí' stops the countdown and keeps the person on the page", () => {
+    const onBackToStore = jest.fn();
+    render(status({ autoReturnSeconds: 20, onBackToStore }));
+    advance(3_000);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Quedarme aquí' }));
+    advance(60_000);
+
+    expect(onBackToStore).not.toHaveBeenCalled();
+    expect(screen.queryByText(/Volvemos solos/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Quedarme aquí' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Volver a la tienda' })).toBeInTheDocument();
+  });
+
+  it("offers 'Quedarme aquí' only while there is a countdown", () => {
+    const { rerender } = render(status({ autoReturnSeconds: null }));
+    expect(screen.queryByRole('button', { name: 'Quedarme aquí' })).not.toBeInTheDocument();
+
+    rerender(
+      status({ transaction: makeTransaction({ status: 'DECLINED', delivery: null }), autoReturnSeconds: 20 }),
+    );
+    expect(screen.queryByRole('button', { name: 'Quedarme aquí' })).not.toBeInTheDocument();
   });
 
   it('stops the countdown when it unmounts', () => {

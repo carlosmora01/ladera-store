@@ -30,7 +30,7 @@ export const LEGAL: LegalTerms = {
 
 export const DELIVERY: DeliveryForm = {
   fullName: 'Ana Gómez',
-  email: 'ana@correo.com',
+  email: 'ana@example.com',
   phone: '300 123 4567',
   address: 'Carrera 43A # 7-50',
   addressDetail: 'Torre 2, 302',

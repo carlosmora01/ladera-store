@@ -165,7 +165,7 @@ describe('quoteOrder', () => {
   });
 });
 
-const order = { reference: 'LAD-7K2Q9DXM4P', email: 'ana@correo.com' };
+const order = { reference: 'LAD-7K2Q9DXM4P', email: 'ana@example.com' };
 
 describe('transactions', () => {
   it('getTransaction encodes the id', async () => {
@@ -180,14 +180,14 @@ describe('transactions', () => {
   it('lookUp sends reference and email in the body and never in the URL', async () => {
     const { api, fetchFn } = setup([{ json: ownerTransactionView }]);
 
-    await api.lookUpTransaction({ reference: 'LAD-7K2Q9DXM4P', email: 'ana@correo.com' });
+    await api.lookUpTransaction({ reference: 'LAD-7K2Q9DXM4P', email: 'ana@example.com' });
 
     const [call] = fetchFn.calls;
     expect(call?.url).toBe('/api/v1/transactions/lookup');
     expect(call?.init.method).toBe('POST');
     expect(sentJson(call)).toEqual({
       reference: 'LAD-7K2Q9DXM4P',
-      email: 'ana@correo.com',
+      email: 'ana@example.com',
     });
     expect(call?.url).not.toContain('ana');
     expect(call?.url).not.toContain('LAD-');
@@ -198,7 +198,7 @@ describe('transactions', () => {
 
     const transaction = await api.getTransaction(ownerTransactionView.id);
 
-    expect(transaction.customer).toEqual({ email: 'a***@correo.com', fullName: null });
+    expect(transaction.customer).toEqual({ email: 'a***@example.com', fullName: null });
     expect(transaction.delivery).toEqual({
       status: 'PREPARING',
       city: 'Medellín',
@@ -213,7 +213,10 @@ describe('transactions', () => {
   it('maps the owner view completely', async () => {
     const { api } = setup([{ json: ownerTransactionView }]);
 
-    const transaction = await api.lookUpTransaction({ reference: 'LAD-7K2Q9DXM4P', email: 'ana@correo.com' });
+    const transaction = await api.lookUpTransaction({
+      reference: 'LAD-7K2Q9DXM4P',
+      email: 'ana@example.com',
+    });
 
     expect(transaction).toEqual({
       id: ownerTransactionView.id,
@@ -240,7 +243,7 @@ describe('transactions', () => {
       totalInCents: 23_190_000,
       installments: 3,
       card: { brand: 'VISA', last4: '4242' },
-      customer: { email: 'ana@correo.com', fullName: 'Ana Gómez' },
+      customer: { email: 'ana@example.com', fullName: 'Ana Gómez' },
       delivery: {
         status: 'PREPARING',
         city: 'Medellín',
@@ -293,10 +296,10 @@ describe('transactions', () => {
 
   it('a public view that carries the owner fields is still read as public', async () => {
     const { api } = setup([
-      { json: { ...publicTransactionView, customer: { fullName: 'Ana', email: 'ana@correo.com' } } },
+      { json: { ...publicTransactionView, customer: { fullName: 'Ana', email: 'ana@example.com' } } },
     ]);
 
-    expect((await api.getTransaction('x')).customer).toEqual({ email: 'a***@correo.com', fullName: null });
+    expect((await api.getTransaction('x')).customer).toEqual({ email: 'a***@example.com', fullName: null });
   });
 
   it('the owner view does not pass for the public one: the API sends the masked email at the top level', async () => {

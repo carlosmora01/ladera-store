@@ -112,7 +112,7 @@ describe('reading a transaction', () => {
 
     const view = await api.getTransaction(transaction.id);
 
-    expect(view.customer).toEqual({ email: 'a***@correo.com', fullName: null });
+    expect(view.customer).toEqual({ email: 'a***@example.com', fullName: null });
     expect(view.delivery).toMatchObject({
       city: 'Medellín',
       address: null,
@@ -132,11 +132,11 @@ describe('reading a transaction', () => {
 
     const view = await api.lookUpTransaction({
       reference: ` ${transaction.reference.toLowerCase()} `,
-      email: ' ANA@correo.COM ',
+      email: ' ANA@EXAMPLE.COM ',
     });
 
     expect(view.id).toBe(transaction.id);
-    expect(view.customer).toEqual({ email: 'ana@correo.com', fullName: 'Ana Gómez' });
+    expect(view.customer).toEqual({ email: 'ana@example.com', fullName: 'Ana Gómez' });
     expect(view.delivery).toMatchObject({
       address: 'Calle 10 # 5-20',
       addressDetail: 'Apto 301',
@@ -144,10 +144,10 @@ describe('reading a transaction', () => {
     });
 
     await expect(
-      api.lookUpTransaction({ reference: transaction.reference, email: 'otra@correo.com' }),
+      api.lookUpTransaction({ reference: transaction.reference, email: 'otra@example.com' }),
     ).rejects.toMatchObject({ code: 'TRANSACTION_NOT_FOUND' });
     await expect(
-      api.lookUpTransaction({ reference: 'LAD-0000000000', email: 'ana@correo.com' }),
+      api.lookUpTransaction({ reference: 'LAD-0000000000', email: 'ana@example.com' }),
     ).rejects.toMatchObject({ code: 'TRANSACTION_NOT_FOUND' });
   });
 
@@ -172,7 +172,7 @@ describe('a signal that is already aborted', () => {
     await expect(api.quoteOrder(pinkOnly, signal)).rejects.toBeInstanceOf(ConnectionError);
     await expect(api.getTransaction('tx-1', signal)).rejects.toBeInstanceOf(ConnectionError);
     await expect(
-      api.lookUpTransaction({ reference: 'LAD-0000000000', email: 'a@b.co' }, signal),
+      api.lookUpTransaction({ reference: 'LAD-0000000000', email: 'a@example.com' }, signal),
     ).rejects.toBeInstanceOf(ConnectionError);
   });
 });
@@ -217,7 +217,7 @@ describe('failNext', () => {
     await expect(api.getTransaction('x')).rejects.toBeInstanceOf(ConnectionError);
     await expect(api.getTransaction('x')).rejects.toBeInstanceOf(StoreApiError);
     await expect(
-      api.lookUpTransaction({ reference: 'LAD-0000000000', email: 'a@b.co' }),
+      api.lookUpTransaction({ reference: 'LAD-0000000000', email: 'a@example.com' }),
     ).rejects.toBeInstanceOf(ConnectionError);
   });
 });

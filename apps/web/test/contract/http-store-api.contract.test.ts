@@ -55,7 +55,7 @@ const FEES = 290_000 + 900_000;
 const order = (overrides: Partial<PlaceOrderRequest> = {}, card = '4242'): PlaceOrderRequest => ({
   items: [{ productId: COFFEE, quantity: 1 }],
   expectedTotalInCents: UNIT_PRICE + FEES,
-  customer: { fullName: 'Ana María Torres', email: 'ana.contract@correo.com', phone: '3001234567' },
+  customer: { fullName: 'Ana María Torres', email: 'ana.contract@example.com', phone: '3001234567' },
   shipping: {
     address: 'Carrera 7 # 71-21',
     addressDetail: 'Torre B, apto 502',
@@ -96,7 +96,7 @@ live('the HTTP store API against a running backend', () => {
     expect(placed.transaction).toMatchObject({
       status: 'APPROVED',
       card: { brand: 'VISA', last4: '4242' },
-      customer: { email: 'ana.contract@correo.com', fullName: 'Ana María Torres' },
+      customer: { email: 'ana.contract@example.com', fullName: 'Ana María Torres' },
       delivery: { status: 'PREPARING', city: 'Bogotá', region: 'Bogotá D. C.' },
     });
 
@@ -106,11 +106,11 @@ live('the HTTP store API against a running backend', () => {
 
     const read = await api.getTransaction(placed.transaction.id);
     expect(read).toMatchObject({ id: placed.transaction.id, delivery: { city: 'Bogotá', address: null } });
-    expect(read.customer).toEqual({ email: 'a***@correo.com', fullName: null });
+    expect(read.customer).toEqual({ email: 'a***@example.com', fullName: null });
 
     const found = await api.lookUpTransaction({
       reference: placed.transaction.reference,
-      email: 'ANA.contract@correo.com',
+      email: 'ANA.contract@example.com',
     });
     expect(found.delivery?.address).toBe('Carrera 7 # 71-21');
   });
@@ -148,7 +148,7 @@ live('the HTTP store API against a running backend', () => {
   it('an invalid phone names its field, and a declined card ends DECLINED', async () => {
     const invalid = await failure(
       api.placeOrder(
-        order({ customer: { fullName: 'Ana María Torres', email: 'ana@correo.com', phone: '2001234567' } }),
+        order({ customer: { fullName: 'Ana María Torres', email: 'ana@example.com', phone: '2001234567' } }),
         randomUUID(),
       ),
     );

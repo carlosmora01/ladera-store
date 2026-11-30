@@ -196,7 +196,7 @@ describe('the catalog does not touch what is being paid', () => {
         request: {
           items: [{ productId: PINK, quantity: 2 }],
           expectedTotalInCents: 14_790_000,
-          customer: { fullName: 'Ana Gómez', email: 'ana@correo.com', phone: '3112345678' },
+          customer: { fullName: 'Ana Gómez', email: 'ana@example.com', phone: '3112345678' },
           shipping: { address: 'Calle 10 # 5-20', city: 'Medellín', region: 'Antioquia' },
           payment: { cardToken: 't', installments: 1, acceptanceToken: 'a', personalAuthToken: 'p' },
         },

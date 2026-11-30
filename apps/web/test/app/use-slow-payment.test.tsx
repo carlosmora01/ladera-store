@@ -79,9 +79,13 @@ describe('toLookupState', () => {
     expect(toLookupState(true, failing)).toEqual({ kind: 'found', transaction: found });
   });
 
-  it('tells a missing order from a failure', () => {
+  it('tells a missing or malformed order from a failure', () => {
     const notFound = toApiError(new StoreApiError('TRANSACTION_NOT_FOUND', 404));
     expect(toLookupState(true, { currentData: undefined, isFetching: false, error: notFound })).toEqual({
+      kind: 'missing',
+    });
+    const malformed = toApiError(new StoreApiError('VALIDATION_FAILED', 400));
+    expect(toLookupState(true, { currentData: undefined, isFetching: false, error: malformed })).toEqual({
       kind: 'missing',
     });
     const broken = toApiError(new StoreApiError('UNKNOWN', 500));

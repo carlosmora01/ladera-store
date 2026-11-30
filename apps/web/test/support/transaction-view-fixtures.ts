@@ -39,7 +39,7 @@ export function makeTransaction(overrides: Partial<Transaction> = {}): Transacti
     totalInCents: 27_190_000,
     installments: 1,
     card: { brand: 'VISA', last4: '4242' },
-    customer: { email: 'ana@correo.com', fullName: 'Ana Gómez' },
+    customer: { email: 'ana@example.com', fullName: 'Ana Gómez' },
     delivery: makeDelivery(),
     ...overrides,
   };

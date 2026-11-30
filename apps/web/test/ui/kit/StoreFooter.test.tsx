@@ -41,9 +41,9 @@ describe('StoreFooter', () => {
 
     const info = screen.getByRole('contentinfo');
     expect(info).toHaveAttribute('id', 'nosotros');
-    expect(within(info).getByRole('link', { name: 'hola@ladera.co' })).toHaveAttribute(
+    expect(within(info).getByRole('link', { name: 'hola@example.com' })).toHaveAttribute(
       'href',
-      'mailto:hola@ladera.co',
+      'mailto:hola@example.com',
     );
     expect(within(info).getByText('Medellín, Colombia')).toBeInTheDocument();
     expect(within(info).getByRole('link', { name: 'Envíos y tiempos' })).toHaveAttribute('href', '#envios');

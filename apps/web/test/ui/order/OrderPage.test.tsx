@@ -30,7 +30,7 @@ const page = (props: Partial<Props> = {}) => (
 const reference = () => screen.getByLabelText('Referencia');
 const email = () => screen.getByLabelText('Correo de la compra');
 
-async function search(user: ReturnType<typeof userEvent.setup>, ref: string, mail = 'ana@correo.com') {
+async function search(user: ReturnType<typeof userEvent.setup>, ref: string, mail = 'ana@example.com') {
   await user.clear(reference());
   await user.type(reference(), ref);
   await user.clear(email());
@@ -58,9 +58,9 @@ describe('OrderPage, the form', () => {
     const onSearch = jest.fn();
     render(page({ onSearch }));
 
-    await search(user, 'lad-7k2q9dxm4p', ' ana@correo.com ');
+    await search(user, 'lad-7k2q9dxm4p', ' ana@example.com ');
 
-    expect(onSearch).toHaveBeenCalledWith({ reference: 'LAD-7K2Q9DXM4P', email: 'ana@correo.com' });
+    expect(onSearch).toHaveBeenCalledWith({ reference: 'LAD-7K2Q9DXM4P', email: 'ana@example.com' });
     expect(reference()).toHaveValue('LAD-7K2Q9DXM4P');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
@@ -72,7 +72,7 @@ describe('OrderPage, the form', () => {
 
     await search(user, 'lad-7k2q9dxm4p'.replace('9', 'o').replace('4', 'l'));
 
-    expect(onSearch).toHaveBeenCalledWith({ reference: 'LAD-7K2Q0DXM1P', email: 'ana@correo.com' });
+    expect(onSearch).toHaveBeenCalledWith({ reference: 'LAD-7K2Q0DXM1P', email: 'ana@example.com' });
   });
 
   it("a bad email says 'Escribe el correo con el que hiciste la compra.'", async () => {
@@ -89,10 +89,10 @@ describe('OrderPage, the form', () => {
 
   it('starts with the last query in the form without searching by itself', () => {
     const onSearch = jest.fn();
-    render(page({ initialQuery: { reference: 'LAD-7K2Q9DXM4P', email: 'ana@correo.com' }, onSearch }));
+    render(page({ initialQuery: { reference: 'LAD-7K2Q9DXM4P', email: 'ana@example.com' }, onSearch }));
 
     expect(reference()).toHaveValue('LAD-7K2Q9DXM4P');
-    expect(email()).toHaveValue('ana@correo.com');
+    expect(email()).toHaveValue('ana@example.com');
     expect(onSearch).not.toHaveBeenCalled();
   });
 
@@ -137,7 +137,7 @@ describe('OrderPage, the result', () => {
   });
 
   it('leaves out the name of the buyer when it does not come', () => {
-    const transaction = makeTransaction({ customer: { email: 'a***@correo.com', fullName: null } });
+    const transaction = makeTransaction({ customer: { email: 'a***@example.com', fullName: null } });
     render(page({ result: { kind: 'found', transaction } }));
 
     expect(screen.getByText(/28 de noviembre, 11:42 a\.\sm\./)).not.toHaveTextContent('a nombre de');

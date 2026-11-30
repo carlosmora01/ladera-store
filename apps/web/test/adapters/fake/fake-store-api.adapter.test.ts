@@ -153,7 +153,7 @@ describe('placeOrder', () => {
       installments: 3,
       card: null,
       delivery: null,
-      customer: { email: 'ana@correo.com', fullName: 'Ana Gómez' },
+      customer: { email: 'ana@example.com', fullName: 'Ana Gómez' },
     });
     expect(await stockOf(api, PINK)).toBe(22);
   });

@@ -128,7 +128,7 @@ export function OrderPage({
               type="email"
               inputMode="email"
               autoComplete="email"
-              placeholder="nombre@correo.com"
+              placeholder="nombre@ejemplo.com"
               value={email}
               onChange={(event) => {
                 setEmail(event.target.value);

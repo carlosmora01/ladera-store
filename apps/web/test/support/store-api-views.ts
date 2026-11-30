@@ -84,7 +84,7 @@ const window = { estimatedFrom: '2026-12-01T15:00:00.000Z', estimatedTo: '2026-1
 
 export const ownerTransactionView = {
   ...transactionBase,
-  customer: { fullName: 'Ana Gómez', email: 'ana@correo.com', phone: '3112345678' },
+  customer: { fullName: 'Ana Gómez', email: 'ana@example.com', phone: '3112345678' },
   shipping: { address: 'Calle 10 # 5-20', addressDetail: 'Apto 301', city: 'Medellín', region: 'Antioquia' },
   reason: null,
   delivery: { status: 'PREPARING', ...window },
@@ -92,14 +92,14 @@ export const ownerTransactionView = {
 
 export const publicTransactionView = {
   ...transactionBase,
-  email: 'a***@correo.com',
+  email: 'a***@example.com',
   delivery: { status: 'PREPARING', city: 'Medellín', ...window },
 };
 
 export const placeRequest: PlaceOrderRequest = {
   items: [{ productId: 'pink-bourbon-huila', quantity: 2 }],
   expectedTotalInCents: 14_790_000,
-  customer: { fullName: 'Ana Gómez', email: 'ana@correo.com', phone: '3112345678' },
+  customer: { fullName: 'Ana Gómez', email: 'ana@example.com', phone: '3112345678' },
   shipping: { address: 'Calle 10 # 5-20', city: 'Medellín', region: 'Antioquia' },
   payment: {
     cardToken: 'tok_fake_abcd1234_4242',

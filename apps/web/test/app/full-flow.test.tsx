@@ -147,7 +147,7 @@ describe('a purchase from start to end', () => {
     await user.click(await screen.findByRole('button', { name: /Mi pedido/ }));
     expect(pathname(router)).toBe('/pedido');
     await user.type(screen.getByLabelText('Referencia'), reference);
-    await user.type(screen.getByLabelText('Correo de la compra'), 'ana@correo.com');
+    await user.type(screen.getByLabelText('Correo de la compra'), 'ana@example.com');
     await user.click(screen.getByRole('button', { name: 'Consultar' }));
 
     expect(await screen.findByText('Pago aprobado', { selector: 'header span' })).toBeInTheDocument();

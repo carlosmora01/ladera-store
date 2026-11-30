@@ -326,7 +326,7 @@ excepciones en un `ApiError` serializable con `toApiError`.
 | `getLegalTerms` | query | `keepUnusedDataFor` de 30 min; no se persiste |
 | `quoteOrder(lines)` | query | Tag `Quote`. Es un `POST`, pero se cachea por líneas como una lectura |
 | `getTransaction(id)` | query | El vigilante la refresca; la pantalla de estado solo la lee |
-| `lookUpTransaction(query)` | query | «Mi pedido»; sondeo de 3 s mientras siga `PENDING` |
+| `lookUpTransaction(query)` | query | «Mi pedido»; sondeo de 5 s mientras siga `PENDING` |
 
 Pagar no es una mutación: es el thunk `payOrder()`, que no recibe argumentos y lee todo del estado.
 

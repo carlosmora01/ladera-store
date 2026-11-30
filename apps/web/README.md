@@ -59,5 +59,3 @@ npm test -w apps/web            # unit, component and flow tests, plus the contr
 npm run test:cov -w apps/web    # the same with coverage; fails below 80 % in any metric
 npm run verify -w apps/web      # typecheck, lint, tests with coverage, build and the dist check
 ```
-
-Current coverage of the web: 98.5 % statements, 97.3 % branches, 91.5 % functions and 98.5 % lines (the minimum enforced is 80 %).

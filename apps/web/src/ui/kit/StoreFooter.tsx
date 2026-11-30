@@ -56,7 +56,7 @@ export function StoreFooter({ onOpenOrder, deliveryFeeText }: Props) {
             </div>
             <div className={styles.col}>
               <h2>Contacto</h2>
-              <a href="mailto:hola@ladera.co">hola@ladera.co</a>
+              <a href="mailto:hola@example.com">hola@example.com</a>
               <span>Medellín, Colombia</span>
               <span>Lunes a viernes, 8:00 a 17:00</span>
             </div>

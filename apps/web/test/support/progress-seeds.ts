@@ -28,7 +28,7 @@ export function seedApprovedPurchase(
   const current: CurrentPayment = {
     transactionId: '0191c3a2-7b1e-7c3a-9d5e-3f2a1b0c9d8e',
     reference: 'LAD-7K2Q9DXM4P',
-    email: 'ana@correo.com',
+    email: 'ana@example.com',
     startedAt: now,
     source: { type: 'cart' },
     items: [{ productId: PINK, quantity: 2 }],

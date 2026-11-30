@@ -78,7 +78,7 @@ describe('the catalog screen', () => {
     await user.click(await screen.findByRole('button', { name: 'Ver pedido' }));
 
     expect(router.state.location.pathname).toBe('/pedido');
-    expect(store.getState().order.query).toEqual({ reference: 'LAD-7K2Q9DXM4P', email: 'ana@correo.com' });
+    expect(store.getState().order.query).toEqual({ reference: 'LAD-7K2Q9DXM4P', email: 'ana@example.com' });
   });
 
   it('with a saved pending payment the header marks Mi pedido', async () => {

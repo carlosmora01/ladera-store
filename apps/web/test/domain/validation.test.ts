@@ -22,7 +22,7 @@ const validCard: CardForm = {
 
 const validDelivery: DeliveryForm = {
   fullName: 'Ana Gómez',
-  email: 'ana@correo.com',
+  email: 'ana@example.com',
   phone: '311 234 5678',
   address: 'Calle 10 # 5-20',
   addressDetail: 'Apto 301',
@@ -92,7 +92,7 @@ describe('validateDelivery', () => {
     });
     expect(errors).toEqual({
       fullName: 'Escribe tu nombre y apellido.',
-      email: 'Escribe un correo válido, como nombre@correo.com.',
+      email: 'Escribe un correo válido, como nombre@ejemplo.com.',
       phone: 'El celular tiene 10 números y empieza por 3.',
       address: 'Escribe la dirección de entrega.',
       city: 'Escribe la ciudad.',
@@ -125,7 +125,7 @@ describe('validateDelivery', () => {
     const errors = validateDelivery({
       ...validDelivery,
       fullName: `${'a'.repeat(40)} ${'b'.repeat(40)}`,
-      email: `${'a'.repeat(250)}@b.co`,
+      email: `${'a'.repeat(250)}@example.com`,
       address: 'c'.repeat(121),
       addressDetail: 'd'.repeat(121),
     });
@@ -150,12 +150,27 @@ describe('validateDelivery', () => {
 });
 
 describe('isEmail', () => {
-  it('accepts name@domain.ext, trimmed, and nothing else', () => {
-    expect(isEmail('ana@correo.com')).toBe(true);
-    expect(isEmail('  ana@correo.com ')).toBe(true);
-    for (const wrong of ['ana', 'ana@', 'ana@correo', 'ana@correo.c', 'a na@correo.com', '@correo.com', '']) {
+  it('accepts name@example.com, trimmed, and nothing else', () => {
+    expect(isEmail('ana@example.com')).toBe(true);
+    expect(isEmail('  ana@example.com ')).toBe(true);
+    for (const wrong of [
+      'ana',
+      'ana@',
+      'ana@example',
+      'a na@example.com',
+      '@example.com',
+      'ana@example..com',
+      'ana@.example.com',
+      'ana@example.com.',
+      'ana@@example.com',
+      '',
+    ]) {
       expect(isEmail(wrong)).toBe(false);
     }
+  });
+
+  it('accepts a subdomain', () => {
+    expect(isEmail('ana@mail.example.com')).toBe(true);
   });
 });
 

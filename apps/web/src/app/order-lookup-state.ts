@@ -12,8 +12,11 @@ export interface LookupResult {
 const isApiError = (error: unknown): error is ApiError =>
   typeof error === 'object' && error !== null && 'kind' in error;
 
+/** Un id o una referencia mal formados cuentan como un pago que no existe. */
 export const isNotFound = (error: unknown): boolean =>
-  isApiError(error) && error.kind === 'api' && error.code === 'TRANSACTION_NOT_FOUND';
+  isApiError(error) &&
+  error.kind === 'api' &&
+  (error.code === 'TRANSACTION_NOT_FOUND' || error.code === 'VALIDATION_FAILED');
 
 /** Un pedido encontrado se queda aunque el sondeo falle; solo una búsqueda sin datos es «cargando». */
 export function toLookupState(hasQuery: boolean, result: LookupResult): OrderLookupState {

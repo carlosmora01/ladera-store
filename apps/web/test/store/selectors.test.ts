@@ -30,7 +30,7 @@ const NOW = 5_000_000;
 
 const delivery: DeliveryForm = {
   fullName: 'Ana Gómez',
-  email: 'ana@correo.com',
+  email: 'ana@example.com',
   phone: '3112345678',
   address: 'Calle 10 # 5-20',
   addressDetail: '',
@@ -163,7 +163,7 @@ describe('an attempt in flight', () => {
     request: {
       items: [{ productId, quantity }],
       expectedTotalInCents: 20_090_000,
-      customer: { fullName: 'Ana Gómez', email: 'ana@correo.com', phone: '3112345678' },
+      customer: { fullName: 'Ana Gómez', email: 'ana@example.com', phone: '3112345678' },
       shipping: { address: 'Calle 10 # 5-20', city: 'Medellín', region: 'Antioquia' },
       payment: { cardToken: 'tok', installments: 1, acceptanceToken: 'a', personalAuthToken: 'p' },
     },
@@ -223,8 +223,8 @@ describe('order slice', () => {
     const { store } = makeTestStore();
     expect(store.getState().order.query).toBeNull();
 
-    store.dispatch(orderActions.queryChanged({ reference: 'LAD-7K2Q9DXM4P', email: 'ana@correo.com' }));
-    expect(store.getState().order.query).toEqual({ reference: 'LAD-7K2Q9DXM4P', email: 'ana@correo.com' });
+    store.dispatch(orderActions.queryChanged({ reference: 'LAD-7K2Q9DXM4P', email: 'ana@example.com' }));
+    expect(store.getState().order.query).toEqual({ reference: 'LAD-7K2Q9DXM4P', email: 'ana@example.com' });
 
     store.dispatch(orderActions.queryCleared());
     expect(store.getState().order.query).toBeNull();

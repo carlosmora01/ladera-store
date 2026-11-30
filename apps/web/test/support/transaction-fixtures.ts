@@ -21,7 +21,7 @@ export function makeTransaction(overrides: Partial<Transaction> = {}): Transacti
     totalInCents: 14_790_000,
     installments: 3,
     card: null,
-    customer: { email: 'a***@correo.com', fullName: null },
+    customer: { email: 'a***@example.com', fullName: null },
     delivery: null,
     ...overrides,
   };
@@ -31,7 +31,7 @@ export function makeCurrentPayment(overrides: Partial<CurrentPayment> = {}): Cur
   return {
     transactionId: '0191c3a2-7b1e-7c3a-9d5e-3f2a1b0c9d8e',
     reference: 'LAD-7K2Q9DXM4P',
-    email: 'ana@correo.com',
+    email: 'ana@example.com',
     startedAt: 1_000,
     source: { type: 'cart' },
     items: [{ productId: 'pink-bourbon-huila', quantity: 2 }],

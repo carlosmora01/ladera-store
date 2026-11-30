@@ -10,9 +10,9 @@ import { OrderPage } from '../../ui/order/OrderPage';
 import { toLookupState } from '../order-lookup-state';
 import { useStoreNavigation } from '../navigation';
 
-const POLLING_MS = 3_000;
+const POLLING_MS = 5_000;
 
-/** «Mi pedido»: busca por referencia y correo y, mientras el pago siga `PENDING`, lo refresca cada 3 s. */
+/** «Mi pedido»: busca por referencia y correo y, mientras el pago siga `PENDING`, lo refresca cada 5 s. */
 export function OrderScreen(): ReactElement {
   const dispatch = useAppDispatch();
   const navigation = useStoreNavigation();

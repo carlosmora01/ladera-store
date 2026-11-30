@@ -196,13 +196,13 @@ describe('fetchJson', () => {
     const error = await failureOf(
       fetchJson(fetchFn, '/api/v1/lookup', {
         method: 'POST',
-        body: '{"email":"ana@correo.com"}',
+        body: '{"email":"ana@example.com"}',
         timeoutMs: 1_000,
       }),
     );
 
     const text = JSON.stringify(error) + error.message + String(error.stack);
-    expect(text).not.toContain('ana@correo.com');
+    expect(text).not.toContain('ana@example.com');
     expect(text).not.toContain('/api/v1/lookup');
   });
 });

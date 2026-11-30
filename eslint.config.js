@@ -63,8 +63,7 @@ export default defineConfig(
     languageOptions: { globals: globals.browser },
     plugins: { 'react-hooks': reactHooks },
     rules: {
-      // Solo las dos reglas clásicas: las del compilador de la v7 se dejan fuera porque el código
-      // portado del mockup asigna refs durante el render.
+      // Solo las dos reglas clásicas de react-hooks.
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'error',
       '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],

@@ -25,7 +25,7 @@ export const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-
 
 const delivery: DeliveryForm = {
   fullName: 'Ana Gómez',
-  email: 'Ana@Correo.com',
+  email: 'Ana@Example.com',
   phone: '311 234 5678',
   address: 'Calle 10 # 5-20',
   addressDetail: 'Apto 301',
