@@ -1,27 +1,31 @@
 import { asInMemoryBatch } from '../../../../../shared/adapters/out/in-memory-write-batch.cast.js';
 import type { WriteBatch } from '../../../../../shared/application/ports/unit-of-work.port.js';
+import { ENTITY_TYPES, TABLE } from '../../../../../shared/infrastructure/dynamodb/table.constants.js';
+import type { Item } from '../../../../../shared/infrastructure/dynamodb/table.types.js';
 import type { ProductRepository } from '../../../application/ports/product-repository.port.js';
 import { Product } from '../../../domain/product.entity.js';
 import type { ProductSnapshot } from '../../../domain/product.types.js';
 import type { StockLine } from '../../../domain/stock-line.types.js';
 import { productKey, stockTag } from './catalog.keys.js';
+import { toProduct, toProductItem } from './product.item-mapper.js';
 
+/** Los mismos ítems que DynamoDB, en un `Map` por id de café. */
 export class InMemoryProductRepository implements ProductRepository {
-  private readonly products = new Map<string, ProductSnapshot>();
+  constructor(private readonly items: Map<string, Item> = new Map()) {}
 
   list(): Promise<Product[]> {
-    return Promise.resolve([...this.products.values()].map((snapshot) => Product.restore(snapshot)));
+    return Promise.resolve([...this.items.values()].map(toProduct));
   }
 
   findById(id: string): Promise<Product | null> {
-    const snapshot = this.products.get(id);
-    return Promise.resolve(snapshot === undefined ? null : Product.restore(snapshot));
+    const item = this.items.get(id);
+    return Promise.resolve(item === undefined ? null : toProduct(item));
   }
 
   findByIds(ids: readonly string[]): Promise<Product[]> {
     const found = [...new Set(ids)].flatMap((id) => {
-      const snapshot = this.products.get(id);
-      return snapshot === undefined ? [] : [Product.restore(snapshot)];
+      const item = this.items.get(id);
+      return item === undefined ? [] : [toProduct(item)];
     });
     return Promise.resolve(found);
   }
@@ -33,9 +37,9 @@ export class InMemoryProductRepository implements ProductRepository {
         key: productKey(productId),
         tag: stockTag(productId),
         check: () => {
-          const current = this.products.get(productId);
+          const current = this.items.get(productId);
           if (current === undefined) return null;
-          return current.stock >= quantity ? 'ok' : { ...current };
+          return toProduct(current).stock >= quantity ? 'ok' : { ...current };
         },
         apply: () => {
           this.changeStock(productId, -quantity);
@@ -50,7 +54,7 @@ export class InMemoryProductRepository implements ProductRepository {
       inMemory.stage({
         key: productKey(productId),
         tag: stockTag(productId),
-        check: () => (this.products.has(productId) ? 'ok' : null),
+        check: () => (this.items.has(productId) ? 'ok' : null),
         apply: () => {
           this.changeStock(productId, quantity);
         },
@@ -61,8 +65,8 @@ export class InMemoryProductRepository implements ProductRepository {
   seed(products: readonly ProductSnapshot[]): Promise<number> {
     let created = 0;
     for (const product of products) {
-      if (this.products.has(product.id)) continue;
-      this.products.set(product.id, Product.restore(product).toSnapshot());
+      if (this.items.has(product.id)) continue;
+      this.store(Product.restore(product).toSnapshot());
       created += 1;
     }
     return Promise.resolve(created);
@@ -70,15 +74,27 @@ export class InMemoryProductRepository implements ProductRepository {
 
   restock(products: readonly ProductSnapshot[]): Promise<number> {
     for (const product of products) {
-      const version = (this.products.get(product.id)?.version ?? 0) + 1;
-      this.products.set(product.id, { ...Product.restore(product).toSnapshot(), version });
+      // Como `if_not_exists`: la versión guardada, sin validar el resto del ítem.
+      const stored = this.items.get(product.id)?.version;
+      const version = (typeof stored === 'number' ? stored : 0) + 1;
+      this.store({ ...Product.restore(product).toSnapshot(), version });
     }
     return Promise.resolve(products.length);
   }
 
   private changeStock(productId: string, delta: number): void {
-    const current = this.products.get(productId);
+    const current = this.items.get(productId);
     if (current === undefined) return;
-    this.products.set(productId, { ...current, stock: current.stock + delta, version: current.version + 1 });
+    const { stock, version } = toProduct(current).toSnapshot();
+    this.items.set(productId, {
+      ...current,
+      [TABLE.entityType]: ENTITY_TYPES.product,
+      stock: stock + delta,
+      version: version + 1,
+    });
+  }
+
+  private store(snapshot: ProductSnapshot): void {
+    this.items.set(snapshot.id, structuredClone(toProductItem(snapshot)));
   }
 }

@@ -29,6 +29,7 @@ describe('transaction item mapper', () => {
     expect(item).toMatchObject({
       PK: `TRANSACTION#${transaction.id}`,
       SK: 'TRANSACTION',
+      entityType: 'Transaction',
       GSI1PK: 'PENDING',
       GSI1SK: `2026-12-01T15:00:00.000Z#${transaction.id}`,
     });
@@ -117,6 +118,13 @@ describe('transaction item mapper', () => {
     expect(() => fromTransactionItem({ ...item, lines: [{ productId: 'x' }] })).toThrow();
     expect(() => fromTransactionItem(null)).toThrow();
   });
+
+  it('rejects an item whose entity type is not Transaction', () => {
+    const item = toTransactionItem(aPendingTransaction().toSnapshot());
+
+    expect(() => fromTransactionItem({ ...item, entityType: 'Delivery' })).toThrow('entityType');
+    expect(() => fromTransactionItem({ ...item, entityType: undefined })).toThrow('entityType');
+  });
 });
 
 describe('delivery item mapper', () => {
@@ -131,7 +139,13 @@ describe('delivery item mapper', () => {
   it('lives next to its transaction and round-trips', () => {
     const item = toDeliveryItem(delivery.toSnapshot());
 
-    expect(item).toMatchObject({ PK: 'TRANSACTION#tx-1', SK: 'DELIVERY', id: 'del-1', status: 'ON_HOLD' });
+    expect(item).toMatchObject({
+      PK: 'TRANSACTION#tx-1',
+      SK: 'DELIVERY',
+      entityType: 'Delivery',
+      id: 'del-1',
+      status: 'ON_HOLD',
+    });
     expect(fromDeliveryItem(item).toSnapshot()).toEqual(delivery.toSnapshot());
   });
 
@@ -140,6 +154,8 @@ describe('delivery item mapper', () => {
 
     expect(() => fromDeliveryItem({ ...item, status: 'LOST' })).toThrow();
     expect(() => fromDeliveryItem({ ...item, estimatedTo: 'soon' })).toThrow();
+    expect(() => fromDeliveryItem({ ...item, entityType: 'Transaction' })).toThrow('entityType');
+    expect(() => fromDeliveryItem({ ...item, entityType: undefined })).toThrow('entityType');
   });
 });
 
@@ -148,11 +164,25 @@ describe('link and idempotency items', () => {
     expect(toReferenceItem('LAD-7K2Q9DXM4P', 'tx-1')).toEqual({
       PK: 'REFERENCE#LAD-7K2Q9DXM4P',
       SK: 'REFERENCE',
+      entityType: 'Reference',
       transactionId: 'tx-1',
     });
-    expect(toChargeItem('ch-1', 'tx-1')).toEqual({ PK: 'CHARGE#ch-1', SK: 'CHARGE', transactionId: 'tx-1' });
-    expect(fromLinkItem(toChargeItem('ch-1', 'tx-1'))).toBe('tx-1');
-    expect(() => fromLinkItem({ PK: 'CHARGE#ch-1' })).toThrow();
+    expect(toChargeItem('ch-1', 'tx-1')).toEqual({
+      PK: 'CHARGE#ch-1',
+      SK: 'CHARGE',
+      entityType: 'Charge',
+      transactionId: 'tx-1',
+    });
+    expect(fromLinkItem(toChargeItem('ch-1', 'tx-1'), 'Charge')).toBe('tx-1');
+    expect(fromLinkItem(toReferenceItem('LAD-7K2Q9DXM4P', 'tx-1'), 'Reference')).toBe('tx-1');
+    expect(() => fromLinkItem({ PK: 'CHARGE#ch-1', entityType: 'Charge' }, 'Charge')).toThrow();
+  });
+
+  it('a link is read only as the entity type it was asked for', () => {
+    const charge = toChargeItem('ch-1', 'tx-1');
+
+    expect(() => fromLinkItem(charge, 'Reference')).toThrow('entityType');
+    expect(() => fromLinkItem({ ...charge, entityType: undefined }, 'Charge')).toThrow('entityType');
   });
 
   it('an idempotency key carries its hash and a TTL in epoch seconds', () => {
@@ -166,6 +196,7 @@ describe('link and idempotency items', () => {
     expect(item).toEqual({
       PK: 'IDEMPOTENCY#key-1',
       SK: 'IDEMPOTENCY',
+      entityType: 'Idempotency',
       requestHash: 'hash-1',
       transactionId: 'tx-1',
       expiresAt: Date.parse('2026-12-02T15:00:00.000Z') / 1000,
@@ -174,5 +205,7 @@ describe('link and idempotency items', () => {
     expect(fromIdempotencyItem(item, before)).toEqual({ requestHash: 'hash-1', transactionId: 'tx-1' });
     expect(fromIdempotencyItem(item, new Date('2026-12-02T15:00:00.000Z'))).toBeNull();
     expect(() => fromIdempotencyItem({ requestHash: 'hash-1' }, before)).toThrow();
+    expect(() => fromIdempotencyItem({ ...item, entityType: 'Charge' }, before)).toThrow('entityType');
+    expect(() => fromIdempotencyItem({ ...item, entityType: undefined }, before)).toThrow('entityType');
   });
 });

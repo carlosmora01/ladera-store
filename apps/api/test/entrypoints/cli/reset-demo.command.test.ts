@@ -1,9 +1,11 @@
-import { ScanCommand } from '@aws-sdk/lib-dynamodb';
+import { ScanCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { buildContainer } from '../../../src/composition/container.js';
 import type { Container } from '../../../src/composition/container.types.js';
 import { runResetDemo } from '../../../src/entrypoints/cli/reset-demo.command.js';
+import { productKey } from '../../../src/modules/catalog/adapters/out/persistence/catalog.keys.js';
+import { CATALOG_SEED } from '../../../src/modules/catalog/adapters/out/persistence/catalog.seed.js';
 import { loadAppConfig } from '../../../src/shared/infrastructure/config/load-app-config.js';
 import { anOrder } from '../../modules/checkout/application/checkout.harness.js';
 import {
@@ -132,6 +134,27 @@ describeWithDynamo('reset-demo on DynamoDB Local', () => {
     expect(await stockOfGeisha()).toBe(3);
     expect(operator.printed).toContain('Restocked 6 products.');
     expect((await partitions()).some((partition) => partition.startsWith('TRANSACTION#'))).toBe(true);
+  });
+
+  it('leaves every product with entityType Product, even one stored without it', async () => {
+    await Promise.all(
+      CATALOG_SEED.map(({ id }) =>
+        table.client.send(
+          new UpdateCommand({
+            TableName: table.tableName,
+            Key: productKey(id),
+            UpdateExpression: 'REMOVE entityType',
+          }),
+        ),
+      ),
+    );
+
+    expect(await runResetDemo(args, scriptedIo('dev').io)).toBe(0);
+
+    const { Items = [] } = await table.client.send(new ScanCommand({ TableName: table.tableName }));
+    const products = Items.filter((item) => item.PK === 'PRODUCT');
+    expect(products).toHaveLength(6);
+    for (const product of products) expect(product.entityType).toBe('Product');
   });
 
   it('--purge removes everything but products', async () => {

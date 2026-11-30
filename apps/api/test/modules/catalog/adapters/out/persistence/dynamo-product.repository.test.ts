@@ -1,7 +1,13 @@
-import type { BatchGetCommandInput, DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
+import {
+  GetCommand,
+  PutCommand,
+  type BatchGetCommandInput,
+  type DynamoDBDocumentClient,
+} from '@aws-sdk/lib-dynamodb';
 import { describe, expect, it } from '@jest/globals';
 
 import { CATALOG_SEED } from '../../../../../../src/modules/catalog/adapters/out/persistence/catalog.seed.js';
+import { productKey } from '../../../../../../src/modules/catalog/adapters/out/persistence/catalog.keys.js';
 import { DynamoProductRepository } from '../../../../../../src/modules/catalog/adapters/out/persistence/dynamo-product.repository.js';
 import { DynamoUnitOfWork } from '../../../../../../src/shared/adapters/out/dynamo.unit-of-work.js';
 import { createDocumentClient } from '../../../../../../src/shared/infrastructure/dynamodb/dynamo.client.js';
@@ -42,6 +48,15 @@ describeWithDynamo('DynamoProductRepository on DynamoDB Local', () => {
     return {
       repository: new DynamoProductRepository(client, tableName),
       unitOfWork: new DynamoUnitOfWork(client, tableName),
+      readItem: async (productId) => {
+        const { Item } = await client.send(
+          new GetCommand({ TableName: tableName, Key: productKey(productId), ConsistentRead: true }),
+        );
+        return Item;
+      },
+      putItem: async (item) => {
+        await client.send(new PutCommand({ TableName: tableName, Item: item }));
+      },
       dispose: () => testTable.drop(),
     };
   });

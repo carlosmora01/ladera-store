@@ -1,3 +1,4 @@
+import { ENTITY_TYPES, TABLE } from '../../../../../shared/infrastructure/dynamodb/table.constants.js';
 import type { Item } from '../../../../../shared/infrastructure/dynamodb/table.types.js';
 import type { CustomerPurchase } from '../../../application/ports/customer-repository.port.js';
 import { customerKey } from './checkout.keys.js';
@@ -7,6 +8,7 @@ export function toCustomerItem(purchase: CustomerPurchase): Item {
   const at = purchase.at.toISOString();
   return {
     ...customerKey(purchase.email),
+    [TABLE.entityType]: ENTITY_TYPES.customer,
     customerId: purchase.customerId,
     email: purchase.email,
     fullName: purchase.fullName,

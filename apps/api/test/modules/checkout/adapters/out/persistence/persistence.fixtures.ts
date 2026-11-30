@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 
-import { GetCommand, ScanCommand } from '@aws-sdk/lib-dynamodb';
+import { GetCommand, PutCommand, ScanCommand } from '@aws-sdk/lib-dynamodb';
 
 import {
   customerKey,
@@ -26,7 +26,7 @@ import type {
   WriteConflict,
 } from '../../../../../../src/shared/application/ports/unit-of-work.port.js';
 import type { Result } from '../../../../../../src/shared/domain/result.js';
-import type { Item } from '../../../../../../src/shared/infrastructure/dynamodb/table.types.js';
+import type { Item, Key } from '../../../../../../src/shared/infrastructure/dynamodb/table.types.js';
 import type { DynamoTable } from '../../../../../support/dynamo-table.js';
 import { LATER, aCustomer, aQuote, aShippingAddress, unwrap } from '../../../domain/checkout.fixtures.js';
 
@@ -39,6 +39,10 @@ export interface CheckoutPersistenceFixture {
   storedItems(): Promise<readonly Item[]>;
   /** El ítem del cliente, o `null` si no existe. */
   readCustomer(email: string): Promise<Item | null>;
+  /** El ítem con esa llave, o `null` si no existe. */
+  readItem(key: Key): Promise<Item | null>;
+  /** Guarda un ítem crudo de la transacción (no de un cliente), sin pasar por el repositorio. */
+  putItem(item: Item): Promise<void>;
 }
 
 type Commit = Promise<Result<void, WriteConflict>>;
@@ -55,6 +59,12 @@ export function inMemoryPersistence(): CheckoutPersistenceFixture {
     customers: new InMemoryCustomerRepository(customerStore),
     storedItems: () => Promise.resolve([...transactionStore.values(), ...customerStore.values()]),
     readCustomer: (email) => Promise.resolve(customerStore.get(flatKey(customerKey(email))) ?? null),
+    readItem: (key) =>
+      Promise.resolve(transactionStore.get(flatKey(key)) ?? customerStore.get(flatKey(key)) ?? null),
+    putItem: (item) => {
+      transactionStore.set(flatKey({ PK: String(item.PK), SK: String(item.SK) }), item);
+      return Promise.resolve();
+    },
   };
 }
 
@@ -72,6 +82,15 @@ export function dynamoPersistence({ client, tableName }: DynamoTable): CheckoutP
         new GetCommand({ TableName: tableName, Key: customerKey(email), ConsistentRead: true }),
       );
       return Item ?? null;
+    },
+    readItem: async (key) => {
+      const { Item } = await client.send(
+        new GetCommand({ TableName: tableName, Key: key, ConsistentRead: true }),
+      );
+      return Item ?? null;
+    },
+    putItem: async (item) => {
+      await client.send(new PutCommand({ TableName: tableName, Item: item }));
     },
   };
 }

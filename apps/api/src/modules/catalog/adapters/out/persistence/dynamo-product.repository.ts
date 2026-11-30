@@ -13,7 +13,7 @@ import {
 import { asDynamoBatch } from '../../../../../shared/adapters/out/dynamo-write-batch.cast.js';
 import type { WriteBatch } from '../../../../../shared/application/ports/unit-of-work.port.js';
 import { setAttributes } from '../../../../../shared/infrastructure/dynamodb/item-update.expression.js';
-import { TABLE } from '../../../../../shared/infrastructure/dynamodb/table.constants.js';
+import { ENTITY_TYPES, TABLE } from '../../../../../shared/infrastructure/dynamodb/table.constants.js';
 import type { Key } from '../../../../../shared/infrastructure/dynamodb/table.types.js';
 import type { ProductRepository } from '../../../application/ports/product-repository.port.js';
 import { Product } from '../../../domain/product.entity.js';
@@ -73,11 +73,12 @@ export class DynamoProductRepository implements ProductRepository {
   stageReservation(batch: WriteBatch, lines: readonly StockLine[]): void {
     const dynamo = asDynamoBatch(batch);
     for (const { productId, quantity } of lines) {
-      const values = { ':quantity': quantity, ':one': 1 };
+      const values = { ':quantity': quantity, ':one': 1, ':entityType': ENTITY_TYPES.product };
       dynamo.update(
         productKey(productId),
         {
-          expression: 'SET #stock = #stock - :quantity, #version = #version + :one',
+          expression:
+            'SET #stock = #stock - :quantity, #version = #version + :one, #entityType = :entityType',
           names: STOCK_NAMES,
           values,
         },
@@ -95,9 +96,10 @@ export class DynamoProductRepository implements ProductRepository {
       dynamo.update(
         productKey(productId),
         {
-          expression: 'SET #stock = #stock + :quantity, #version = #version + :one',
+          expression:
+            'SET #stock = #stock + :quantity, #version = #version + :one, #entityType = :entityType',
           names: STOCK_NAMES,
-          values: { ':quantity': quantity, ':one': 1 },
+          values: { ':quantity': quantity, ':one': 1, ':entityType': ENTITY_TYPES.product },
         },
         // Un café que no existe da conflicto.
         {
