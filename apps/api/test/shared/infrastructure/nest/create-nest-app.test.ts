@@ -18,6 +18,18 @@ class EchoController {
 @Module({ controllers: [EchoController] })
 class EchoModule {}
 
+@Module({
+  providers: [
+    {
+      provide: 'BROKEN',
+      useFactory: () => {
+        throw new Error('provider failed');
+      },
+    },
+  ],
+})
+class BrokenModule {}
+
 describe('createNestApp', () => {
   let app: NestFastifyApplication | undefined;
 
@@ -97,5 +109,11 @@ describe('createNestApp', () => {
     ['a number', 42],
   ])('rejects %s as a module', async (_label, notAModule) => {
     await expect(createNestApp({ modules: [notAModule], swagger: false })).rejects.toThrow(TypeError);
+  });
+
+  it('rejects with the error of a provider that fails to build instead of exiting the process', async () => {
+    await expect(createNestApp({ modules: [BrokenModule], swagger: false })).rejects.toThrow(
+      'provider failed',
+    );
   });
 });

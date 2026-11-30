@@ -40,7 +40,7 @@ module.exports = {
       comment: 'Solo src/composition/ importa los *.wiring.ts.',
       severity: 'error',
       from: { pathNot: '^src/composition/' },
-      to: { path: '\\.wiring\\.ts$' },
+      to: { path: '^src/.*\\.wiring\\.ts$' },
     },
     {
       name: 'nest-modules-only-from-app-module',
@@ -48,7 +48,7 @@ module.exports = {
         'Solo src/app.module.ts importa los *.module.ts (los puntos de entrada importan app.module.ts).',
       severity: 'error',
       from: { pathNot: '^src/app\\.module\\.ts$' },
-      to: { path: '\\.module\\.ts$', pathNot: '^src/app\\.module\\.ts$' },
+      to: { path: '^src/.*\\.module\\.ts$', pathNot: '^src/app\\.module\\.ts$' },
     },
     {
       name: 'no-junk-drawers',

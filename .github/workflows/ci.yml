@@ -27,4 +27,5 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run depcruise -w apps/api
-      - run: npm test
+      # Pruebas con cobertura: aquí se hace cumplir el mínimo de 80 % de cada workspace.
+      - run: npm run test:cov

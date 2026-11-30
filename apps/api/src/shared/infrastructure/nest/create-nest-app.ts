@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 
-import { Module, type ModuleMetadata, type NestApplicationOptions } from '@nestjs/common';
+import { Module, type ModuleMetadata } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 
@@ -40,14 +40,13 @@ export async function createNestApp(options: CreateNestAppOptions): Promise<Nest
   }
 
   const adapter = new FastifyAdapter({ bodyLimit: BODY_LIMIT_BYTES, genReqId: generateRequestId });
+  // `abortOnError: false`: un error al armar la app rechaza la promesa en vez de llamar a `process.exit`.
   // Nest 12 declara sus opciones como clase, pero solo tienen campos opcionales: un literal es válido.
   // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment
-  const nestOptions: NestApplicationOptions = { logger: false };
-  const app = await NestFactory.create<NestFastifyApplication>(
-    { module: RootModule, imports },
-    adapter,
-    nestOptions,
-  );
+  const app = await NestFactory.create<NestFastifyApplication>({ module: RootModule, imports }, adapter, {
+    logger: false,
+    abortOnError: false,
+  });
 
   app.setGlobalPrefix('api/v1');
   // Toda respuesta lleva el id con el que se atendió la petición.

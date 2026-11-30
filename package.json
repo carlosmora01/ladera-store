@@ -18,6 +18,7 @@
     "format:check": "prettier --check .",
     "typecheck": "node scripts/run-in-workspaces.mjs typecheck",
     "test": "node --test \"scripts/*.test.mjs\" && node scripts/run-in-workspaces.mjs test",
+    "test:cov": "node --test \"scripts/*.test.mjs\" && node scripts/run-in-workspaces.mjs test:cov",
     "verify": "npm run check:names && npm run format:check && npm run lint && node --test \"scripts/*.test.mjs\" && node scripts/run-in-workspaces.mjs verify"
   },
   "devDependencies": {
