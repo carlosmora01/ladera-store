@@ -66,12 +66,13 @@ describe('buildContainer checkout', () => {
     expect(await stockOf(container)).toBe(1);
   });
 
-  it('without a gateway connected, orders are placed and stay pending', async () => {
+  it('without a gateway override, orders are charged on the gateway the configuration picks', async () => {
     const container = await buildContainer(loadAppConfig({}), { logger: new MemoryLogger() });
 
     const placed = await container.checkout.placeOrder.execute(anOrder());
 
-    expect(placed).toMatchObject({ ok: true, value: { transaction: { status: 'PENDING', delivery: null } } });
+    // La configuración local usa la pasarela falsa, que aprueba las tarjetas terminadas en 4242.
+    expect(placed).toMatchObject({ ok: true, value: { transaction: { status: 'APPROVED' } } });
     expect(await stockOf(container)).toBe(1);
   });
 
@@ -84,6 +85,9 @@ describe('buildContainer checkout', () => {
     expect(await stockOf(second)).toBe(3);
   });
 });
+
+// Colocar, resolver y leer son varias idas y vueltas a DynamoDB Local; con la máquina cargada pasan de 5 s.
+const DYNAMO_TEST_TIMEOUT_MS = 30_000;
 
 describeWithDynamo('buildContainer in aws mode on DynamoDB Local', () => {
   const table = useDynamoTable();
@@ -102,24 +106,28 @@ describeWithDynamo('buildContainer in aws mode on DynamoDB Local', () => {
     expect(await idsOf(container)).toHaveLength(6);
   });
 
-  it('places an order on the same table: stock, transaction and customer in one write, then reads it back', async () => {
-    const config = loadAppConfig({
-      ADAPTERS: 'aws',
-      AWS_REGION: 'us-east-1',
-      TABLE_NAME: table().tableName,
-      DYNAMODB_ENDPOINT: process.env.DYNAMODB_TEST_ENDPOINT,
-    });
-    const container = await buildContainer(config, { logger: new MemoryLogger() });
-    await container.catalog.restockCatalog.execute();
+  it(
+    'places and settles an order on the same table, charged on the fake gateway, then reads it back',
+    async () => {
+      const config = loadAppConfig({
+        ADAPTERS: 'aws',
+        AWS_REGION: 'us-east-1',
+        TABLE_NAME: table().tableName,
+        DYNAMODB_ENDPOINT: process.env.DYNAMODB_TEST_ENDPOINT,
+      });
+      const container = await buildContainer(config, { logger: new MemoryLogger() });
+      await container.catalog.restockCatalog.execute();
 
-    const placed = await container.checkout.placeOrder.execute(anOrder());
+      const placed = await container.checkout.placeOrder.execute(anOrder());
 
-    expect(placed).toMatchObject({ ok: true, value: { transaction: { status: 'PENDING' } } });
-    expect(await stockOf(container)).toBe(1);
-    const id = placed.ok ? placed.value.transaction.id : '';
-    expect(await container.checkout.getTransaction.execute({ transactionId: id })).toMatchObject({
-      ok: true,
-      value: { id, email: 'a***@correo.com' },
-    });
-  });
+      expect(placed).toMatchObject({ ok: true, value: { transaction: { status: 'APPROVED' } } });
+      expect(await stockOf(container)).toBe(1);
+      const id = placed.ok ? placed.value.transaction.id : '';
+      expect(await container.checkout.getTransaction.execute({ transactionId: id })).toMatchObject({
+        ok: true,
+        value: { id, status: 'APPROVED', email: 'a***@correo.com', delivery: { status: 'PREPARING' } },
+      });
+    },
+    DYNAMO_TEST_TIMEOUT_MS,
+  );
 });

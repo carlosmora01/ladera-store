@@ -11,6 +11,7 @@ export class CompositionModule {
       { provide: TOKENS.container, useValue: container },
       { provide: TOKENS.catalog, useValue: container.catalog },
       { provide: TOKENS.checkout, useValue: container.checkout },
+      { provide: TOKENS.payments, useValue: container.payments },
     ];
     return {
       module: CompositionModule,
