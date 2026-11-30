@@ -175,7 +175,7 @@ infra/
 | Parámetros SSM | `/ladera-store/<etapa>/payment-gateway/private-key`, `…/integrity-secret`, `…/events-secret` (los tres `SecureString`) y `/ladera-store/<etapa>/origin-verify-secret` (`String`) |
 | Rol de despliegue | `ladera-store-github-deploy` |
 | Presupuesto | `ladera-store-monthly` |
-| Salidas | `TableName` (data); `ApiEndpoint`, `ApiFunctionName`, `ReconcileFunctionName`, `AlarmTopicArn` (api); `SiteUrl`, `DistributionId`, `SiteBucketName` (web); `DeployRoleArn` (bootstrap) |
+| Salidas | `TableName` (data); `ApiEndpoint`, `ApiFunctionName`, `ReconcileFunctionName`, `AlarmTopicArn` y, con dominio, `PublicApiUrl` (api); `SiteUrl`, `DistributionId`, `SiteBucketName` (web); `DeployRoleArn` (bootstrap) |
 
 Las salidas se declaran directamente en la pila (no dentro de un _construct_) para que su clave en
 `cdk-outputs.json` sea exactamente la de la tabla.
@@ -195,6 +195,8 @@ Todo lo que cambia entre cuentas o no puede estar en el repo llega por variables
 | `MONTHLY_BUDGET_USD` | `bootstrap` | no (`5`) | Límite del presupuesto |
 | `PAYMENT_GATEWAY_BASE_URL` | etapa | sí | URL base del API de la pasarela (`https`, con su `/v1`). Va a la función y su origen, a la CSP |
 | `LAMBDA_ASSETS_DIR` | etapa | no (`../apps/api/dist`) | Carpeta con `api/`, `reconcile/` y `seed/`, cada una con `index.mjs`. Relativa a `infra/`. Las pruebas y el CI usan `test/fixtures/lambda-assets` |
+| `DOMAIN_NAME` | etapa | no | Dominio raíz en minúsculas, sin esquema ni punto final (`ladera-store.online`). Sin él no hay dominios propios |
+| `HOSTED_ZONE_ID` | etapa | con `DOMAIN_NAME` | Id de la zona pública (`Z…`). Van las dos o ninguna |
 
 Fijar `env.account` no es un detalle: el CLI de CDK se niega a desplegar si las credenciales son de otra
 cuenta, así que un `cdk deploy` con el perfil de la cuenta de administración de la organización falla en
@@ -445,6 +447,57 @@ La pila web importa el rol `ladera-store-github-deploy` por nombre y le agrega u
 escritura sobre su bucket (incluido borrar objetos) y `cloudfront:CreateInvalidation` sobre su
 distribución. Nada con comodines.
 
+## Dominios propios
+
+Carlos compró `ladera-store.online` y delegó su DNS a una zona pública de Route 53 en la cuenta de la
+tienda. La zona se creó a mano, una sola vez: las pilas la importan por id y nombre
+(`HostedZone.fromHostedZoneAttributes`, sin búsquedas) y nunca la crean ni la borran.
+
+Con `DOMAIN_NAME` y `HOSTED_ZONE_ID` configuradas:
+
+| Dirección | Qué sirve |
+|---|---|
+| `https://<dominio>` | La tienda (distribución de la pila web) |
+| `https://www.<dominio>` | `301` a `https://<dominio>`, con la misma ruta y consulta |
+| `https://api.<dominio>/api/v1/…` | El API, por una distribución de CloudFront propia en la pila del API |
+
+Sin esas variables (CI, pruebas, otra cuenta) todo queda como antes, con los dominios de CloudFront. La
+SPA sigue llamando a `/api/v1` en su mismo origen: no hay CORS y su CSP no cambia. `api.<dominio>` es la
+dirección pública del API para quien lo pruebe directamente, para el OpenAPI y como URL de webhook
+documentada (`https://api.<dominio>/api/v1/webhooks/payment-gateway`), que nunca se registra en el sandbox
+compartido.
+
+**Certificados.** ACM en `us-east-1` (la región que exige CloudFront y la de todas las pilas), validados
+por DNS en la zona importada (`CertificateValidation.fromDns`): CDK crea los registros de validación y el
+despliegue espera a que ACM emita el certificado. Uno en la pila web para `<dominio>` y `www.<dominio>`, y
+otro en la pila del API para `api.<dominio>`. Las distribuciones exigen `TLSv1.2_2021`.
+
+**Pila web.** La distribución agrega `domainNames: [<dominio>, www.<dominio>]` y su certificado. Registros
+alias `A` y `AAAA` para los dos nombres. La redirección de `www` la hace la misma función
+`spa-rewrite` del comportamiento por defecto (una función por evento): si el `Host` empieza por `www.`,
+responde `301` con `location` sin ese prefijo, conservando la ruta y la consulta; si no, sigue como
+antes. `/api/*` en `www.` no se redirige (la SPA nunca lo usa).
+
+**Pila del API.** Una distribución nueva, solo cuando hay dominio:
+
+| | Por defecto (`/*`) |
+|---|---|
+| Origen | El API HTTP, igual que `/api/*` de la pila web (`x-origin-verify` desde el mismo parámetro SSM) |
+| Métodos, caché, petición al origen | Todos, `CachingDisabled`, `AllViewerExceptHostHeader` |
+| Protocolo del visitante | Solo HTTPS |
+| Cabeceras de respuesta | Una política propia `api-edge-headers` con los valores de `api-headers` (los nombres de política son únicos por cuenta) |
+| Función | Ninguna |
+
+Registros alias `A` y `AAAA` para `api.<dominio>`. Los límites del API HTTP aplican igual por las dos
+distribuciones.
+
+**Salidas.** `SiteUrl` pasa a `https://<dominio>` cuando hay dominio. La pila del API agrega
+`PublicApiUrl` (`https://api.<dominio>`) solo cuando hay dominio. `ApiEndpoint` sigue siendo la URL directa
+del API HTTP (la prueba de humo la usa para comprobar el `403`).
+
+**Costos.** ACM es gratis; la segunda distribución entra en la capa gratuita; la zona cuesta USD 0,50 al
+mes más las consultas.
+
 ## Observabilidad y alarmas
 
 Todas las alarmas notifican al tema SNS `ladera-store-<etapa>-alarms` (al entrar en alarma y al volver a
@@ -558,6 +611,8 @@ aws cloudfront create-invalidation --distribution-id <id> --paths '/*'
 | Un archivo que falta no se reescribe | `GET <site>/assets/smoke-missing.js` | 403 o 404 |
 | El OpenAPI está publicado | `GET <site>/openapi.json` | 200, JSON con `openapi` |
 | El API rechaza a quien se salta CloudFront | `GET <api>/api/v1/health` | 403 |
+| Con dominio: el API público responde | `GET <public-api>/api/v1/health` | 200, JSON, `Cache-Control` con `no-store` |
+| Con dominio: `www` redirige | `GET https://www.<dominio>/cafes/smoke-deep-link` | 301 a `https://<dominio>/cafes/smoke-deep-link` |
 
 Nunca imprime cuerpos ni valores de cabeceras (la CSP contiene el origen de la pasarela): solo el nombre de
 cada comprobación, el estado HTTP y qué faltó.
