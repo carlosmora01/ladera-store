@@ -45,6 +45,7 @@ describe('the OpenAPI document', () => {
         .sort(),
     ).toEqual(
       [
+        'GET /api/v1/checkout/terms',
         'GET /api/v1/health',
         'GET /api/v1/products',
         'GET /api/v1/products/{productId}',

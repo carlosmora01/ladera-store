@@ -23,6 +23,9 @@ export function buildAppConfig(vars: EnvVariables, invalid: string[]): AppConfig
   const baseUrl = live
     ? required('PAYMENT_GATEWAY_BASE_URL', vars.PAYMENT_GATEWAY_BASE_URL)
     : vars.PAYMENT_GATEWAY_BASE_URL;
+  const publicKey = live
+    ? required('PAYMENT_GATEWAY_PUBLIC_KEY', vars.PAYMENT_GATEWAY_PUBLIC_KEY)
+    : vars.PAYMENT_GATEWAY_PUBLIC_KEY;
 
   // En producción, solo DynamoDB y la pasarela real.
   if (vars.STAGE === 'prod' && !awsAdapters) invalid.push('ADAPTERS');
@@ -80,6 +83,7 @@ export function buildAppConfig(vars: EnvVariables, invalid: string[]): AppConfig
     gateway: {
       mode: vars.PAYMENT_GATEWAY_MODE,
       ...withKey('baseUrl', baseUrl),
+      ...withKey('publicKey', publicKey),
       environment: vars.PAYMENT_GATEWAY_ENVIRONMENT,
       eventsEnvironment: vars.PAYMENT_GATEWAY_EVENTS_ENVIRONMENT ?? vars.PAYMENT_GATEWAY_ENVIRONMENT,
       secrets,

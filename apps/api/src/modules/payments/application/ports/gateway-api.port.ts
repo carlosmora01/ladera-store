@@ -22,6 +22,17 @@ export interface GatewayTransaction {
   readonly card?: CardSummary;
 }
 
+/** Un aviso que la persona acepta antes de pagar: su ficha de un solo uso y el enlace al texto. */
+export interface AcceptanceTerm {
+  readonly token: string;
+  readonly permalink: string;
+}
+
+export interface AcceptanceTerms {
+  readonly endUserPolicy: AcceptanceTerm;
+  readonly personalDataAuth: AcceptanceTerm;
+}
+
 /** `rejected`: la pasarela respondió 4xx. `unavailable`: 5xx, error de red o tiempo límite. */
 export type GatewayCall<T> =
   | { readonly kind: 'ok'; readonly value: T }
@@ -29,6 +40,8 @@ export type GatewayCall<T> =
   | { readonly kind: 'unavailable' };
 
 export interface GatewayApi {
+  /** Las fichas de aceptación son de un solo uso: cada llamada pide unas nuevas. */
+  getMerchantTerms(): Promise<GatewayCall<AcceptanceTerms>>;
   createTransaction(body: GatewayCreateTransaction): Promise<GatewayCall<GatewayTransaction>>;
   getTransaction(id: string): Promise<GatewayCall<GatewayTransaction>>;
   findByReference(

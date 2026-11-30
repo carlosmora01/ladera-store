@@ -7,6 +7,7 @@ export const STATUS_BY_KIND: Readonly<Record<DomainErrorKind, number>> = {
   not_found: 404,
   conflict: 409,
   unprocessable: 422,
+  unavailable: 503,
 };
 
 // Los errores de Nest y de Fastify llevan un código y un texto fijos.

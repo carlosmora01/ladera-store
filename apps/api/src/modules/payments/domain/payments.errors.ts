@@ -10,3 +10,13 @@ export type InvalidEvent = DomainError<'INVALID_EVENT'>;
 export function invalidEvent(field: string): InvalidEvent {
   return domainError('INVALID_EVENT', 'validation', 'The event does not have the expected shape.', { field });
 }
+
+export type GatewayUnavailable = DomainError<'PAYMENT_GATEWAY_UNAVAILABLE'>;
+/** El mensaje es fijo: nunca repite lo que dijo la pasarela. */
+export function gatewayUnavailable(): GatewayUnavailable {
+  return domainError(
+    'PAYMENT_GATEWAY_UNAVAILABLE',
+    'unavailable',
+    'The payment gateway is unavailable. Try again later.',
+  );
+}

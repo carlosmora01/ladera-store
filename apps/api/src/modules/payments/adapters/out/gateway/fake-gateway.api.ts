@@ -1,19 +1,36 @@
 import type { Clock } from '../../../../../shared/application/ports/clock.port.js';
 import type {
+  AcceptanceTerms,
   GatewayApi,
   GatewayCall,
   GatewayCreateTransaction,
   GatewayTransaction,
 } from '../../../application/ports/gateway-api.port.js';
-import { SLOW_CARD_PENDING_MS } from './fake-gateway.constants.js';
+import { FAKE_TERMS_PERMALINKS, SLOW_CARD_PENDING_MS } from './fake-gateway.constants.js';
 import { finalStatusFor } from './fake-gateway.rules.js';
 import type { FakeCharge } from './fake-gateway.types.js';
 
 /** Un doble de la pasarela para desarrollo y pruebas: decide por los últimos cuatro dígitos del token. */
 export class FakeGatewayApi implements GatewayApi {
   private readonly charges = new Map<string, FakeCharge>();
+  private termsIssued = 0;
 
   constructor(private readonly clock: Clock) {}
+
+  getMerchantTerms(): Promise<GatewayCall<AcceptanceTerms>> {
+    this.termsIssued += 1;
+    const n = String(this.termsIssued);
+    return Promise.resolve({
+      kind: 'ok',
+      value: {
+        endUserPolicy: { token: `fake-end-user-policy-${n}`, permalink: FAKE_TERMS_PERMALINKS.endUserPolicy },
+        personalDataAuth: {
+          token: `fake-personal-data-auth-${n}`,
+          permalink: FAKE_TERMS_PERMALINKS.personalDataAuth,
+        },
+      },
+    });
+  }
 
   createTransaction(body: GatewayCreateTransaction): Promise<GatewayCall<GatewayTransaction>> {
     if (this.byReference(body.reference) !== undefined)

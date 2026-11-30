@@ -11,6 +11,7 @@ import { loadAppConfig } from '../../../../src/shared/infrastructure/config/load
 const LIVE_ENV = {
   PAYMENT_GATEWAY_MODE: 'live',
   PAYMENT_GATEWAY_BASE_URL: 'https://gateway.example.test/v1',
+  PAYMENT_GATEWAY_PUBLIC_KEY: 'public-key-for-tests',
   PAYMENT_GATEWAY_PRIVATE_KEY: 'private-key-for-tests',
   PAYMENT_GATEWAY_INTEGRITY_SECRET: 'integrity-secret-for-tests',
   PAYMENT_GATEWAY_EVENTS_SECRET: 'events-secret-for-tests',
@@ -85,6 +86,7 @@ describe('loadAppConfig', () => {
     expect(config.gateway).toEqual({
       mode: 'live',
       baseUrl: 'https://gateway.example.test/v1',
+      publicKey: 'public-key-for-tests',
       environment: 'test',
       eventsEnvironment: 'test',
       secrets: {
@@ -101,6 +103,7 @@ describe('loadAppConfig', () => {
       invalidVariables({
         PAYMENT_GATEWAY_MODE: 'live',
         PAYMENT_GATEWAY_BASE_URL: LIVE_ENV.PAYMENT_GATEWAY_BASE_URL,
+        PAYMENT_GATEWAY_PUBLIC_KEY: LIVE_ENV.PAYMENT_GATEWAY_PUBLIC_KEY,
       }),
     ).toEqual([
       'PAYMENT_GATEWAY_PRIVATE_KEY',
@@ -109,10 +112,34 @@ describe('loadAppConfig', () => {
     ]);
   });
 
+  it('requires the public key in live mode and names only the variable', () => {
+    const withoutKey = { ...LIVE_ENV, PAYMENT_GATEWAY_PUBLIC_KEY: undefined };
+
+    expect(invalidVariables(withoutKey)).toEqual(['PAYMENT_GATEWAY_PUBLIC_KEY']);
+    expect(invalidVariables({ ...withoutKey, PAYMENT_GATEWAY_PUBLIC_KEY: '' })).toEqual([
+      'PAYMENT_GATEWAY_PUBLIC_KEY',
+    ]);
+  });
+
+  it('reads the public key, and in fake mode it is optional', () => {
+    expect(loadAppConfig(LIVE_ENV).gateway.publicKey).toBe('public-key-for-tests');
+    expect(loadAppConfig({ PAYMENT_GATEWAY_PUBLIC_KEY: 'public-key-for-tests' }).gateway).toMatchObject({
+      mode: 'fake',
+      publicKey: 'public-key-for-tests',
+    });
+    expect(loadAppConfig({}).gateway).not.toHaveProperty('publicKey');
+  });
+
+  it('keeps the public key out of the message of an invalid configuration', () => {
+    expect(() => loadAppConfig({ ...LIVE_ENV, PORT: 'abc' })).toThrow(/PORT/);
+    expect(() => loadAppConfig({ ...LIVE_ENV, PORT: 'abc' })).not.toThrow(/public-key-for-tests/);
+  });
+
   it('reads the gateway secrets from SSM parameter names', () => {
     const config = loadAppConfig({
       PAYMENT_GATEWAY_MODE: 'live',
       PAYMENT_GATEWAY_BASE_URL: LIVE_ENV.PAYMENT_GATEWAY_BASE_URL,
+      PAYMENT_GATEWAY_PUBLIC_KEY: LIVE_ENV.PAYMENT_GATEWAY_PUBLIC_KEY,
       PAYMENT_GATEWAY_SECRETS_SOURCE: 'ssm',
       PAYMENT_GATEWAY_PRIVATE_KEY_PARAM: '/ladera/dev/gateway/private-key',
       PAYMENT_GATEWAY_INTEGRITY_SECRET_PARAM: '/ladera/dev/gateway/integrity-secret',

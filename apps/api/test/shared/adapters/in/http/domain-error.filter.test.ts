@@ -9,6 +9,7 @@ const KINDS: [DomainErrorKind, number][] = [
   ['not_found', 404],
   ['conflict', 409],
   ['unprocessable', 422],
+  ['unavailable', 503],
 ];
 
 const KIND_ROUTES: Record<DomainErrorKind, string> = {
@@ -17,6 +18,7 @@ const KIND_ROUTES: Record<DomainErrorKind, string> = {
   not_found: 'not-found',
   conflict: 'conflict',
   unprocessable: 'unprocessable',
+  unavailable: 'unavailable',
 };
 
 describe('DomainErrorFilter', () => {

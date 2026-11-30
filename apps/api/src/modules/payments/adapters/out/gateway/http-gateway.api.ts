@@ -1,9 +1,11 @@
 import type {
+  AcceptanceTerms,
   GatewayApi,
   GatewayCall,
   GatewayCreateTransaction,
   GatewayTransaction,
 } from '../../../application/ports/gateway-api.port.js';
+import { fromMerchantResponse } from './gateway-merchant.mapper.js';
 import { rejectionReason } from './gateway-rejection.format.js';
 import { fromTransactionListResponse, fromTransactionResponse } from './gateway-transaction.mapper.js';
 import { DEFAULT_TIMEOUT_MS } from './http-gateway.constants.js';
@@ -18,6 +20,13 @@ export class HttpGatewayApi implements GatewayApi {
   constructor(private readonly options: HttpGatewayApiOptions) {
     this.baseUrl = options.baseUrl.replace(/\/+$/, '');
     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  }
+
+  async getMerchantTerms(): Promise<GatewayCall<AcceptanceTerms>> {
+    const answer = await this.send('GET', '/merchants/info', {
+      'x-merchant-public-key': this.options.publicKey,
+    });
+    return this.toCall(answer, fromMerchantResponse);
   }
 
   async createTransaction(body: GatewayCreateTransaction): Promise<GatewayCall<GatewayTransaction>> {
@@ -60,14 +69,27 @@ export class HttpGatewayApi implements GatewayApi {
   ): Promise<Answer> {
     // La llave se lee fuera del try: si falla, la llamada lanza.
     const privateKey = await this.options.secrets.privateKey();
+    return this.send(
+      method,
+      path,
+      {
+        authorization: `Bearer ${privateKey}`,
+        ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+      },
+      body,
+    );
+  }
+
+  private async send(
+    method: 'GET' | 'POST',
+    path: string,
+    headers: Readonly<Record<string, string>>,
+    body?: GatewayCreateTransaction,
+  ): Promise<Answer> {
     try {
       const response = await fetch(`${this.baseUrl}${path}`, {
         method,
-        headers: {
-          authorization: `Bearer ${privateKey}`,
-          accept: 'application/json',
-          ...(body === undefined ? {} : { 'content-type': 'application/json' }),
-        },
+        headers: { accept: 'application/json', ...headers },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
         signal: AbortSignal.timeout(this.timeoutMs),
       });

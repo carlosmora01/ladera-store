@@ -21,6 +21,7 @@ function gatewayAnswering(answers: {
   find?: GatewayCall<GatewayTransaction | null> | { kind: 'unsupported' };
 }): GatewayApi {
   return {
+    getMerchantTerms: () => Promise.reject(new Error('not used')),
     createTransaction: () => Promise.reject(new Error('not used')),
     getTransaction: () => Promise.resolve(answers.get ?? { kind: 'unavailable' }),
     findByReference: () => Promise.resolve(answers.find ?? { kind: 'unavailable' }),

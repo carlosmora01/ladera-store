@@ -8,6 +8,7 @@ const ROUTES = [
   { method: 'GET', url: '/api/v1/products' },
   { method: 'GET', url: '/api/v1/products/geisha-narino' },
   { method: 'POST', url: '/api/v1/checkout/quotes' },
+  { method: 'GET', url: '/api/v1/checkout/terms' },
   { method: 'POST', url: '/api/v1/transactions' },
   { method: 'POST', url: '/api/v1/transactions/lookup' },
 ] as const;
