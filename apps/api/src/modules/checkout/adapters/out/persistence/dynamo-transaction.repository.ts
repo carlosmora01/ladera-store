@@ -81,6 +81,8 @@ export class DynamoTransactionRepository implements TransactionRepository {
     batch: WriteBatch,
     input: { transaction: Transaction; expectedVersion: number; delivery?: Delivery },
   ): void {
+    if (input.transaction.version <= input.expectedVersion)
+      throw new RangeError('A settlement must carry a version above the expected one.');
     const dynamo = asDynamoBatch(batch);
     stageVersionedUpdate(dynamo, input.transaction.toSnapshot(), input.expectedVersion);
     if (input.delivery !== undefined) dynamo.put(toDeliveryItem(input.delivery.toSnapshot()));

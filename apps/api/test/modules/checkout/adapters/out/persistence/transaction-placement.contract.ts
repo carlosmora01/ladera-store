@@ -78,6 +78,26 @@ export function describeTransactionPlacementContract(
       expect(await fixture.transactions.findByReference(second.reference.value)).toBeNull();
     });
 
+    it('two placements in parallel with the same idempotency key leave exactly one transaction', async () => {
+      const first = aPlacedTransaction();
+      const second = aPlacedTransaction();
+      const key = anIdempotency(first).key;
+
+      const results = await Promise.all([
+        place(fixture, first, anIdempotency(first, { key })),
+        place(fixture, second, anIdempotency(second, { key })),
+      ]);
+
+      expect(results.filter((result) => result.ok)).toHaveLength(1);
+      expect(results.filter((result) => !result.ok)).toEqual([
+        { ok: false, error: { conflicts: [{ tag: 'idempotency', current: expect.anything() }] } },
+      ]);
+      const stored = await Promise.all([first, second].map((t) => fixture.transactions.findById(t.id)));
+      expect(stored.filter((found) => found !== null)).toHaveLength(1);
+      const winner = results[0].ok ? first : second;
+      expect(await fixture.transactions.findIdempotency(key)).toMatchObject({ transactionId: winner.id });
+    });
+
     it('a repeated reference fails with tag reference', async () => {
       const first = aPlacedTransaction();
       await place(fixture, first);

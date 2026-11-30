@@ -16,6 +16,7 @@ export class InMemoryCustomerRepository implements CustomerRepository {
     const flat = flatKey(customerKey(customer.email));
     const incoming = toCustomerItem(customer);
     asInMemoryBatch(batch).stage({
+      key: customerKey(customer.email),
       tag: 'customer',
       check: () => 'ok',
       apply: () => {

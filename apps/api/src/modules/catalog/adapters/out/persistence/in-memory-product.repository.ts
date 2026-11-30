@@ -3,7 +3,7 @@ import type { WriteBatch } from '../../../../../shared/application/ports/unit-of
 import type { ProductRepository } from '../../../application/ports/product-repository.port.js';
 import { Product, type ProductSnapshot } from '../../../domain/product.entity.js';
 import type { StockLine } from '../../../domain/stock-line.value-object.js';
-import { stockTag } from './catalog.keys.js';
+import { productKey, stockTag } from './catalog.keys.js';
 
 export class InMemoryProductRepository implements ProductRepository {
   private readonly products = new Map<string, ProductSnapshot>();
@@ -29,6 +29,7 @@ export class InMemoryProductRepository implements ProductRepository {
     const inMemory = asInMemoryBatch(batch);
     for (const { productId, quantity } of lines) {
       inMemory.stage({
+        key: productKey(productId),
         tag: stockTag(productId),
         check: () => {
           const current = this.products.get(productId);
@@ -46,6 +47,7 @@ export class InMemoryProductRepository implements ProductRepository {
     const inMemory = asInMemoryBatch(batch);
     for (const { productId, quantity } of lines) {
       inMemory.stage({
+        key: productKey(productId),
         tag: stockTag(productId),
         check: () => (this.products.has(productId) ? 'ok' : null),
         apply: () => {

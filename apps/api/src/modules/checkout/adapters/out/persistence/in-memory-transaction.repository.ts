@@ -74,18 +74,25 @@ export class InMemoryTransactionRepository implements TransactionRepository {
     if (snapshot.chargeId === null)
       throw new Error('A recorded charge needs a transaction with a charge id.');
     this.stageVersionedUpdate(memory, snapshot, snapshot.version - 1);
-    this.stagePut(memory, chargeKey(snapshot.chargeId), toChargeItem(snapshot.chargeId, snapshot.id));
+    this.stagePut(
+      memory,
+      'charge',
+      chargeKey(snapshot.chargeId),
+      toChargeItem(snapshot.chargeId, snapshot.id),
+    );
   }
 
   stageSettlement(
     batch: WriteBatch,
     input: { transaction: Transaction; expectedVersion: number; delivery?: Delivery },
   ): void {
+    if (input.transaction.version <= input.expectedVersion)
+      throw new RangeError('A settlement must carry a version above the expected one.');
     const memory = asInMemoryBatch(batch);
     this.stageVersionedUpdate(memory, input.transaction.toSnapshot(), input.expectedVersion);
     if (input.delivery === undefined) return;
     const snapshot = input.delivery.toSnapshot();
-    this.stagePut(memory, deliveryKey(snapshot.transactionId), toDeliveryItem(snapshot));
+    this.stagePut(memory, 'delivery', deliveryKey(snapshot.transactionId), toDeliveryItem(snapshot));
   }
 
   findById(id: string): Promise<StoredTransaction | null> {
@@ -152,6 +159,7 @@ export class InMemoryTransactionRepository implements TransactionRepository {
   ): void {
     const flat = flatKey(key);
     batch.stage({
+      key,
       tag,
       check: () => {
         const existing = this.store.get(flat);
@@ -163,9 +171,10 @@ export class InMemoryTransactionRepository implements TransactionRepository {
     });
   }
 
-  private stagePut(batch: InMemoryWriteBatch, key: Key, item: Item): void {
+  private stagePut(batch: InMemoryWriteBatch, tag: string, key: Key, item: Item): void {
     batch.stage({
-      tag: flatKey(key),
+      key,
+      tag,
       check: () => 'ok',
       apply: () => {
         this.store.set(flatKey(key), structuredClone(item));
@@ -179,9 +188,11 @@ export class InMemoryTransactionRepository implements TransactionRepository {
     snapshot: TransactionSnapshot,
     expectedVersion: number,
   ): void {
-    const flat = flatKey(transactionKey(snapshot.id));
+    const key = transactionKey(snapshot.id);
+    const flat = flatKey(key);
     const item = toTransactionItem(snapshot);
     batch.stage({
+      key,
       tag: TRANSACTION_WRITE_TAGS.version,
       check: () => {
         const existing = this.store.get(flat);
