@@ -5,6 +5,7 @@ import { isFinalStatus, toGatewayStatus } from '../../domain/charge-status.mappi
 import {
   checksumPayload,
   parseGatewayEvent,
+  signsTransactionUpdate,
   transactionUpdateOf,
   type GatewayEvent,
 } from '../../domain/gateway-event.entity.js';
@@ -56,9 +57,13 @@ export class HandleGatewayEvent {
     return err(invalidSignature());
   }
 
-  private async settle(event: GatewayEvent): Promise<Result<Handled, InvalidEvent>> {
+  private async settle(event: GatewayEvent): Promise<Result<Handled, InvalidSignature | InvalidEvent>> {
     if (event.environment !== this.deps.environment || event.event !== TRANSACTION_UPDATED)
       return ok({ handled: false });
+    if (!signsTransactionUpdate(event)) {
+      this.deps.logger.warn('gateway event that does not sign the transaction id and status');
+      return err(invalidSignature());
+    }
 
     const update = transactionUpdateOf(event.data);
     if (!update.ok) return update;

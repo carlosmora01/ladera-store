@@ -77,6 +77,13 @@ export function checksumPayload(event: {
   return ok(payload + String(event.timestamp));
 }
 
+/** Las rutas que un `transaction.updated` tiene que incluir entre sus propiedades firmadas. */
+export const REQUIRED_SIGNED_PROPERTIES = ['transaction.id', 'transaction.status'] as const;
+
+export function signsTransactionUpdate(event: GatewayEvent): boolean {
+  return REQUIRED_SIGNED_PROPERTIES.every((path) => event.signature.properties.includes(path));
+}
+
 export function transactionUpdateOf(data: Data): Result<TransactionUpdate, InvalidEvent> {
   const transaction = data.transaction;
   if (!isRecord(transaction)) return err(invalidEvent('data.transaction'));

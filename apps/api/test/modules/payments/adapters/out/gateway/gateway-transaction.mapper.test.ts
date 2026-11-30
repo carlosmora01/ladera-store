@@ -25,6 +25,25 @@ describe('gateway transaction mapper', () => {
     expect(toGatewayTransaction(withoutCard)).not.toHaveProperty('card');
   });
 
+  it('drops the card, and keeps the rest, when the gateway sends a null brand or last four', () => {
+    const nullBrand = {
+      ...GATEWAY_TRANSACTION,
+      payment_method: { type: 'CARD', extra: { brand: null, last_four: '4242' } },
+    };
+    const nullLast4 = {
+      ...GATEWAY_TRANSACTION,
+      payment_method: { type: 'CARD', extra: { brand: 'VISA', last_four: null } },
+    };
+
+    for (const raw of [nullBrand, nullLast4]) {
+      expect(toGatewayTransaction(raw)).toEqual({
+        id: 'charge-123',
+        reference: 'LAD-7K2Q9DXM4P',
+        status: 'PENDING',
+      });
+    }
+  });
+
   it.each([
     ['an unknown status', { status: 'REFUNDED' }],
     ['no id', { id: undefined }],

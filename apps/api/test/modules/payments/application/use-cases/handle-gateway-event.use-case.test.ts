@@ -192,4 +192,57 @@ describe('HandleGatewayEvent', () => {
     expect(logged).not.toContain('ana@example.test');
     expect(logged).not.toContain('FFFF');
   });
+
+  it('a reshaped event that does not sign the transaction id and status is INVALID_SIGNATURE', async () => {
+    const signed = anEvent();
+    const { id, status, amount_in_cents } = signed.data.transaction;
+    // Los mismos valores firmados en otra ruta: el checksum sigue valiendo y la transacción quedaría libre.
+    const reshaped = {
+      ...signed,
+      data: {
+        copy: { id, status, amount_in_cents },
+        transaction: { id: 'charge-9', reference: 'LAD-0000000000', status: 'APPROVED' },
+      },
+      signature: {
+        properties: ['copy.id', 'copy.status', 'copy.amount_in_cents'],
+        checksum: signed.signature.checksum,
+      },
+    };
+
+    expect(await handle.execute({ body: reshaped })).toMatchObject({
+      ok: false,
+      error: { code: 'INVALID_SIGNATURE', kind: 'unauthorized' },
+    });
+    expect(results.calls).toEqual([]);
+  });
+
+  it('other event types signed with their own properties are acknowledged', async () => {
+    const timestamp = 1_764_600_000;
+    const checksum = createHash('sha256')
+      .update(`nt-1APPROVED${String(timestamp)}${TEST_SECRETS.eventsSecret}`)
+      .digest('hex');
+    const body = {
+      event: 'nequi_token.updated',
+      data: { nequi_token: { id: 'nt-1', status: 'APPROVED' } },
+      environment: 'test',
+      signature: { properties: ['nequi_token.id', 'nequi_token.status'], checksum },
+      timestamp,
+    };
+
+    expect(await handle.execute({ body })).toEqual({ ok: true, value: { handled: false } });
+  });
+
+  it('rejects when settling throws, so the webhook answers 500 and the gateway retries', async () => {
+    const failing = new HandleGatewayEvent({
+      results: { settle: () => Promise.reject(new Error('DynamoDB is unavailable')) },
+      secrets: new EnvGatewaySecrets(TEST_SECRETS),
+      hasher: new NodeHasher(),
+      environment: 'test',
+      logger,
+    });
+
+    await expect(Promise.resolve(failing.execute({ body: anEvent() }))).rejects.toThrow(
+      'DynamoDB is unavailable',
+    );
+  });
 });

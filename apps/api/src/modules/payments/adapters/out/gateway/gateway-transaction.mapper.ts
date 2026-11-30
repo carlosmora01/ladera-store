@@ -8,7 +8,7 @@ const transactionSchema = z.object({
   reference: z.string().min(1),
   status: z.enum(GATEWAY_STATUSES),
   payment_method: z
-    .object({ extra: z.object({ brand: z.string().optional(), last_four: z.string().optional() }).nullish() })
+    .object({ extra: z.object({ brand: z.string().nullish(), last_four: z.string().nullish() }).nullish() })
     .nullish(),
 });
 
@@ -31,7 +31,7 @@ type RawTransaction = z.output<typeof transactionSchema>;
 function parse<T>(schema: z.ZodType<T>, body: unknown): T {
   const parsed = schema.safeParse(body);
   if (parsed.success) return parsed.data;
-  // Solo las rutas que fallaron, nunca los valores: la respuesta trae datos del cliente.
+  // El error lista las rutas que fallaron, sin sus valores.
   const fields = [...new Set(parsed.error.issues.map((issue) => issue.path.map(String).join('.')))];
   throw new Error(`Unexpected response from the payment gateway (${fields.join(', ') || 'response'}).`);
 }

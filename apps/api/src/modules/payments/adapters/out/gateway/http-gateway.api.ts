@@ -80,7 +80,7 @@ export class HttpGatewayApi implements GatewayApi {
     path: string,
     body?: GatewayCreateTransaction,
   ): Promise<Answer> {
-    // Fuera del try: si no hay llave, es una falla de configuración, no una pasarela caída.
+    // La llave se lee fuera del try: si falla, la llamada lanza.
     const privateKey = await this.options.secrets.privateKey();
     try {
       const response = await fetch(`${this.baseUrl}${path}`, {
@@ -95,7 +95,7 @@ export class HttpGatewayApi implements GatewayApi {
       });
       return { kind: 'answered', status: response.status, body: parseJson(await response.text()) };
     } catch {
-      // Error de red o tiempo límite: la pasarela pudo haber recibido la petición.
+      // Error de red o tiempo límite.
       return { kind: 'unavailable' };
     }
   }
