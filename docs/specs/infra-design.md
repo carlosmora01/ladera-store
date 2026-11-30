@@ -24,17 +24,16 @@ La infraestructura tiene que hacer bien cuatro cosas:
 - CDK en TypeScript en el workspace `infra/`, probado con Jest y aserciones sobre las plantillas
   sintetizadas, sin depender de los paquetes reales del API.
 - Cuatro pilas: `bootstrap` (una por cuenta) y `data`, `api` y `web` (una de cada por etapa).
-- Código consciente de la etapa (`dev`, `prod`). Esta noche se despliega solo `dev`.
+- Código consciente de la etapa (`dev`, `prod`). Se despliega solo `dev`; `prod` queda listo en el código.
 - `cdk synth` en el CI de cada PR; despliegue desde GitHub Actions con OIDC.
 - Un runbook con los pasos manuales exactos.
 - Costo mensual por debajo de US$2, con un presupuesto de US$5 que avisa por correo.
 
 ## No metas
 
-- Dominio propio y certificado: se usa el dominio `*.cloudfront.net` de la distribución.
 - WAF: queda fuera por costo; los límites de tasa van en API Gateway, como dice el diseño del backend.
 - VPC, multirregión, X-Ray y registros de acceso de CloudFront.
-- Desplegar `prod` esta noche.
+- Desplegar `prod`: queda listo en el código, sin desplegar.
 - Registrar el webhook en la pasarela (ver «La pasarela: sin webhook registrado»).
 
 ## Anti-metas
@@ -663,6 +662,9 @@ Lo que la infraestructura da por hecho. Si alguno cambia, cambia aquí también.
 Comandos para Git Bash en Windows (también sirven en Linux o macOS). Requisitos: AWS CLI v2, Node 24, `gh`
 con sesión iniciada, el repo clonado y `npm ci` hecho.
 
+Los comandos locales llevan `--profile ladera-store` (o corren con `AWS_PROFILE=ladera-store`). La sesión de
+SSO caduca: `aws sso login --profile ladera-store` la renueva.
+
 **1. Cuenta y perfil.**
 
 - En AWS Organizations, crear la cuenta miembro `ladera-store` (con un correo propio).
@@ -672,12 +674,13 @@ con sesión iniciada, el repo clonado y `npm ci` hecho.
 
   ```sh
   aws configure sso --profile ladera-store      # región us-east-1, salida json
-  aws sso login --profile ladera-store
+  aws sso login --profile ladera-store          # también renueva la sesión cuando caduca
   export AWS_PROFILE=ladera-store AWS_REGION=us-east-1
-  aws sts get-caller-identity --query Account --output text    # el id de la cuenta nueva
+  aws sts get-caller-identity --profile ladera-store --query Account --output text    # el id de la cuenta nueva
   ```
 
-- Mirar la cuota de concurrencia: `aws lambda get-account-settings --query AccountLimit.ConcurrentExecutions`.
+- Mirar la cuota de concurrencia:
+  `aws lambda get-account-settings --profile ladera-store --query AccountLimit.ConcurrentExecutions`.
   Si es 10, pedir el aumento en Service Quotas («Concurrent executions», por ejemplo a 100). Tarda y no
   bloquea.
 
@@ -694,16 +697,16 @@ export MSYS_NO_PATHCONV=1     # Git Bash: que no convierta /ladera-store/... en 
 **3. `cdk bootstrap`** (una vez por cuenta y región):
 
 ```sh
-DEPLOY_TARGET=bootstrap npm run cdk -w infra -- bootstrap "aws://$AWS_ACCOUNT_ID/us-east-1"
+DEPLOY_TARGET=bootstrap npm run cdk -w infra -- bootstrap "aws://<id de la cuenta>/us-east-1" --profile ladera-store
 ```
 
 **4. Pila `bootstrap`:**
 
-Antes, revisar que la cuenta no tenga ya el proveedor OIDC de GitHub (`aws iam list-open-id-connect-providers`):
+Antes, revisar que la cuenta no tenga ya el proveedor OIDC de GitHub (`aws iam list-open-id-connect-providers --profile ladera-store`):
 solo puede haber uno por URL y, si existe, la pila falla al crearlo. En una cuenta nueva no existe.
 
 ```sh
-DEPLOY_TARGET=bootstrap npm run cdk -w infra -- deploy ladera-store-bootstrap
+DEPLOY_TARGET=bootstrap npm run cdk -w infra -- deploy ladera-store-bootstrap --profile ladera-store
 ```
 
 Anotar la salida `DeployRoleArn`.
@@ -712,12 +715,12 @@ Anotar la salida `DeployRoleArn`.
 -rs` evita que queden en el historial de la terminal:
 
 ```sh
-read -rsp 'Llave privada: ' V && aws ssm put-parameter --name /ladera-store/dev/payment-gateway/private-key --type SecureString --value "$V"; unset V; echo
-read -rsp 'Secreto de integridad: ' V && aws ssm put-parameter --name /ladera-store/dev/payment-gateway/integrity-secret --type SecureString --value "$V"; unset V; echo
-read -rsp 'Secreto de eventos: ' V && aws ssm put-parameter --name /ladera-store/dev/payment-gateway/events-secret --type SecureString --value "$V"; unset V; echo
-aws ssm put-parameter --name /ladera-store/dev/origin-verify-secret --type String \
+read -rsp 'Llave privada: ' V && aws ssm put-parameter --profile ladera-store --name /ladera-store/dev/payment-gateway/private-key --type SecureString --value "$V"; unset V; echo
+read -rsp 'Secreto de integridad: ' V && aws ssm put-parameter --profile ladera-store --name /ladera-store/dev/payment-gateway/integrity-secret --type SecureString --value "$V"; unset V; echo
+read -rsp 'Secreto de eventos: ' V && aws ssm put-parameter --profile ladera-store --name /ladera-store/dev/payment-gateway/events-secret --type SecureString --value "$V"; unset V; echo
+aws ssm put-parameter --profile ladera-store --name /ladera-store/dev/origin-verify-secret --type String \
   --value "$(node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('hex'))")"
-aws ssm get-parameters-by-path --path /ladera-store/dev --recursive --query 'Parameters[].Name'   # los cuatro nombres
+aws ssm get-parameters-by-path --profile ladera-store --path /ladera-store/dev --recursive --query 'Parameters[].Name'   # los cuatro nombres
 ```
 
 **5 bis. Ensayo con paquetes de mentira** (recomendado apenas exista el código de `infra`, aunque el API y
@@ -726,7 +729,7 @@ que depende de la cuenta nueva (verificación de CloudFront, cuotas, permisos).
 
 ```sh
 read -rp 'URL base de la pasarela: ' PAYMENT_GATEWAY_BASE_URL && export PAYMENT_GATEWAY_BASE_URL
-DEPLOY_TARGET=dev LAMBDA_ASSETS_DIR=test/fixtures/lambda-assets npm run cdk -w infra -- deploy --all
+DEPLOY_TARGET=dev LAMBDA_ASSETS_DIR=test/fixtures/lambda-assets npm run cdk -w infra -- deploy --all --profile ladera-store
 ```
 
 No hace falta destruirlo: el despliegue real reemplaza el código y vuelve a correr la siembra. Mientras
@@ -767,8 +770,8 @@ npm run bundle -w apps/api
 read -rp 'URL base de la pasarela: ' VITE_PAYMENT_GATEWAY_BASE_URL && read -rp 'Llave pública: ' VITE_PAYMENT_GATEWAY_PUBLIC_KEY
 export VITE_PAYMENT_GATEWAY_BASE_URL VITE_PAYMENT_GATEWAY_PUBLIC_KEY PAYMENT_GATEWAY_BASE_URL="$VITE_PAYMENT_GATEWAY_BASE_URL"
 npm run build -w apps/web
-DEPLOY_TARGET=dev npm run cdk -w infra -- deploy --all --outputs-file cdk-outputs.json
-# luego los cuatro comandos de «Publicación de la SPA», con el bucket y la distribución de infra/cdk-outputs.json
+DEPLOY_TARGET=dev npm run cdk -w infra -- deploy --all --outputs-file cdk-outputs.json --profile ladera-store
+# luego los cuatro comandos de «Publicación de la SPA», con --profile ladera-store, el bucket y la distribución de infra/cdk-outputs.json
 ```
 
 **8. Confirmar la suscripción** del correo que manda SNS («AWS Notification - Subscription
@@ -777,14 +780,14 @@ Confirmation»).
 **9. Reiniciar la demo** antes de enviar el enlace (con el perfil del paso 1):
 
 ```sh
-npm run ops:reset-demo -w apps/api -- --stage dev --purge
+AWS_PROFILE=ladera-store npm run ops:reset-demo -w apps/api -- --stage dev --purge
 ```
 
 **10. Las URLs** salen en el resumen del job de despliegue, o con:
 
 ```sh
-aws cloudformation describe-stacks --stack-name ladera-store-dev-web --query 'Stacks[0].Outputs'
-aws cloudformation describe-stacks --stack-name ladera-store-dev-api --query 'Stacks[0].Outputs'
+aws cloudformation describe-stacks --profile ladera-store --stack-name ladera-store-dev-web --query 'Stacks[0].Outputs'
+aws cloudformation describe-stacks --profile ladera-store --stack-name ladera-store-dev-api --query 'Stacks[0].Outputs'
 ```
 
 - Tienda: `SiteUrl` (`https://<algo>.cloudfront.net`).
@@ -793,15 +796,29 @@ aws cloudformation describe-stacks --stack-name ladera-store-dev-api --query 'St
 **11. Verificar.**
 
 - `npm run smoke -w infra -- --site <SiteUrl> --api <ApiEndpoint>`: todo en `ok`.
-- A los 20 minutos del primer despliegue, ninguna alarma en `ALARM`:
-  `aws cloudwatch describe-alarms --alarm-name-prefix ladera-store-dev --state-value ALARM --query 'MetricAlarms[].AlarmName'`.
+- A los 25 minutos del primer despliegue, ninguna alarma en `ALARM`:
+  `aws cloudwatch describe-alarms --profile ladera-store --alarm-name-prefix ladera-store-dev --state-value ALARM --query 'MetricAlarms[].AlarmName'`.
   Hasta entonces `reconcile-heartbeat` puede seguir en `ALARM` (unos 15 a 20 minutos): necesita las primeras
   métricas EMF del barrido. Es lo esperado, y SNS manda un correo al volver a OK.
 - En el navegador: portada, detalle de un café, carrito y pago con la tarjeta de prueba que aprueba; la
   consola sin errores de CSP.
 
-**Desmontar** (si hiciera falta): `DEPLOY_TARGET=dev npm run cdk -w infra -- destroy --all`. La tabla y los
-parámetros SSM quedan; se borran a mano si se quiere empezar de cero.
+**12. Rotar el secreto de origen** (solo si se sospecha que se filtró). Se cambia el parámetro y se vuelve a
+desplegar: CloudFormation lee el valor en cada despliegue y CloudFront empieza a mandar el nuevo.
+
+```sh
+aws ssm put-parameter --profile ladera-store --name /ladera-store/dev/origin-verify-secret --type String --overwrite \
+  --value "$(node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('hex'))")"
+gh workflow run deploy.yml -f stage=dev
+```
+
+Durante unos minutos las funciones calientes conservan el valor anterior y responden `403`; después, la
+prueba de humo del mismo despliegue debe salir en `ok`.
+
+**Desmontar** (si hiciera falta): `DEPLOY_TARGET=dev npm run cdk -w infra -- destroy --all --profile ladera-store`.
+La tabla y los parámetros SSM quedan; se borran a mano si se quiere empezar de cero. Nunca se borra una sola
+pila de la etapa, ni con `cdk destroy <pila>` ni desde la consola: las pilas leen salidas de las otras sin que
+CloudFormation lo impida, y `destroy --all` las borra en el orden correcto.
 
 ## Riesgos conocidos
 
@@ -817,12 +834,12 @@ parámetros SSM quedan; se borran a mano si se quiere empezar de cero.
   `bootstrap`.
 - **CSP estricta.** Si la SPA trae algo en línea o de terceros, fallará solo en AWS. La prueba en el
   navegador del paso 11 lo detecta.
-- **Exports entre pilas.** Si algún día el API HTTP se reemplaza, CloudFormation no deja cambiar un export
-  en uso; se resuelve desplegando en dos pasos. No pasa en el uso normal.
+- **Referencias entre pilas.** Las pilas leen salidas de otras con `Fn::GetStackOutput`, sin _exports_: nada
+  impide borrar a mano una pila de la que otra depende. Se destruye todo con `destroy --all`, nunca una sola.
 
 ## Decisiones de diseño (para confirmar)
 
-- Esta noche solo `dev`; `prod` queda listo en el código (otro entorno de GitHub, otros parámetros, tabla y
+- Solo `dev`; `prod` queda listo en el código (otro entorno de GitHub, otros parámetros, tabla y
   pilas protegidas contra borrado), siempre con el sandbox.
 - `DEPLOY_TARGET` separa la pila `bootstrap` de las de la etapa; `AWS_ACCOUNT_ID` fija la cuenta de cada
   pila.
@@ -832,14 +849,13 @@ parámetros SSM quedan; se borran a mano si se quiere empezar de cero.
 - La SPA se publica con `aws s3 sync` desde el flujo, con caché larga solo para `assets/`.
 - La pila web le concede al rol de despliegue su bucket y su distribución exactos.
 - Despliegue automático solo después del CI en verde y con `AUTO_DEPLOY`; siempre posible a mano.
-- La URL de la pasarela, su llave pública y el correo de alertas como secretos de GitHub (enmascarados en
-  logs públicos); la cuenta y el rol, como variables.
+- La URL de la pasarela, su llave pública, el correo de alertas, la cuenta y el rol, como secretos de GitHub
+  (enmascarados en logs públicos); el dominio y su zona, como variables.
 - CSP sin `'unsafe-inline'` en ningún lado.
 - `PriceClass_All`, por las ubicaciones de Sudamérica.
 - Límites de 10 por segundo (ráfaga 20) en el API y de 2 por segundo (ráfaga 5) en pagar y consultar el
   pedido.
 - Seis alarmas, incluido el latido del barrido, por correo a través de SNS; presupuesto de US$5.
-- Sin dominio propio esta noche.
 
 ## Lo que queda a criterio de quien implementa
 
