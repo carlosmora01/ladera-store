@@ -69,6 +69,38 @@ describe('deploy.yml', () => {
     expect(workflow).not.toMatch(/secrets\.AWS_/);
   });
 
+  it('never runs on pull_request_target', () => {
+    expect(workflow).not.toContain('pull_request_target');
+  });
+
+  it('grants id-token: write only to the deploy job, not to the whole workflow', () => {
+    const jobsStart = workflow.indexOf('\njobs:\n');
+    const topLevel = workflow.slice(0, jobsStart);
+
+    expect(topLevel).toContain('contents: read');
+    expect(topLevel).not.toContain('id-token');
+    expect(workflow.match(/id-token:/g)).toHaveLength(1);
+    expect(workflow.slice(jobsStart)).toMatch(
+      /\n {4}permissions:\n {6}contents: read\n {6}id-token: write\n/,
+    );
+  });
+
+  it('installs with npm ci --ignore-scripts so no install script runs in the OIDC job', () => {
+    expect(workflow.match(/\bnpm ci\b/g)).toHaveLength(1);
+    expect(workflow).toContain('- run: npm ci --ignore-scripts');
+    expect(workflow).not.toMatch(/\bnpm (install|i|add)\b/);
+  });
+
+  it('fails early when apps/api/openapi.json is missing, before any AWS change', () => {
+    expect(stepRunning('apps/api/openapi.json ]')).toContain('Missing apps/api/openapi.json');
+    expectInOrder(
+      'npm run build -w apps/web',
+      'if [ ! -f apps/api/openapi.json ]',
+      'uses: aws-actions/configure-aws-credentials@v6',
+      'npm run cdk -w infra',
+    );
+  });
+
   it('runs after a green CI on main only with AUTO_DEPLOY, or by hand', () => {
     expect(workflow).toMatch(
       /workflow_run:\n {4}workflows: \[CI\]\n {4}types: \[completed\]\n {4}branches: \[main\]/,

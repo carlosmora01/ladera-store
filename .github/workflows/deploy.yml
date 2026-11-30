@@ -63,7 +63,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
-      - run: npm ci
+      - run: npm ci --ignore-scripts
 
       - name: Bundle the API functions
         run: npm run bundle -w apps/api
@@ -74,7 +74,14 @@ jobs:
           VITE_PAYMENT_GATEWAY_PUBLIC_KEY: ${{ secrets.PAYMENT_GATEWAY_PUBLIC_KEY }}
         run: npm run build -w apps/web
 
-      # Las credenciales llegan después de npm ci y de los builds: ningún script de instalación las ve.
+      - name: Check the OpenAPI document
+        run: |
+          if [ ! -f apps/api/openapi.json ]; then
+            echo "::error::Missing apps/api/openapi.json"
+            exit 1
+          fi
+
+      # Credenciales de AWS
       - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
