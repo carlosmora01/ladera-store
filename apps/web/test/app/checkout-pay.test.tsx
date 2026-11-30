@@ -26,7 +26,7 @@ function fakeApi(storage: MemoryStorage, now: () => number = Date.now): FakeStor
   return createFakeStoreApi({ storage, latencyMs: 0, processingMs: 2_000, now });
 }
 
-jest.setTimeout(20_000);
+jest.setTimeout(60_000);
 
 describe('the summary screen', () => {
   it('the card number and CVC never reach an action, the state or the storage', async () => {

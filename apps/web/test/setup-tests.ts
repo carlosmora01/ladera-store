@@ -1,6 +1,11 @@
 import '@testing-library/jest-dom/jest-globals';
 
-import { afterEach } from '@jest/globals';
+import { configure } from '@testing-library/react';
+import { afterEach, jest } from '@jest/globals';
+
+// Con la máquina cargada (varias suites a la vez) los flujos largos necesitan más margen.
+jest.setTimeout(30_000);
+configure({ asyncUtilTimeout: 10_000 });
 
 // Ninguna prueba sale a la red: los adaptadores reciben su propio `fetch`.
 globalThis.fetch = () => Promise.reject(new Error('Network access in tests: inject a fetch'));

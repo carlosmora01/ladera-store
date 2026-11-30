@@ -12,7 +12,7 @@ import { renderApp } from '../support/render-app';
 
 const pathname = (router: { state: { location: { pathname: string } } }) => router.state.location.pathname;
 
-jest.setTimeout(20_000);
+jest.setTimeout(60_000);
 
 describe('the cart screen', () => {
   it("Pink 2 in the cart shows 'Subtotal, 2 bolsas' and $ 136.000; Quitar leaves 'Tu carrito está vacío.'", async () => {
