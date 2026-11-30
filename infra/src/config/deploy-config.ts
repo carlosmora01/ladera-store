@@ -1,5 +1,6 @@
 import { resolve } from 'node:path';
 
+import { GATEWAY_ORIGIN_PATTERN } from '../edge/content-security-policy.js';
 import { STAGES } from './names.js';
 import type { Stage } from './names.js';
 
@@ -136,6 +137,8 @@ function parseGateway(value: string): Gateway | undefined {
   try {
     const url = new URL(value);
     if (url.protocol !== 'https:' || url.username !== '' || url.password !== '') return undefined;
+    // El analizador URL acepta `;` en el host: el origen va a la CSP y debe ser `https://host[:puerto]`.
+    if (!GATEWAY_ORIGIN_PATTERN.test(url.origin)) return undefined;
     return { baseUrl: value, origin: url.origin };
   } catch {
     return undefined;
@@ -198,7 +201,7 @@ function readStagePart(env: Env, infraRoot: string, problems: Problem[]) {
   const gateway = readRequired(
     env,
     'PAYMENT_GATEWAY_BASE_URL',
-    'must be an https URL without credentials, query or fragment',
+    'must be an https URL with a plain host, without credentials, query or fragment',
     parseGateway,
     problems,
   );

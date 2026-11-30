@@ -1,5 +1,5 @@
 // `https://host[:puerto]` en minúsculas; sin `;` ni espacios.
-const GATEWAY_ORIGIN_PATTERN = /^https:\/\/[a-z0-9.-]+(:\d+)?$/;
+export const GATEWAY_ORIGIN_PATTERN = /^https:\/\/[a-z0-9.-]+(:\d+)?$/;
 
 export const API_CONTENT_SECURITY_POLICY = "default-src 'none'; frame-ancestors 'none'";
 

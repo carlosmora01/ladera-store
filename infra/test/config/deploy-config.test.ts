@@ -127,6 +127,18 @@ describe('loadDeployConfig', () => {
     }
   });
 
+  it('rejects a gateway host with a semicolon, naming the variable and never the value', () => {
+    // WHATWG acepta ';' en el host: sin esta regla el origen inyectaría una directiva en la CSP.
+    for (const value of ['https://a;script-src.example/v1', 'https://a;b.example']) {
+      const error = failureOf({ ...stageEnv, PAYMENT_GATEWAY_BASE_URL: value });
+
+      expect(error.variables).toEqual(['PAYMENT_GATEWAY_BASE_URL']);
+      expect(error.message).toContain('PAYMENT_GATEWAY_BASE_URL');
+      expect(error.message).not.toContain('script-src');
+      expect(error.message).not.toContain('b.example');
+    }
+  });
+
   it('rejects an account id that is not 12 digits', () => {
     for (const value of ['12345678901', '1234567890123', 'abcdefghijkl', '1234 5678 9012']) {
       expect(failureOf({ ...stageEnv, AWS_ACCOUNT_ID: value }).variables).toEqual(['AWS_ACCOUNT_ID']);
