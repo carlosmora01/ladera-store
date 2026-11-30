@@ -1,7 +1,8 @@
 import { Controller, Get, Inject, Param } from '@nestjs/common';
-import { ApiNotFoundResponse, ApiOkResponse, ApiParam, ApiTags } from '@nestjs/swagger';
+import { ApiOkResponse, ApiParam, ApiTags } from '@nestjs/swagger';
 
 import { TOKENS } from '../../../../../composition/tokens.js';
+import { ApiErrors } from '../../../../../shared/adapters/in/http/api-errors.decorator.js';
 import { openApiSchema } from '../../../../../shared/adapters/in/http/openapi.schema.js';
 import { respond } from '../../../../../shared/adapters/in/http/result.response.js';
 import { ZodValidationPipe } from '../../../../../shared/adapters/in/http/zod-validation.pipe.js';
@@ -33,7 +34,10 @@ export class ProductsController {
   @Get(':productId')
   @ApiParam({ name: 'productId', schema: openApiSchema(productIdSchema) })
   @ApiOkResponse({ description: 'The coffee.', schema: openApiSchema(productViewSchema, 'output') })
-  @ApiNotFoundResponse({ description: 'PRODUCT_NOT_FOUND' })
+  @ApiErrors(
+    { status: 400, description: 'VALIDATION_FAILED' },
+    { status: 404, description: 'PRODUCT_NOT_FOUND' },
+  )
   async get(
     @Param('productId', new ZodValidationPipe(productIdSchema)) productId: string,
   ): Promise<ProductView> {

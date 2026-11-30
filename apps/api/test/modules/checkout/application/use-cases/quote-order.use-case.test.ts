@@ -87,6 +87,32 @@ describe('QuoteOrder', () => {
     }
   });
 
+  it('rejects too many or repeated coffees without reading the catalog', async () => {
+    let reads = 0;
+    const { quoteOrder } = await setUpCheckout({
+      decorateCatalog: (catalog) => ({
+        findByIds: (ids) => {
+          reads += 1;
+          return catalog.findByIds(ids);
+        },
+      }),
+    });
+    const seven = Array.from({ length: 7 }, (_, index) => ({
+      productId: `coffee-${String(index)}`,
+      quantity: 1,
+    }));
+    const repeated = [
+      { productId: GEISHA, quantity: 1 },
+      { productId: GEISHA, quantity: 2 },
+    ];
+
+    for (const items of [seven, repeated, []]) {
+      expect(unwrapErr(await quoteOrder.execute({ items }))).toMatchObject({ code: 'INVALID_ORDER' });
+    }
+
+    expect(reads).toBe(0);
+  });
+
   it('does not reserve anything', async () => {
     const { quoteOrder, stockOf } = await setUpCheckout();
 

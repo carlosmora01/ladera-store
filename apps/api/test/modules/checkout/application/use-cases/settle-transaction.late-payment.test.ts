@@ -4,6 +4,7 @@ import type {
   StoredTransaction,
   TransactionRepository,
 } from '../../../../../src/modules/checkout/application/ports/transaction-repository.port.js';
+import type { WriteBatch } from '../../../../../src/shared/application/ports/unit-of-work.port.js';
 import { unwrap } from '../../domain/checkout.fixtures.js';
 import { GEISHA, anOrder, setUpCheckout, type CheckoutHarness } from '../checkout.harness.js';
 
@@ -54,6 +55,37 @@ describe('SettleTransaction after the store closed the transaction', () => {
     expect(stored?.stockReserved).toBe(false);
     expect(stored?.version).toBe(before + 1);
     expect(harness.notifier.events.at(-1)).toEqual({ transactionId: 'tx-1', status: 'APPROVED' });
+  });
+
+  it('logs the alert once, after the on-hold write, even when the first on-hold write loses a race', async () => {
+    let sabotaged = false;
+    const harness = await placeStoreClosed({
+      decorateTransactions: (real) =>
+        Object.assign(Object.create(real) as TransactionRepository, {
+          stageSettlement: (
+            batch: WriteBatch,
+            input: Parameters<TransactionRepository['stageSettlement']>[1],
+          ) => {
+            const onHold = input.delivery?.status === 'ON_HOLD';
+            if (onHold && !sabotaged) {
+              sabotaged = true;
+              // Una escritura anterior movió la versión: la condición falla.
+              real.stageSettlement(batch, { ...input, expectedVersion: input.expectedVersion - 1 });
+              return;
+            }
+            real.stageSettlement(batch, input);
+          },
+        }),
+    });
+    unwrap(await harness.placeOrder.execute(anOrder({ items: [{ productId: GEISHA, quantity: 2 }] })));
+
+    const view = unwrap(
+      await harness.settleTransaction.execute({ reference: REFERENCE, status: 'APPROVED' }),
+    );
+
+    expect(sabotaged).toBe(true);
+    expect(view).toMatchObject({ status: 'APPROVED', delivery: { status: 'ON_HOLD' } });
+    expect(harness.logger.at('error').map((entry) => entry.message)).toEqual(['Paid without stock']);
   });
 
   it('VOIDED after a payment that was on hold cancels the delivery without releasing bags that were never taken', async () => {

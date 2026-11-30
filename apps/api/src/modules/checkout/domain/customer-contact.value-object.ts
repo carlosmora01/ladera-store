@@ -8,6 +8,11 @@ const EMAIL = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 // Celular colombiano: 10 dígitos, el primero un 3.
 const COLOMBIAN_MOBILE = /^3\d{9}$/;
 
+/** El correo como se guarda y se compara: sin espacios en los extremos y en minúsculas. */
+export function normalizeEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
+
 export interface CustomerContact {
   readonly fullName: string;
   readonly email: string;
@@ -20,7 +25,7 @@ export const CustomerContact = {
     if (words.length < 2) {
       return err(invalidOrder('fullName', 'The full name needs at least two words.'));
     }
-    const email = input.email.trim().toLowerCase();
+    const email = normalizeEmail(input.email);
     if (!EMAIL.test(email)) {
       return err(invalidOrder('email', 'The email is not valid.'));
     }

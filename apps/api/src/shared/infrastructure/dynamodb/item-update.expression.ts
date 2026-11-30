@@ -1,5 +1,4 @@
-import type { UpdateSpec } from '../../adapters/out/dynamo.unit-of-work.js';
-import { TABLE, type Item } from './table.js';
+import { TABLE, type Item, type UpdateSpec } from './table.js';
 
 /** Un `SET` con todos los atributos del ítem (menos la llave); `keepFirst` conserva el valor ya guardado. */
 export function setAttributes(

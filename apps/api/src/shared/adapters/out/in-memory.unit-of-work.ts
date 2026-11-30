@@ -18,7 +18,7 @@ export class InMemoryWriteBatch implements WriteBatch {
 
   stage(write: InMemoryWrite): void {
     this.ensureOpen();
-    // Como DynamoDB: la llave puede llevar datos personales, así que no va en el mensaje.
+    // El mensaje lleva la etiqueta, no la llave.
     const id = JSON.stringify([write.key[TABLE.pk], write.key[TABLE.sk]]);
     if (this.keys.has(id))
       throw new Error(`A write batch cannot touch the same key twice (tag: ${write.tag}).`);

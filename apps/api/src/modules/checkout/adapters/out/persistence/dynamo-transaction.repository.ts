@@ -3,14 +3,19 @@ import { GetCommand, QueryCommand, UpdateCommand, type DynamoDBDocumentClient } 
 
 import {
   asDynamoBatch,
-  type Condition,
   type DynamoWriteBatch,
 } from '../../../../../shared/adapters/out/dynamo.unit-of-work.js';
 import type { WriteBatch } from '../../../../../shared/application/ports/unit-of-work.port.js';
 import { setAttributes } from '../../../../../shared/infrastructure/dynamodb/item-update.expression.js';
-import { TABLE, type Item, type Key } from '../../../../../shared/infrastructure/dynamodb/table.js';
+import {
+  TABLE,
+  type Condition,
+  type Item,
+  type Key,
+} from '../../../../../shared/infrastructure/dynamodb/table.js';
 import {
   TRANSACTION_WRITE_TAGS,
+  type PendingCursor,
   type Placement,
   type StoredTransaction,
   type TransactionRepository,
@@ -22,6 +27,7 @@ import {
   PENDING_INDEX_PARTITION,
   chargeKey,
   idempotencyKey,
+  pendingIndexSortKey,
   referenceKey,
   transactionKey,
 } from './checkout.keys.js';
@@ -146,7 +152,7 @@ export class DynamoTransactionRepository implements TransactionRepository {
     }
   }
 
-  async listPending(createdBefore: Date, limit: number): Promise<Transaction[]> {
+  async listPending(createdBefore: Date, limit: number, after?: PendingCursor): Promise<Transaction[]> {
     if (limit < 1) return [];
     const { Items } = await this.client.send(
       new QueryCommand({
@@ -158,6 +164,14 @@ export class DynamoTransactionRepository implements TransactionRepository {
           ':pending': PENDING_INDEX_PARTITION,
           ':cutoff': createdBefore.toISOString(),
         },
+        ExclusiveStartKey:
+          after === undefined
+            ? undefined
+            : {
+                ...transactionKey(after.id),
+                [TABLE.gsi1pk]: PENDING_INDEX_PARTITION,
+                [TABLE.gsi1sk]: pendingIndexSortKey(after.createdAt, after.id),
+              },
         ScanIndexForward: true,
         Limit: limit,
       }),

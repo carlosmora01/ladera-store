@@ -2,6 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import {
   RECONCILE_AFTER_MS,
+  RECONCILE_RECHECK_MS,
   UNCHARGED_CLOSE_AFTER_MS,
   UNCHARGED_LOOKUP_AFTER_MS,
 } from '../../../../../src/modules/checkout/domain/checkout.constants.js';
@@ -47,6 +48,7 @@ describe('ReconcilePendingTransactions', () => {
 
     harness.gateway.onFetch = (chargeId) => ({ kind: 'found', chargeId, status: 'PENDING' });
     expect(await sweep(harness)).toEqual({ checked: 1, settled: 0, closed: 0, alerts: 0 });
+    harness.clock.advance(RECONCILE_RECHECK_MS);
     harness.gateway.onFetch = () => ({ kind: 'unknown' });
     expect(await sweep(harness)).toEqual({ checked: 1, settled: 0, closed: 0, alerts: 0 });
 
@@ -189,6 +191,74 @@ describe('ReconcilePendingTransactions', () => {
     expect(await statusOf(harness, 'tx-2')).toBe('DECLINED');
     expect(harness.logger.at('error')).toEqual([
       expect.objectContaining({ context: { transactionId: 'tx-1', error: 'Error' } }),
+    ]);
+  });
+
+  it('every pending transaction is visited: stuck ones do not keep a newer one from being reconciled', async () => {
+    const harness = await setUpCheckout();
+    await placeWithoutCharge(harness);
+    await placeWithoutCharge(harness, anOrder(ONE_PINK));
+    await placeWithoutCharge(harness, anOrder(ONE_PINK));
+    harness.clock.advance(UNCHARGED_LOOKUP_AFTER_MS + 1);
+    harness.gateway.onCharge = () => ({ kind: 'accepted', chargeId: 'ch-new', status: 'PENDING' });
+    unwrap(await harness.placeOrder.execute(anOrder(ONE_PINK)));
+    harness.clock.advance(RECONCILE_AFTER_MS + 1);
+    harness.gateway.onFindByReference = () => ({ kind: 'unknown' });
+    harness.gateway.onFetch = (chargeId) => ({ kind: 'found', chargeId, status: 'APPROVED' });
+
+    expect(await sweep(harness, 2)).toEqual({ checked: 2, settled: 0, closed: 0, alerts: 2 });
+    expect(await statusOf(harness, 'tx-4')).toBe('PENDING');
+
+    harness.clock.advance(MINUTE_MS);
+    expect(await sweep(harness, 2)).toEqual({ checked: 2, settled: 1, closed: 0, alerts: 1 });
+
+    expect(await statusOf(harness, 'tx-4')).toBe('APPROVED');
+    expect(harness.gateway.lookups).toEqual(['LAD-0000000001', 'LAD-0000000002', 'LAD-0000000003']);
+  });
+
+  it('checks the stuck ones again once the recheck interval has passed', async () => {
+    const harness = await setUpCheckout();
+    await placeWithoutCharge(harness);
+    harness.clock.advance(UNCHARGED_LOOKUP_AFTER_MS + 1);
+
+    expect(await sweep(harness)).toEqual({ checked: 1, settled: 0, closed: 0, alerts: 1 });
+    harness.clock.advance(RECONCILE_RECHECK_MS - 1);
+    expect(await sweep(harness)).toEqual({ checked: 0, settled: 0, closed: 0, alerts: 0 });
+    harness.clock.advance(1);
+    expect(await sweep(harness)).toEqual({ checked: 1, settled: 0, closed: 0, alerts: 1 });
+
+    expect(harness.gateway.lookups).toHaveLength(2);
+  });
+
+  it('does not ask the gateway again about a charge it asked about less than the recheck interval ago', async () => {
+    const harness = await setUpCheckout();
+    unwrap(await harness.placeOrder.execute(anOrder()));
+    harness.gateway.onFetch = (chargeId) => ({ kind: 'found', chargeId, status: 'PENDING' });
+    harness.clock.advance(RECONCILE_AFTER_MS + 1);
+
+    await sweep(harness);
+    harness.clock.advance(RECONCILE_RECHECK_MS - 1);
+    await sweep(harness);
+    expect(harness.gateway.fetches).toEqual(['ch-0']);
+
+    harness.clock.advance(1);
+    await sweep(harness);
+    expect(harness.gateway.fetches).toEqual(['ch-0', 'ch-0']);
+  });
+
+  it('logs a charged transaction whose charge the gateway does not return, with ids and outcome only', async () => {
+    const harness = await setUpCheckout();
+    unwrap(await harness.placeOrder.execute(anOrder()));
+    harness.gateway.onFetch = () => ({ kind: 'absent' });
+    harness.clock.advance(RECONCILE_AFTER_MS + 1);
+
+    await sweep(harness);
+
+    expect(harness.logger.at('warn')).toEqual([
+      expect.objectContaining({
+        message: 'The gateway did not return the charge',
+        context: { transactionId: 'tx-1', outcome: 'absent' },
+      }),
     ]);
   });
 

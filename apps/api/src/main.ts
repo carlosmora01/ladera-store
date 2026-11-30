@@ -13,6 +13,11 @@ const config = loadAppConfig(process.env);
 const container = await buildContainer(config);
 const { logger } = container;
 
-const app = await createNestApp({ modules: [AppModule.register(container)], swagger: true, logger });
+const app = await createNestApp({
+  modules: [AppModule.register(container)],
+  swagger: true,
+  logger,
+  ...(config.originVerify?.secret === undefined ? {} : { originVerifySecret: config.originVerify.secret }),
+});
 await app.listen(config.port, '0.0.0.0');
 logger.info('server listening', { port: config.port, stage: config.stage, docs: '/api/docs' });

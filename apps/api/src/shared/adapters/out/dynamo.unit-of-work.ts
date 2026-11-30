@@ -11,16 +11,13 @@ import { unmarshall } from '@aws-sdk/util-dynamodb';
 
 import { err, ok, type Result } from '../../domain/result.js';
 import type { UnitOfWork, WriteBatch, WriteConflict } from '../../application/ports/unit-of-work.port.js';
-import { TABLE, type Key } from '../../infrastructure/dynamodb/table.js';
-
-/** Una expresión de DynamoDB con sus marcadores: `#nombre` para atributos y `:valor` para valores. */
-export interface Expression {
-  readonly expression: string;
-  readonly names?: Readonly<Record<string, string>>;
-  readonly values?: Readonly<Record<string, unknown>>;
-}
-export type Condition = Expression;
-export type UpdateSpec = Expression;
+import {
+  TABLE,
+  type Condition,
+  type Expression,
+  type Key,
+  type UpdateSpec,
+} from '../../infrastructure/dynamodb/table.js';
 
 /** Con `condition`, `tag` es obligatorio: nombra el conflicto. */
 export interface WriteOptions {
