@@ -30,11 +30,17 @@ jobs:
       # El OpenAPI versionado es el que genera la app.
       - run: npm run openapi -w apps/api
       - run: git diff --exit-code apps/api/openapi.json
+      # Los tipos del web salen de ese OpenAPI.
+      - run: npm run api:types -w apps/web
+      - run: git diff --exit-code -- apps/web/src/adapters/http/generated
       # Pruebas con cobertura: aquí se hace cumplir el mínimo de 80 % de cada workspace.
       - run: npm run test:cov
       # Los paquetes de las funciones Lambda y su prueba de humo.
       - run: npm run bundle -w apps/api
       - run: npm run test:bundle -w apps/api
+      # Build del web en modo `ci` (con dobles) y guardia de la CSP: el build no lleva nada en línea.
+      - run: npm run build:ci -w apps/web
+      - run: npm run check:dist -w apps/web
       - name: Synthesize the bootstrap stack (example configuration)
         run: npm run synth -w infra
         env:

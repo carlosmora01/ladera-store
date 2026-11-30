@@ -1,0 +1,58 @@
+/*
+ * Tokens de diseño.
+ * Mobile first: la referencia mínima es iPhone SE (375 x 667 CSS px).
+ */
+:root {
+  /* Color */
+  --ink: #22203a;
+  --ink-soft: #4a4763;
+  --muted: #6b6982;
+  --paper: #f3f3f8;
+  --surface: #ffffff;
+  --line: #dddce8;
+  --line-strong: #c4c2d4;
+
+  --lilac: #cbc3f5;
+  --lilac-deep: #a99ded;
+  --violet: #5b4bd6;
+  --mustard: #f0b23a;
+  --mustard-deep: #c98a17;
+
+  --leaf: #1e7a52;
+  --leaf-soft: #dff1e7;
+  --cherry: #c0223e;
+  --cherry-soft: #fbe3e7;
+
+  --focus: 0 0 0 3px var(--surface), 0 0 0 5px var(--violet);
+
+  /* Tipografía */
+  --font: 'Bricolage Grotesque Variable', 'Segoe UI', system-ui, sans-serif;
+  --text-xs: 0.8125rem; /* 13 */
+  --text-sm: 0.875rem; /* 14 */
+  --text-md: 1rem; /* 16 */
+  --text-lg: 1.25rem; /* 20 */
+  --text-xl: 1.625rem; /* 26 */
+  --text-2xl: 2.75rem; /* 44 */
+  --text-3xl: 4rem; /* 64 */
+
+  /* Espacio (escala de 4) */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --s8: 64px;
+
+  /* Radios: cambian según jerarquía, no uno para todo */
+  --r-field: 12px;
+  --r-chip: 999px;
+  --r-card: 14px;
+  --r-sheet: 28px;
+
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur: 280ms;
+
+  --bar-h: 132px; /* alto de la barra fija de compra en móvil */
+}

@@ -53,6 +53,7 @@ describe('deploy.yml', () => {
     expectInOrder(
       'npm run bundle -w apps/api',
       'npm run build -w apps/web',
+      'npm run check:dist -w apps/web',
       'npm run cdk -w infra -- deploy --all --require-approval never --outputs-file cdk-outputs.json',
       'jq -er',
       'aws s3 sync apps/web/dist/assets',
@@ -72,6 +73,7 @@ describe('deploy.yml', () => {
       'npm ci',
       'npm run bundle -w apps/api',
       'npm run build -w apps/web',
+      'npm run check:dist -w apps/web',
       'uses: aws-actions/configure-aws-credentials@v6',
       'npm run cdk -w infra',
     );

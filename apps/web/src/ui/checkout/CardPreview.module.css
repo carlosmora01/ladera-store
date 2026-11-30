@@ -1,0 +1,165 @@
+.scene {
+  width: 100%;
+  max-width: 300px;
+  margin: 0 auto;
+  perspective: 1100px;
+  container-type: inline-size; /* los textos escalan con el ancho de la tarjeta */
+}
+
+.card {
+  position: relative;
+  aspect-ratio: 1.586;
+  transform-style: preserve-3d;
+  transition: transform 560ms var(--ease-out);
+}
+
+.flipped {
+  transform: rotateY(180deg);
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 20px;
+  border-radius: 14px;
+  color: #fff;
+  backface-visibility: hidden;
+  overflow: hidden;
+  box-shadow: 0 14px 30px -14px rgb(34 32 58 / 0.55);
+  /* La cara cambia justo a mitad del giro (560 ms / 2). */
+  transition:
+    background 400ms ease,
+    visibility 0s linear 280ms;
+}
+
+/* Cada cara se oculta con visibility. */
+.back,
+.flipped .front {
+  visibility: hidden;
+}
+
+.flipped .back {
+  visibility: visible;
+}
+
+.face::after {
+  /* curvas de nivel, eco del fondo del producto */
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-radial-gradient(
+    ellipse 120% 90% at 100% 0%,
+    transparent 0 18px,
+    rgb(255 255 255 / 0.06) 18px 19px
+  );
+  pointer-events: none;
+}
+
+.neutral {
+  background: linear-gradient(140deg, #8d8ba6, #b9b7cb);
+}
+
+.visa {
+  background: linear-gradient(140deg, #26245a, #5b4bd6);
+}
+
+.mastercard {
+  background: linear-gradient(140deg, #22203a, #56536f);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 30px;
+}
+
+.chip {
+  width: 38px;
+  height: 28px;
+  border-radius: 6px;
+  background:
+    linear-gradient(90deg, transparent 45%, rgb(0 0 0 / 0.18) 45% 55%, transparent 55%),
+    linear-gradient(0deg, transparent 45%, rgb(0 0 0 / 0.18) 45% 55%, transparent 55%),
+    linear-gradient(140deg, #f6cf7a, var(--mustard-deep));
+}
+
+.logo {
+  width: 54px;
+  height: 34px;
+}
+
+.number {
+  display: flex;
+  justify-content: space-between;
+  margin-top: auto;
+  font-size: 7.2cqi;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--s3);
+  margin-top: 4cqi;
+  font-size: 4.6cqi;
+  font-weight: 550;
+  opacity: 0.92;
+}
+
+.holder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.expiry {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.front {
+  /* La cara de adelante: la regla de visibilidad de arriba la necesita. */
+}
+
+.back {
+  transform: rotateY(180deg);
+  padding: 22px 0 18px;
+}
+
+.stripe {
+  display: block;
+  height: 38px;
+  background: rgb(0 0 0 / 0.55);
+}
+
+.signature {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  height: 34px;
+  margin: 16px 20px 0;
+  padding: 0 12px;
+  border-radius: 4px;
+  background: repeating-linear-gradient(-45deg, #f1f0f6 0 6px, #e4e2ee 6px 12px);
+}
+
+.cvc {
+  color: var(--ink);
+  font-weight: 700;
+  letter-spacing: 0.15em;
+}
+
+.backNote {
+  margin: 8px 20px 0;
+  text-align: right;
+  font-size: 11px;
+  opacity: 0.8;
+}

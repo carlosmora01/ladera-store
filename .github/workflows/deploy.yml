@@ -82,6 +82,9 @@ jobs:
           VITE_PAYMENT_GATEWAY_PUBLIC_KEY: ${{ secrets.PAYMENT_GATEWAY_PUBLIC_KEY }}
         run: npm run build -w apps/web
 
+      - name: Check the SPA build for inline code
+        run: npm run check:dist -w apps/web
+
       - name: Check the OpenAPI document
         run: |
           if [ ! -f apps/api/openapi.json ]; then

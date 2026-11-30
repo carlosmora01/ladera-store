@@ -1,0 +1,117 @@
+.meter {
+  display: grid;
+  gap: 10px;
+}
+
+/* Color de cada estado */
+.ok {
+  --stock-color: var(--ink);
+}
+
+.low {
+  --stock-color: var(--cherry);
+}
+
+.out {
+  --stock-color: var(--cherry);
+}
+
+/* Lo que está en tu carrito: el mismo color, rayado. */
+.meter {
+  --mine-pattern: repeating-linear-gradient(
+    -45deg,
+    var(--stock-color) 0 2px,
+    color-mix(in srgb, var(--stock-color) 28%, var(--surface)) 2px 4.5px
+  );
+}
+
+.top,
+.foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s3);
+}
+
+.headline {
+  font-size: var(--text-md);
+  font-weight: 700;
+  color: var(--stock-color);
+}
+
+.legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  animation: legend-in 320ms var(--ease-out);
+}
+
+.swatch {
+  width: 18px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--mine-pattern);
+}
+
+@keyframes legend-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+.track {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.fill {
+  position: relative;
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  overflow: hidden;
+  background: var(--stock-color);
+  transition: width 700ms var(--ease-out);
+}
+
+/* Los segmentos crecen desde el borde derecho del relleno hacia la izquierda. */
+.mine,
+.next {
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  /* Una ranura del color de la página separa cada segmento. */
+  box-shadow: -2px 0 0 var(--paper);
+  transition:
+    width 450ms var(--ease-out),
+    right 450ms var(--ease-out);
+}
+
+.mine {
+  background: var(--mine-pattern);
+}
+
+/* Vista previa de lo que sumaría "Agregar al carrito". */
+.next {
+  background: color-mix(in srgb, var(--stock-color) 30%, var(--surface));
+  animation: next-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes next-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.foot {
+  font-size: var(--text-xs);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}

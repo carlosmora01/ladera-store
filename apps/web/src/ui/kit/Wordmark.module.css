@@ -1,0 +1,17 @@
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 1.375rem;
+  font-weight: 750;
+  font-stretch: 85%;
+  letter-spacing: -0.01em;
+  border-radius: 6px;
+}
+
+.mark svg {
+  width: 28px;
+  height: 20px;
+}
