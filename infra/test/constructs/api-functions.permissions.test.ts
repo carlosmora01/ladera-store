@@ -8,7 +8,7 @@ import {
   statementsOfFunction,
   type ApiFunctionsFixture,
 } from '../support/api-functions-fixture.js';
-import { iamStatements, type IamStatement } from '../support/template-queries.js';
+import { iamStatements, resourcesOfType, type IamStatement } from '../support/template-queries.js';
 
 const TABLE_READ_WRITE = [
   'dynamodb:BatchGetItem',
@@ -20,6 +20,13 @@ const TABLE_READ_WRITE = [
 ];
 const TABLE_SEED = ['dynamodb:BatchGetItem', 'dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:Query'];
 const SSM_READ = ['ssm:GetParameter', 'ssm:GetParameters'];
+
+const BASIC_EXECUTION_POLICY = {
+  'Fn::Join': [
+    '',
+    ['arn:', { Ref: 'AWS::Partition' }, ':iam::aws:policy/service-role/AWSLambdaBasicExecutionRole'],
+  ],
+};
 
 const ssmArn = (parameter: string): string => `arn:aws:ssm:us-east-1:123456789012:parameter${parameter}`;
 
@@ -66,6 +73,23 @@ describe('api functions permissions', () => {
 
       expect(granted.length).toBeGreaterThan(0);
       for (const action of forbidden) expect(granted).not.toContain(action);
+      expect(granted.filter((action) => action.includes('*'))).toEqual([]);
+    }
+  });
+
+  it('no inline statement uses a wildcard resource and roles attach only the basic execution policy', () => {
+    for (const fixture of [dev, prod]) {
+      const resources = iamStatements(fixture.template).flatMap((statement) => statement.resources);
+
+      expect(resources.length).toBeGreaterThan(0);
+      expect(resources).not.toContain('*');
+
+      // Tres funciones y la del Provider de la siembra; el rol del programador no lleva ninguna.
+      const attached = resourcesOfType(fixture.template, 'AWS::IAM::Role')
+        .map((role) => role.properties.ManagedPolicyArns)
+        .filter((arns) => arns !== undefined);
+      expect(attached).toHaveLength(FUNCTION_PARTS.length + 1);
+      for (const arns of attached) expect(arns).toEqual([BASIC_EXECUTION_POLICY]);
     }
   });
 

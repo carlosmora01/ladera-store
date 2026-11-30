@@ -1,19 +1,20 @@
 import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 
 import { FileSystem } from 'aws-cdk-lib';
 import { Match } from 'aws-cdk-lib/assertions';
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
 
-import { resourceName } from '../../src/config/names.js';
+import { REGION, resourceName } from '../../src/config/names.js';
 import {
   buildApiFunctionsFixture,
   resolveToken,
   type ApiFunctionsFixture,
 } from '../support/api-functions-fixture.js';
-import { resourcesOfType } from '../support/template-queries.js';
-import { STUB_ASSETS_DIR } from '../support/test-app.js';
+import { iamStatements, resourcesOfType } from '../support/template-queries.js';
+import { STUB_ASSETS_DIR, TEST_ACCOUNT } from '../support/test-app.js';
 
 let dev: ApiFunctionsFixture;
 const tempDirs: string[] = [];
@@ -58,6 +59,56 @@ describe('api functions schedule and seed', () => {
       FunctionName: resolveToken(dev, dev.functions.reconcileFunction.functionName),
       MaximumRetryAttempts: 0,
     });
+  });
+
+  it('invokes reconcile through a scheduler role limited to that function', () => {
+    const trustsScheduler = Match.objectLike({
+      AssumeRolePolicyDocument: {
+        Statement: [Match.objectLike({ Principal: { Service: 'scheduler.amazonaws.com' } })],
+      },
+    });
+    const roleIds = Object.keys(
+      dev.template.findResources('AWS::IAM::Role', { Properties: trustsScheduler }),
+    );
+    const [roleId] = roleIds;
+
+    expect(roleIds).toHaveLength(1);
+    dev.template.hasResourceProperties('AWS::Scheduler::Schedule', {
+      Target: Match.objectLike({ RoleArn: { 'Fn::GetAtt': [roleId, 'Arn'] } }),
+    });
+
+    const role = resourcesOfType(dev.template, 'AWS::IAM::Role').find(
+      (candidate) => candidate.logicalId === roleId,
+    );
+    expect(role?.properties.AssumeRolePolicyDocument).toEqual({
+      Version: '2012-10-17',
+      Statement: [
+        {
+          Action: 'sts:AssumeRole',
+          Effect: 'Allow',
+          Principal: { Service: 'scheduler.amazonaws.com' },
+          Condition: {
+            StringEquals: {
+              'aws:SourceAccount': TEST_ACCOUNT,
+              'aws:SourceArn': `arn:aws:scheduler:${REGION}:${TEST_ACCOUNT}:schedule-group/default`,
+            },
+          },
+        },
+      ],
+    });
+    expect(role?.properties).not.toHaveProperty('ManagedPolicyArns');
+
+    // Solo puede invocar la función `reconcile` (y sus versiones), nada más.
+    const functionArn = resolveToken(dev, dev.functions.reconcileFunction.functionArn);
+    const versionsArn = resolveToken(dev, `${dev.functions.reconcileFunction.functionArn}:*`);
+    const granted = iamStatements(dev.template).filter((statement) =>
+      statement.roles.some((candidate) => isDeepStrictEqual(candidate, { Ref: roleId })),
+    );
+
+    expect(granted).toHaveLength(1);
+    expect(granted[0]?.effect).toBe('Allow');
+    expect(granted[0]?.actions).toEqual(['lambda:InvokeFunction']);
+    expect(granted[0]?.resources).toEqual([functionArn, versionsArn]);
   });
 
   it('seeds through Custom::CatalogSeed with TableName and BundleFingerprint', () => {
