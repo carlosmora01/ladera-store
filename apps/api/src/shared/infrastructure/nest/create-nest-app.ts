@@ -1,7 +1,4 @@
-import { randomUUID } from 'node:crypto';
-import type { IncomingMessage } from 'node:http';
-
-import { Module, type ModuleMetadata } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { SwaggerModule } from '@nestjs/swagger';
@@ -9,57 +6,17 @@ import { SwaggerModule } from '@nestjs/swagger';
 import { DomainErrorFilter } from '../../adapters/in/http/domain-error.filter.js';
 import { frameworkErrors } from '../../adapters/in/http/framework-errors.js';
 import { OriginVerifyGuard } from '../../adapters/in/http/origin-verify.guard.js';
-import { logRequestCompleted } from '../../adapters/in/http/request-log.js';
 import { NodeHasher } from '../../adapters/out/node.hasher.js';
-import type { Logger } from '../../application/ports/logger.port.js';
+import { isModuleImport } from './module-import.type-guard.js';
+import { BODY_LIMIT_BYTES, SWAGGER_PATH } from './nest-app.constants.js';
+import type { CreateNestAppOptions } from './nest-app.types.js';
 import { buildOpenApiDocument } from './openapi.document.js';
-
-const REQUEST_ID_HEADER = 'x-request-id';
-const BODY_LIMIT_BYTES = 16_384;
-// Un `x-request-id` del cliente se acepta si es corto y de caracteres seguros.
-const SAFE_REQUEST_ID = /^[\w.:-]{1,128}$/;
-// La interfaz de Swagger.
-const SWAGGER_PATH = 'api/docs';
-
-type ModuleImport = NonNullable<ModuleMetadata['imports']>[number];
-
-export interface CreateNestAppOptions {
-  modules: unknown[];
-  // Publica el documento OpenAPI y Swagger UI en `/api/docs`.
-  swagger: boolean;
-  // Lo usan el filtro global de errores y el registro de cada petición.
-  logger: Logger;
-  // Con secreto, toda ruta exige `x-origin-verify` con ese valor.
-  originVerifySecret?: string;
-}
-
-/** Respeta `x-request-id` si es seguro; si no, crea un UUID. */
-function generateRequestId(request: IncomingMessage): string {
-  const incoming = request.headers[REQUEST_ID_HEADER];
-  return typeof incoming === 'string' && SAFE_REQUEST_ID.test(incoming) ? incoming : randomUUID();
-}
-
-function isModuleImport(candidate: unknown): candidate is ModuleImport {
-  return typeof candidate === 'function' || (typeof candidate === 'object' && candidate !== null);
-}
+import { generateRequestId } from './request-id.generator.js';
+import { registerRequestHooks } from './request.hooks.js';
 
 /** Módulo raíz vacío: solo reúne los módulos que le pasa quien arranca la app. */
 @Module({})
 class RootModule {}
-
-function registerRequestHooks(adapter: FastifyAdapter, logger: Logger): void {
-  const fastify = adapter.getInstance();
-  // Toda respuesta lleva el id con el que se atendió la petición y `Cache-Control: no-store`.
-  fastify.addHook('onRequest', (request, reply, done) => {
-    void reply.header(REQUEST_ID_HEADER, request.id).header('cache-control', 'no-store');
-    done();
-  });
-  // Una línea por petición, con el patrón de la ruta (`unmatched` si ninguna coincidió).
-  fastify.addHook('onResponse', (request, reply, done) => {
-    logRequestCompleted(logger, request, reply, request.routeOptions.url ?? 'unmatched');
-    done();
-  });
-}
 
 /** Arma la app de Nest sobre Fastify. La usan tanto el servidor local como Lambda. */
 export async function createNestApp(options: CreateNestAppOptions): Promise<NestFastifyApplication> {

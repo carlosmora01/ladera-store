@@ -1,4 +1,4 @@
-import type { Item } from '../../../../../shared/infrastructure/dynamodb/table.js';
+import type { Item } from '../../../../../shared/infrastructure/dynamodb/table.types.js';
 import type { CustomerPurchase } from '../../../application/ports/customer-repository.port.js';
 import { customerKey } from './checkout.keys.js';
 

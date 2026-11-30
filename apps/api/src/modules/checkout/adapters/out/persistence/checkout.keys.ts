@@ -1,4 +1,5 @@
-import { TABLE, type Key } from '../../../../../shared/infrastructure/dynamodb/table.js';
+import { TABLE } from '../../../../../shared/infrastructure/dynamodb/table.constants.js';
+import type { Key } from '../../../../../shared/infrastructure/dynamodb/table.types.js';
 
 const key = (pk: string, sk: string): Key => ({ [TABLE.pk]: pk, [TABLE.sk]: sk });
 

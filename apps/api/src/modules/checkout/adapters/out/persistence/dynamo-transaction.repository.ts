@@ -1,18 +1,12 @@
 import { ConditionalCheckFailedException } from '@aws-sdk/client-dynamodb';
 import { GetCommand, QueryCommand, UpdateCommand, type DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 
-import {
-  asDynamoBatch,
-  type DynamoWriteBatch,
-} from '../../../../../shared/adapters/out/dynamo.unit-of-work.js';
+import { asDynamoBatch } from '../../../../../shared/adapters/out/dynamo-write-batch.cast.js';
+import type { DynamoWriteBatch } from '../../../../../shared/adapters/out/dynamo.write-batch.js';
 import type { WriteBatch } from '../../../../../shared/application/ports/unit-of-work.port.js';
 import { setAttributes } from '../../../../../shared/infrastructure/dynamodb/item-update.expression.js';
-import {
-  TABLE,
-  type Condition,
-  type Item,
-  type Key,
-} from '../../../../../shared/infrastructure/dynamodb/table.js';
+import { TABLE } from '../../../../../shared/infrastructure/dynamodb/table.constants.js';
+import type { Condition, Item, Key } from '../../../../../shared/infrastructure/dynamodb/table.types.js';
 import {
   TRANSACTION_WRITE_TAGS,
   type PendingCursor,

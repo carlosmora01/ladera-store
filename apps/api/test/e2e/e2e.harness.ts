@@ -5,8 +5,9 @@ import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import type { LightMyRequestResponse } from 'fastify';
 
 import { AppModule } from '../../src/app.module.js';
-import { buildContainer, type Container } from '../../src/composition/container.js';
-import { FAKE_GATEWAY_SECRETS } from '../../src/shared/infrastructure/config/app-config.schema.js';
+import { buildContainer } from '../../src/composition/container.js';
+import type { Container } from '../../src/composition/container.types.js';
+import { FAKE_GATEWAY_SECRETS } from '../../src/shared/infrastructure/config/app-config.constants.js';
 import { loadAppConfig } from '../../src/shared/infrastructure/config/load-app-config.js';
 import { createNestApp } from '../../src/shared/infrastructure/nest/create-nest-app.js';
 import { FixedClock } from '../support/fixed.clock.js';

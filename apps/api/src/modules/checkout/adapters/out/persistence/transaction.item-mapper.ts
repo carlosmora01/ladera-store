@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
-import { TABLE, type Item } from '../../../../../shared/infrastructure/dynamodb/table.js';
+import { TABLE } from '../../../../../shared/infrastructure/dynamodb/table.constants.js';
+import type { Item } from '../../../../../shared/infrastructure/dynamodb/table.types.js';
 import { Delivery, type DeliverySnapshot } from '../../../domain/delivery.entity.js';
 import { Transaction, type TransactionSnapshot } from '../../../domain/transaction.entity.js';
 import type { ShippingAddress } from '../../../domain/shipping-address.value-object.js';

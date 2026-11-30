@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { TABLE } from '../../../../../shared/infrastructure/dynamodb/table.js';
+import { TABLE } from '../../../../../shared/infrastructure/dynamodb/table.constants.js';
 import {
   COFFEE_PROCESSES,
   PRODUCT_IMAGE_PATTERN,

@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from '@jest/globals';
 
-import { buildContainer, type Container } from '../../../src/composition/container.js';
+import { buildContainer } from '../../../src/composition/container.js';
+import type { Container } from '../../../src/composition/container.types.js';
 import { createReconcileHandler } from '../../../src/entrypoints/lambda/reconcile.handler.js';
 import { loadAppConfig } from '../../../src/shared/infrastructure/config/load-app-config.js';
 import { anOrder } from '../../modules/checkout/application/checkout.harness.js';

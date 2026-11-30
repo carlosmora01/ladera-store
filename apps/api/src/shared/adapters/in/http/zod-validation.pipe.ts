@@ -3,9 +3,7 @@ import type { ZodType, z } from 'zod';
 
 import { domainError } from '../../../domain/domain-error.js';
 import { DomainErrorException } from './domain-error.exception.js';
-
-// Tope de problemas que se informan.
-const MAX_REPORTED_ISSUES = 20;
+import { MAX_REPORTED_ISSUES } from './zod-validation.constants.js';
 
 /** Valida con un esquema de Zod y entrega el valor ya interpretado. Si no cumple: 400 `VALIDATION_FAILED`. */
 export class ZodValidationPipe<S extends ZodType> implements PipeTransform<unknown, z.output<S>> {

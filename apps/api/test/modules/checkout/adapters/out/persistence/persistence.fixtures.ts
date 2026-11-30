@@ -28,7 +28,7 @@ import type {
   WriteConflict,
 } from '../../../../../../src/shared/application/ports/unit-of-work.port.js';
 import type { Result } from '../../../../../../src/shared/domain/result.js';
-import type { Item } from '../../../../../../src/shared/infrastructure/dynamodb/table.js';
+import type { Item } from '../../../../../../src/shared/infrastructure/dynamodb/table.types.js';
 import type { DynamoTable } from '../../../../../support/dynamo-table.js';
 import { LATER, aCustomer, aQuote, aShippingAddress, unwrap } from '../../../domain/checkout.fixtures.js';
 

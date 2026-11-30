@@ -10,10 +10,11 @@ import {
   type DynamoDBDocumentClient,
 } from '@aws-sdk/lib-dynamodb';
 
-import { asDynamoBatch } from '../../../../../shared/adapters/out/dynamo.unit-of-work.js';
+import { asDynamoBatch } from '../../../../../shared/adapters/out/dynamo-write-batch.cast.js';
 import type { WriteBatch } from '../../../../../shared/application/ports/unit-of-work.port.js';
 import { setAttributes } from '../../../../../shared/infrastructure/dynamodb/item-update.expression.js';
-import { TABLE, type Key } from '../../../../../shared/infrastructure/dynamodb/table.js';
+import { TABLE } from '../../../../../shared/infrastructure/dynamodb/table.constants.js';
+import type { Key } from '../../../../../shared/infrastructure/dynamodb/table.types.js';
 import type { ProductRepository } from '../../../application/ports/product-repository.port.js';
 import { Product, type ProductSnapshot } from '../../../domain/product.entity.js';
 import type { StockLine } from '../../../domain/stock-line.value-object.js';

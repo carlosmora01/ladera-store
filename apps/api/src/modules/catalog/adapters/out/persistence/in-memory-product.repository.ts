@@ -1,4 +1,4 @@
-import { asInMemoryBatch } from '../../../../../shared/adapters/out/in-memory.unit-of-work.js';
+import { asInMemoryBatch } from '../../../../../shared/adapters/out/in-memory-write-batch.cast.js';
 import type { WriteBatch } from '../../../../../shared/application/ports/unit-of-work.port.js';
 import type { ProductRepository } from '../../../application/ports/product-repository.port.js';
 import { Product, type ProductSnapshot } from '../../../domain/product.entity.js';

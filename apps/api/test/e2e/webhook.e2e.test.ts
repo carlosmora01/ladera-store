@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
-import { FAKE_GATEWAY_SECRETS } from '../../src/shared/infrastructure/config/app-config.schema.js';
+import { FAKE_GATEWAY_SECRETS } from '../../src/shared/infrastructure/config/app-config.constants.js';
 import { ownerTransactionViewSchema } from '../../src/modules/checkout/adapters/in/http/transaction.dto.js';
 import {
   anOrderBody,

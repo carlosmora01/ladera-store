@@ -3,8 +3,9 @@ import { createHash } from 'node:crypto';
 import { beforeEach, describe, expect, it } from '@jest/globals';
 
 import { paymentGatewayOver } from '../../src/composition/checkout-payments.bridge.js';
-import { buildContainer, type Container } from '../../src/composition/container.js';
-import { FAKE_GATEWAY_SECRETS } from '../../src/shared/infrastructure/config/app-config.schema.js';
+import { buildContainer } from '../../src/composition/container.js';
+import type { Container } from '../../src/composition/container.types.js';
+import { FAKE_GATEWAY_SECRETS } from '../../src/shared/infrastructure/config/app-config.constants.js';
 import { loadAppConfig } from '../../src/shared/infrastructure/config/load-app-config.js';
 import { anOrder, GEISHA } from '../modules/checkout/application/checkout.harness.js';
 import { FixedClock } from '../support/fixed.clock.js';
