@@ -165,6 +165,23 @@ describe('placeOrder', () => {
     expect(error).toMatchObject({ reason: 'invalid-response' });
   });
 
+  it('a reference that is not LAD- and ten Crockford characters, or a card last4 that is not four digits, is invalid-response', async () => {
+    const { api } = setup([
+      { status: 201, json: { ...ownerTransactionView, reference: 'LAD-7K2Q9DXM4I' } },
+      { status: 201, json: { ...ownerTransactionView, reference: 'lad-7k2q9dxm4p' } },
+      { status: 201, json: { ...ownerTransactionView, reference: 'ORDER-1' } },
+      { status: 201, json: { ...ownerTransactionView, card: { brand: 'VISA', last4: '42' } } },
+      { status: 201, json: { ...ownerTransactionView, card: { brand: 'VISA', last4: 'abcd' } } },
+      { status: 201, json: { ...ownerTransactionView, card: { brand: 'VISA', last4: '42424' } } },
+    ]);
+
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      await expect(api.placeOrder(placeRequest, 'key-1')).rejects.toMatchObject({
+        reason: 'invalid-response',
+      });
+    }
+  });
+
   it('a 2xx that does not match the schema is invalid-response', async () => {
     const { api } = setup([
       { status: 201, json: { ...ownerTransactionView, status: 'WEIRD' } },

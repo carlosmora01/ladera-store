@@ -9,9 +9,9 @@ export interface PlacedOrder {
 }
 
 export interface StoreApi {
-  listProducts(): Promise<Product[]>;
-  quoteOrder(items: readonly CartLine[]): Promise<Quote>;
-  placeOrder(request: PlaceOrderRequest, idempotencyKey: string): Promise<PlacedOrder>;
-  getTransaction(transactionId: string): Promise<Transaction>;
-  lookUpTransaction(query: OrderQuery): Promise<Transaction>;
+  listProducts(signal?: AbortSignal): Promise<Product[]>;
+  quoteOrder(items: readonly CartLine[], signal?: AbortSignal): Promise<Quote>;
+  placeOrder(request: PlaceOrderRequest, idempotencyKey: string, signal?: AbortSignal): Promise<PlacedOrder>;
+  getTransaction(transactionId: string, signal?: AbortSignal): Promise<Transaction>;
+  lookUpTransaction(query: OrderQuery, signal?: AbortSignal): Promise<Transaction>;
 }

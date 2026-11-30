@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { REFERENCE_PATTERN } from '../../domain/reference';
+
 export const moneySchema = z.object({
   amountInCents: z.number().int().nonnegative(),
   currency: z.literal('COP'),
@@ -48,13 +50,13 @@ export const quoteSchema = z.object({
 
 export const transactionSchema = z.object({
   id: z.string(),
-  reference: z.string(),
+  reference: z.string().regex(REFERENCE_PATTERN),
   status: z.enum(['PENDING', 'APPROVED', 'DECLINED', 'ERROR', 'VOIDED']),
   createdAt: isoDateSchema,
   lines: z.array(pricedLineSchema),
   total: moneySchema,
   installments: quantitySchema,
-  card: z.object({ brand: z.string(), last4: z.string() }).nullish(),
+  card: z.object({ brand: z.string(), last4: z.string().regex(/^\d{4}$/) }).nullish(),
   customer: z.object({ email: z.string(), fullName: z.string().nullish() }),
   delivery: z
     .object({

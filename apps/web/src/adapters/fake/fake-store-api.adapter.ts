@@ -56,8 +56,11 @@ export function createFakeStoreApi(options: FakeStoreApiOptions = {}): FakeStore
   } = options;
   const failures = new Map<FakeOperation, number>();
 
-  const pause = (): Promise<void> =>
-    latencyMs > 0 ? new Promise((resolve) => setTimeout(resolve, latencyMs)) : Promise.resolve();
+  /** Espera la latencia; con la señal abortada, falla como una red cortada. */
+  const pause = async (signal?: AbortSignal): Promise<void> => {
+    if (latencyMs > 0) await new Promise((resolve) => setTimeout(resolve, latencyMs));
+    if (signal?.aborted) throw new ConnectionError('network');
+  };
 
   const failIfScheduled = (operation: FakeOperation): void => {
     const left = failures.get(operation) ?? 0;
@@ -195,20 +198,20 @@ export function createFakeStoreApi(options: FakeStoreApiOptions = {}): FakeStore
       storage.remove(FAKE_DB_KEY);
     },
 
-    async listProducts() {
-      await pause();
+    async listProducts(signal) {
+      await pause(signal);
       failIfScheduled('listProducts');
       return productsOf(load());
     },
 
-    async quoteOrder(items) {
-      await pause();
+    async quoteOrder(items, signal) {
+      await pause(signal);
       failIfScheduled('quoteOrder');
       return buildQuote(productsOf(load()), items);
     },
 
-    async placeOrder(request, idempotencyKey): Promise<PlacedOrder> {
-      await pause();
+    async placeOrder(request, idempotencyKey, signal): Promise<PlacedOrder> {
+      await pause(signal);
       failIfScheduled('placeOrderBeforeCommit');
       if (idempotencyKey.trim() === '') throw new StoreApiError('IDEMPOTENCY_KEY_REQUIRED', 400);
 
@@ -234,16 +237,16 @@ export function createFakeStoreApi(options: FakeStoreApiOptions = {}): FakeStore
       return { transaction: toTransaction(stored, 'owner'), replayed: false };
     },
 
-    async getTransaction(transactionId) {
-      await pause();
+    async getTransaction(transactionId, signal) {
+      await pause(signal);
       failIfScheduled('getTransaction');
       const stored = load().transactions.find((candidate) => candidate.id === transactionId);
       if (!stored) throw notFound();
       return toTransaction(stored, 'public');
     },
 
-    async lookUpTransaction(query: OrderQuery) {
-      await pause();
+    async lookUpTransaction(query: OrderQuery, signal) {
+      await pause(signal);
       failIfScheduled('lookUpTransaction');
       const reference = normalizeReference(query.reference);
       const email = query.email.trim().toLowerCase();

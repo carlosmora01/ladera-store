@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 const contractSchema = z.object({
   acceptance_token: z.string().min(1),
-  // Solo https: se dibuja como enlace.
+  // Solo https.
   permalink: z.url({ protocol: /^https$/ }),
 });
 

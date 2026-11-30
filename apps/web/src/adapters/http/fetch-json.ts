@@ -2,13 +2,13 @@ import { ConnectionError } from '../../ports/port.errors';
 
 export type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
 
-/** Pide JSON con tiempo límite. No interpreta el código de estado: eso lo hace cada adaptador. */
+/** Pide JSON con tiempo límite; con `allowInvalidBody`, un cuerpo que no es JSON queda `undefined`. */
 export async function fetchJson(
   fetchFn: FetchLike,
   url: string,
-  init: RequestInit & { timeoutMs: number },
+  init: RequestInit & { timeoutMs: number; allowInvalidBody?: boolean },
 ): Promise<{ status: number; headers: Headers; body: unknown }> {
-  const { timeoutMs, signal: callerSignal, ...requestInit } = init;
+  const { timeoutMs, allowInvalidBody = false, signal: callerSignal, ...requestInit } = init;
   const controller = new AbortController();
   const timeout = { reached: false };
   const timer = setTimeout(() => {
@@ -37,7 +37,8 @@ export async function fetchJson(
     try {
       body = await response.json();
     } catch {
-      throw new ConnectionError(failureReason('invalid-response'));
+      const reason = failureReason('invalid-response');
+      if (!allowInvalidBody || reason !== 'invalid-response') throw new ConnectionError(reason);
     }
     return { status: response.status, headers: response.headers, body };
   } finally {

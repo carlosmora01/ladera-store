@@ -150,6 +150,22 @@ describe('reading a transaction', () => {
   });
 });
 
+describe('a signal that is already aborted', () => {
+  it('makes the call fail as a network error', async () => {
+    const { api } = setup();
+    const controller = new AbortController();
+    controller.abort();
+    const { signal } = controller;
+
+    await expect(api.listProducts(signal)).rejects.toBeInstanceOf(ConnectionError);
+    await expect(api.quoteOrder(pinkOnly, signal)).rejects.toBeInstanceOf(ConnectionError);
+    await expect(api.getTransaction('tx-1', signal)).rejects.toBeInstanceOf(ConnectionError);
+    await expect(
+      api.lookUpTransaction({ reference: 'LAD-0000000000', email: 'a@b.co' }, signal),
+    ).rejects.toBeInstanceOf(ConnectionError);
+  });
+});
+
 describe('failNext', () => {
   it("failNext('placeOrderAfterCommit') creates the transaction and throws; the retry with the same key replays it", async () => {
     const { api } = setup();

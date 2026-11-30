@@ -9,9 +9,12 @@ const noEnum = {
   message: 'No enums: use a union of literals or an as const object.',
 };
 
+// Los imports de apps/web no llevan extensión `.ts` ni `.tsx`; solo `vite.config.ts` la necesita.
+const noTsExtension = { regex: '\\.tsx?$', message: 'Import without the .ts or .tsx extension.' };
+
 // `no-restricted-imports` de una capa de apps/web: cada patrón es una expresión regular sobre el import.
 const layerImports = (...patterns) => ({
-  'no-restricted-imports': ['error', { patterns }],
+  'no-restricted-imports': ['error', { patterns: [...patterns, noTsExtension] }],
 });
 
 export default defineConfig(
@@ -76,6 +79,10 @@ export default defineConfig(
   },
 
   // Capas de apps/web (spec, «Capas»): un bloque por carpeta.
+  {
+    files: ['apps/web/src/**/*.{ts,tsx}', 'apps/web/test/**/*.{ts,tsx}'],
+    rules: layerImports(),
+  },
   {
     files: ['apps/web/src/domain/**/*.{ts,tsx}'],
     rules: layerImports(

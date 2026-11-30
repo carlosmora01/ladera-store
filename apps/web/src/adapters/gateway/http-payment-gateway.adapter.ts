@@ -25,7 +25,7 @@ export function createHttpPaymentGateway(options: {
   const baseUrl = options.baseUrl.replace(/\/+$/, '');
   const { publicKey, timeoutMs = 10_000, now = Date.now } = options;
 
-  /** 4xx es `rejected`, 5xx es `network`; un 2xx se valida con el esquema. */
+  /** El estado manda: 4xx es `rejected` y 5xx es `network`, con o sin cuerpo; un 2xx se valida con el esquema. */
   async function send<T>(schema: z.ZodType<T>, path: string, init: RequestInit): Promise<T> {
     let response: Awaited<ReturnType<typeof fetchJson>>;
     try {
@@ -33,6 +33,7 @@ export function createHttpPaymentGateway(options: {
         ...init,
         cache: 'no-store',
         timeoutMs,
+        allowInvalidBody: true,
       });
     } catch (error) {
       throw new GatewayError(error instanceof ConnectionError ? error.reason : 'network');
@@ -46,10 +47,11 @@ export function createHttpPaymentGateway(options: {
   }
 
   return {
-    async getLegalTerms(): Promise<LegalTerms> {
+    async getLegalTerms(signal?: AbortSignal): Promise<LegalTerms> {
       const { data } = await send(merchantInfoSchema, '/merchants/info', {
         method: 'GET',
         headers: { Accept: 'application/json', 'x-merchant-public-key': publicKey },
+        signal,
       });
       return {
         endUserPolicy: {
@@ -63,7 +65,7 @@ export function createHttpPaymentGateway(options: {
       };
     },
 
-    async tokenizeCard(card: CardForm): Promise<CardSummary> {
+    async tokenizeCard(card: CardForm, signal?: AbortSignal): Promise<CardSummary> {
       const expiry = toGatewayExpiry(card.expiry);
       if (!expiry) throw new GatewayError('rejected');
       const number = onlyDigits(card.number);
@@ -83,6 +85,7 @@ export function createHttpPaymentGateway(options: {
           exp_year: expiry.expYear,
           card_holder: holder,
         }),
+        signal,
       });
 
       const maxExpiresAt = now() + CARD_TOKEN_MAX_AGE_MS;

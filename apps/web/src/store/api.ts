@@ -68,24 +68,26 @@ export const api = createApi({
   endpoints: (build) => ({
     // eslint-disable-next-line @typescript-eslint/no-invalid-void-type
     listProducts: build.query<Product[], void>({
-      queryFn: (_arg, { extra }) => call(extra, (ports) => ports.storeApi.listProducts()),
+      queryFn: (_arg, { extra, signal }) => call(extra, (ports) => ports.storeApi.listProducts(signal)),
       providesTags: ['Product'],
     }),
     // eslint-disable-next-line @typescript-eslint/no-invalid-void-type
     getLegalTerms: build.query<LegalTerms, void>({
-      queryFn: (_arg, { extra }) => call(extra, (ports) => ports.paymentGateway.getLegalTerms()),
+      queryFn: (_arg, { extra, signal }) =>
+        call(extra, (ports) => ports.paymentGateway.getLegalTerms(signal)),
       keepUnusedDataFor: 1_800,
     }),
     quoteOrder: build.query<Quote, readonly CartLine[]>({
-      queryFn: (lines, { extra }) => call(extra, (ports) => ports.storeApi.quoteOrder(lines)),
+      queryFn: (lines, { extra, signal }) => call(extra, (ports) => ports.storeApi.quoteOrder(lines, signal)),
       providesTags: ['Quote'],
     }),
     getTransaction: build.query<Transaction, string>({
-      queryFn: (transactionId, { extra }) =>
-        call(extra, (ports) => ports.storeApi.getTransaction(transactionId)),
+      queryFn: (transactionId, { extra, signal }) =>
+        call(extra, (ports) => ports.storeApi.getTransaction(transactionId, signal)),
     }),
     lookUpTransaction: build.query<Transaction, OrderQuery>({
-      queryFn: (query, { extra }) => call(extra, (ports) => ports.storeApi.lookUpTransaction(query)),
+      queryFn: (query, { extra, signal }) =>
+        call(extra, (ports) => ports.storeApi.lookUpTransaction(query, signal)),
     }),
   }),
 });

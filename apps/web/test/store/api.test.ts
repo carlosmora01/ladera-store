@@ -9,7 +9,7 @@ import { checkoutActions } from '../../src/store/checkout.slice';
 import { orderActions } from '../../src/store/order.slice';
 import { STUB_LEGAL_TERMS, STUB_QUOTE } from '../support/stub-ports';
 import { makeCardSummary, makeCurrentPayment, makeTransaction } from '../support/transaction-fixtures';
-import { makeTestStore } from '../support/test-store';
+import { loggedErrors, makeTestStore } from '../support/test-store';
 
 const PINK = 'pink-bourbon-huila';
 
@@ -46,7 +46,7 @@ describe('endpoints', () => {
     await store.dispatch(api.endpoints.quoteOrder.initiate([{ productId: PINK, quantity: 2 }]));
     expect(first.data).toEqual(STUB_QUOTE);
     expect(stub.storeApi.quoteOrder).toHaveBeenCalledTimes(1);
-    expect(stub.storeApi.quoteOrder).toHaveBeenCalledWith(lines);
+    expect(stub.storeApi.quoteOrder).toHaveBeenCalledWith(lines, expect.any(AbortSignal));
 
     await store.dispatch(api.endpoints.quoteOrder.initiate([{ productId: PINK, quantity: 3 }]));
     expect(stub.storeApi.quoteOrder).toHaveBeenCalledTimes(2);
@@ -73,8 +73,8 @@ describe('endpoints', () => {
 
     expect(byId.data).toEqual(transaction);
     expect(byQuery.data).toEqual(transaction);
-    expect(stub.storeApi.getTransaction).toHaveBeenCalledWith('tx-1');
-    expect(stub.storeApi.lookUpTransaction).toHaveBeenCalledWith(query);
+    expect(stub.storeApi.getTransaction).toHaveBeenCalledWith('tx-1', expect.any(AbortSignal));
+    expect(stub.storeApi.lookUpTransaction).toHaveBeenCalledWith(query, expect.any(AbortSignal));
   });
 
   it('keeps the same refreshed transaction when it is read again with forceRefetch', async () => {
@@ -100,6 +100,32 @@ describe('endpoints', () => {
 
     expect(result.error).toEqual({ kind: 'connection', reason: 'timeout' });
     expect(result.data).toBeUndefined();
+  });
+});
+
+describe('cancelling a query', () => {
+  it('gives every port call the signal of the query, and aborting the query aborts it', () => {
+    const { store, stub } = makeTestStore();
+    let seen: AbortSignal | undefined;
+    stub.storeApi.listProducts.mockImplementation((signal) => {
+      seen = signal;
+      return new Promise(() => undefined);
+    });
+
+    const query = store.dispatch(api.endpoints.listProducts.initiate());
+    expect(seen).toBeInstanceOf(AbortSignal);
+    expect(seen?.aborted).toBe(false);
+    query.abort();
+
+    expect(seen?.aborted).toBe(true);
+  });
+
+  it('passes the signal to the gateway as well', async () => {
+    const { store, stub } = makeTestStore();
+
+    await store.dispatch(api.endpoints.getLegalTerms.initiate());
+
+    expect(stub.paymentGateway.getLegalTerms).toHaveBeenCalledWith(expect.any(AbortSignal));
   });
 });
 
@@ -169,7 +195,6 @@ describe('toApiError', () => {
 
 describe('the store', () => {
   it('the serializability check stays silent', async () => {
-    const errors = jest.spyOn(console, 'error').mockImplementation(() => undefined);
     const { store, stub } = makeTestStore();
     stub.storeApi.quoteOrder.mockRejectedValueOnce(new StoreApiError('OUT_OF_STOCK', 409, { shortages: [] }));
     const current = makeCurrentPayment();
@@ -214,6 +239,6 @@ describe('the store', () => {
     );
     store.dispatch(orderActions.queryChanged({ reference: 'LAD-7K2Q9DXM4P', email: 'ana@correo.com' }));
 
-    expect(errors).not.toHaveBeenCalled();
+    expect(loggedErrors()).toEqual([]);
   });
 });

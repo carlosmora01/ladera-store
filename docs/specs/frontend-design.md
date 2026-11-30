@@ -248,7 +248,7 @@ de `apps/api/openapi.json`, comprueba en compilación que los esquemas los cumpl
 `api.schemas.ts` y `api.mappers.ts`. Lo que la SPA realmente lee:
 
 - **Producto**: todo (id, nombre, región, origen, proceso, altitud, notas, presentación, lote, tamaño del
-  lote, stock, precio, colores, lote nuevo y descripción).
+  lote, stock, precio, foto, lote nuevo y descripción).
 - **Cotización**: líneas (café, nombre, cantidad, precio unitario y total de línea), bolsas, productos,
   tarifa base, envío y total.
 - **Transacción**: id, referencia, estado, fecha, líneas, total, cuotas, tarjeta (si viene), correo y

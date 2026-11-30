@@ -1,4 +1,4 @@
-import { describe, expect, it, jest } from '@jest/globals';
+import { afterEach, describe, expect, it, jest } from '@jest/globals';
 
 import {
   createFakePaymentGateway,
@@ -6,6 +6,10 @@ import {
 } from '../../../src/adapters/fake/fake-payment-gateway.adapter';
 import type { CardForm } from '../../../src/domain/validation';
 import { GatewayError } from '../../../src/ports/port.errors';
+
+afterEach(() => {
+  jest.useRealTimers();
+});
 
 const NOW = Date.parse('2026-11-27T15:00:00Z');
 
@@ -93,7 +97,17 @@ describe('tokenizeCard', () => {
     await jest.advanceTimersByTimeAsync(1);
     await pending;
     expect(answered).toBe(true);
-    jest.useRealTimers();
+  });
+});
+
+describe('a signal that is already aborted', () => {
+  it('makes the call fail as a network error', async () => {
+    const gateway = setup();
+    const controller = new AbortController();
+    controller.abort();
+
+    await expect(gateway.getLegalTerms(controller.signal)).rejects.toMatchObject({ reason: 'network' });
+    await expect(gateway.tokenizeCard(card, controller.signal)).rejects.toMatchObject({ reason: 'network' });
   });
 });
 

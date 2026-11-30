@@ -87,24 +87,19 @@ describe('setLineQuantity and removeLine', () => {
     expect(removeLine(lines, SIDRA_ID)).toEqual([{ productId: PINK, quantity: 2 }]);
   });
 
-  it('treats NaN and infinite quantities as zero', () => {
-    const withoutPink = [{ productId: SIDRA_ID, quantity: 1 }];
-    expect(setLineQuantity(lines, PINK, Number.NaN, 24)).toEqual(withoutPink);
-    expect(setLineQuantity(lines, PINK, Number.POSITIVE_INFINITY, 24)).toEqual(withoutPink);
-    expect(setLineQuantity(lines, PINK, Number.NEGATIVE_INFINITY, 24)).toEqual(withoutPink);
+  it('ignores a quantity that is not a whole number and returns the lines unchanged', () => {
+    for (const quantity of [Number.NaN, Infinity, -Infinity, 2.9, 0.5, -1.5]) {
+      expect(setLineQuantity(lines, PINK, quantity, 24)).toEqual(lines);
+      expect(setLineQuantity(lines, GEISHA_ID, quantity, 3)).toEqual(lines);
+      expect(setLineQuantity([], PINK, quantity, 24)).toEqual([]);
+    }
   });
 
-  it('floors a quantity that is not an integer', () => {
-    expect(setLineQuantity(lines, PINK, 2.9, 24)).toEqual([
-      { productId: PINK, quantity: 2 },
-      { productId: SIDRA_ID, quantity: 1 },
-    ]);
-    expect(setLineQuantity([], PINK, 0.9, 24)).toEqual([]);
-  });
-
-  it('keeps the line when what is added is not a number', () => {
-    expect(addToCart(lines, PINK, Number.NaN, 24)).toEqual(lines);
-    expect(addToCart(lines, PINK, 1.8, 24)).toEqual([
+  it('addToCart ignores what is added when it is not a whole number', () => {
+    for (const quantity of [Number.NaN, Infinity, 1.8]) {
+      expect(addToCart(lines, PINK, quantity, 24)).toEqual(lines);
+    }
+    expect(addToCart(lines, PINK, 1, 24)).toEqual([
       { productId: PINK, quantity: 3 },
       { productId: SIDRA_ID, quantity: 1 },
     ]);

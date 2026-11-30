@@ -15,6 +15,7 @@ interface Call {
   body?: unknown;
   headers?: Record<string, string>;
   timeoutMs: number;
+  signal?: AbortSignal;
 }
 
 export function createHttpStoreApi(options: {
@@ -41,6 +42,7 @@ export function createHttpStoreApi(options: {
       ...(hasBody ? { body: JSON.stringify(call.body) } : {}),
       cache: 'no-store',
       credentials: 'same-origin',
+      signal: call.signal,
       timeoutMs: call.timeoutMs,
     });
     if (status < 200 || status >= 300) throw toStoreApiError(status, body);
@@ -53,32 +55,35 @@ export function createHttpStoreApi(options: {
     lines.map(({ productId, quantity }) => ({ productId, quantity }));
 
   return {
-    async listProducts() {
+    async listProducts(signal) {
       const { data } = await send(productListSchema, {
         method: 'GET',
         path: '/products',
         timeoutMs: defaultMs,
+        signal,
       });
       return data.map(toProduct);
     },
 
-    async quoteOrder(lines) {
+    async quoteOrder(lines, signal) {
       const { data } = await send(quoteSchema, {
         method: 'POST',
         path: '/checkout/quotes',
         body: { items: items(lines) },
         timeoutMs: defaultMs,
+        signal,
       });
       return toQuote(data);
     },
 
-    async placeOrder(request, idempotencyKey) {
+    async placeOrder(request, idempotencyKey, signal) {
       const { data, status, headers } = await send(transactionSchema, {
         method: 'POST',
         path: '/transactions',
         body: request,
         headers: { 'Idempotency-Key': idempotencyKey },
         timeoutMs: placeOrderMs,
+        signal,
       });
       return {
         transaction: toTransaction(data),
@@ -86,21 +91,23 @@ export function createHttpStoreApi(options: {
       };
     },
 
-    async getTransaction(transactionId) {
+    async getTransaction(transactionId, signal) {
       const { data } = await send(transactionSchema, {
         method: 'GET',
         path: `/transactions/${encodeURIComponent(transactionId)}`,
         timeoutMs: defaultMs,
+        signal,
       });
       return toTransaction(data);
     },
 
-    async lookUpTransaction(query) {
+    async lookUpTransaction(query, signal) {
       const { data } = await send(transactionSchema, {
         method: 'POST',
         path: '/transactions/lookup',
         body: { reference: query.reference, email: query.email },
         timeoutMs: defaultMs,
+        signal,
       });
       return toTransaction(data);
     },

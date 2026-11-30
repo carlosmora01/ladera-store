@@ -10,6 +10,31 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
+describe('a signal from the caller', () => {
+  it('aborts the request of each call', async () => {
+    const calls: ((api: StoreApi, signal: AbortSignal) => Promise<unknown>)[] = [
+      (api, signal) => api.listProducts(signal),
+      (api, signal) => api.quoteOrder([{ productId: 'pink-bourbon-huila', quantity: 1 }], signal),
+      (api, signal) => api.placeOrder(placeRequest, 'key-1', signal),
+      (api, signal) => api.getTransaction('tx-1', signal),
+      (api, signal) =>
+        api.lookUpTransaction({ reference: 'LAD-7K2Q9DXM4P', email: 'ana@correo.com' }, signal),
+    ];
+
+    for (const call of calls) {
+      const { api, fetchFn } = setup([{ hangs: true }]);
+      const controller = new AbortController();
+      const pending = failureOf(call(api, controller.signal));
+      expect(fetchFn.calls[0]?.init.signal?.aborted).toBe(false);
+
+      controller.abort();
+
+      expect(await pending).toMatchObject({ reason: 'network' });
+      expect(fetchFn.calls[0]?.init.signal?.aborted).toBe(true);
+    }
+  });
+});
+
 describe('timeouts', () => {
   async function abortedAt(call: (api: StoreApi) => Promise<unknown>, ms: number) {
     jest.useFakeTimers();

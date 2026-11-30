@@ -32,8 +32,11 @@ export function createFakePaymentGateway(
   const { latencyMs = 400, now = Date.now, random = Math.random } = options;
   const failures = new Map<GatewayOperation, number>();
 
-  const pause = (): Promise<void> =>
-    latencyMs > 0 ? new Promise((resolve) => setTimeout(resolve, latencyMs)) : Promise.resolve();
+  /** Espera la latencia; con la señal abortada, falla como una red cortada. */
+  const pause = async (signal?: AbortSignal): Promise<void> => {
+    if (latencyMs > 0) await new Promise((resolve) => setTimeout(resolve, latencyMs));
+    if (signal?.aborted) throw new GatewayError('network');
+  };
 
   const failIfScheduled = (operation: GatewayOperation): void => {
     const left = failures.get(operation) ?? 0;
@@ -50,14 +53,14 @@ export function createFakePaymentGateway(
       failures.set(operation, (failures.get(operation) ?? 0) + times);
     },
 
-    async getLegalTerms() {
-      await pause();
+    async getLegalTerms(signal) {
+      await pause(signal);
       failIfScheduled('getLegalTerms');
       return legalTerms();
     },
 
-    async tokenizeCard(card: CardForm): Promise<CardSummary> {
-      await pause();
+    async tokenizeCard(card: CardForm, signal): Promise<CardSummary> {
+      await pause(signal);
       failIfScheduled('tokenizeCard');
       if (Object.keys(validateCard(card, new Date(now()))).length > 0) throw new GatewayError('rejected');
       const last4 = lastFour(card.number);

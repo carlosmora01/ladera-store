@@ -107,6 +107,38 @@ describe('fetchJson', () => {
     expect(error).toMatchObject({ reason: 'invalid-response' });
   });
 
+  it('allowInvalidBody keeps the status when the body is not JSON', async () => {
+    const fetchFn = scriptedFetch([
+      { status: 401, text: '<html>denied</html>', headers: { 'content-type': 'text/html' } },
+      { status: 429 },
+      { status: 200, json: { ok: true } },
+    ]);
+    const options = { timeoutMs: 1_000, allowInvalidBody: true };
+
+    expect(await fetchJson(fetchFn, '/x', options)).toMatchObject({ status: 401, body: undefined });
+    expect(await fetchJson(fetchFn, '/x', options)).toMatchObject({ status: 429, body: undefined });
+    expect(await fetchJson(fetchFn, '/x', options)).toMatchObject({ status: 200, body: { ok: true } });
+  });
+
+  it('allowInvalidBody does not hide a timeout while the body arrives', async () => {
+    jest.useFakeTimers();
+    const slowBody: FetchLike = (_url, init) => {
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          init.signal?.addEventListener('abort', () => {
+            controller.error(new DOMException('aborted', 'AbortError'));
+          });
+        },
+      });
+      return Promise.resolve(new Response(body, { status: 200 }));
+    };
+
+    const pending = failureOf(fetchJson(slowBody, '/x', { timeoutMs: 5_000, allowInvalidBody: true }));
+    await jest.advanceTimersByTimeAsync(5_000);
+
+    expect(await pending).toMatchObject({ reason: 'timeout' });
+  });
+
   it('an empty body is invalid-response', async () => {
     const fetchFn = scriptedFetch([{ status: 204 }]);
     const error = await failureOf(fetchJson(fetchFn, '/x', { timeoutMs: 1_000 }));

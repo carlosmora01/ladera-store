@@ -30,15 +30,14 @@ export const maxAddable = (stock: number, inCart: number): number => Math.max(0,
 export const removeLine = (lines: readonly CartLine[], productId: string): CartLine[] =>
   lines.filter((line) => line.productId !== productId);
 
-const toWholeQuantity = (quantity: number): number => (Number.isFinite(quantity) ? Math.floor(quantity) : 0);
-
 export function setLineQuantity(
   lines: readonly CartLine[],
   productId: string,
   quantity: number,
   stock: number,
 ): CartLine[] {
-  const capped = Math.min(toWholeQuantity(quantity), limitFor(stock));
+  if (!Number.isInteger(quantity)) return [...lines];
+  const capped = Math.min(quantity, limitFor(stock));
   if (capped <= 0) return removeLine(lines, productId);
   const exists = lines.some((line) => line.productId === productId);
   return exists
@@ -55,12 +54,8 @@ export function addToCart(
   quantity: number,
   stock: number,
 ): CartLine[] {
-  return setLineQuantity(
-    lines,
-    productId,
-    quantityInCart(lines, productId) + toWholeQuantity(quantity),
-    stock,
-  );
+  if (!Number.isInteger(quantity)) return [...lines];
+  return setLineQuantity(lines, productId, quantityInCart(lines, productId) + quantity, stock);
 }
 
 export const cartCount = (lines: readonly CartLine[]): number =>

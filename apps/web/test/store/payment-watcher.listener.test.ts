@@ -40,7 +40,7 @@ describe('payment watcher: settling', () => {
 
     expect(recorder.count('payment/settled')).toBe(1);
     expect(stub.storeApi.getTransaction).toHaveBeenCalledTimes(3);
-    expect(stub.storeApi.getTransaction).toHaveBeenCalledWith(current.transactionId);
+    expect(stub.storeApi.getTransaction).toHaveBeenCalledWith(current.transactionId, expect.any(AbortSignal));
     expect(store.getState().payment).toMatchObject({
       current: null,
       lastSettled: { status: 'APPROVED', settledAt: TEST_NOW, toastPending: true },

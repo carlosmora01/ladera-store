@@ -1,4 +1,4 @@
-import { afterEach } from '@jest/globals';
+import { afterEach, beforeEach, expect, jest } from '@jest/globals';
 import type { Middleware } from '@reduxjs/toolkit';
 
 import { memoryStorage, type MemoryStorage } from '../../src/adapters/storage/memory.storage';
@@ -39,7 +39,19 @@ export function makeTestStore(
 
 export type TestStore = AppStore;
 
-// Un vigilante que sigue sondeando no deja que la prueba termine limpia.
+let consoleError: jest.SpiedFunction<typeof console.error> | undefined;
+
+/** Lo que se escribió con `console.error` durante la prueba en curso. */
+export const loggedErrors = (): unknown[][] => consoleError?.mock.calls ?? [];
+
+beforeEach(() => {
+  consoleError = jest.spyOn(console, 'error');
+});
+
 afterEach(() => {
+  const logged = loggedErrors();
+  consoleError?.mockRestore();
+  // Un vigilante que sigue sondeando no deja que la prueba termine limpia.
   for (const store of created.splice(0)) store.dispatch(paymentForgotten());
+  expect(logged).toEqual([]);
 });

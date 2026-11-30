@@ -103,6 +103,8 @@ describe('production', () => {
     expect(invalidVariables({ VITE_STORE_API: 'fake', VITE_PAYMENT_GATEWAY: 'fake' }, 'production')).toEqual([
       'VITE_STORE_API',
       'VITE_PAYMENT_GATEWAY',
+      'VITE_PAYMENT_GATEWAY_BASE_URL',
+      'VITE_PAYMENT_GATEWAY_PUBLIC_KEY',
     ]);
 
     expect(parseWebConfig(GATEWAY, 'production')).toEqual({
@@ -172,6 +174,20 @@ describe('production', () => {
     });
   });
 
+  it('validates both gateway variables even when the gateway adapter is fake', () => {
+    const fakeGateway = { VITE_PAYMENT_GATEWAY: 'fake' };
+
+    expect(invalidVariables(fakeGateway, 'production')).toEqual([
+      'VITE_PAYMENT_GATEWAY',
+      'VITE_PAYMENT_GATEWAY_BASE_URL',
+      'VITE_PAYMENT_GATEWAY_PUBLIC_KEY',
+    ]);
+    expect(
+      invalidVariables({ ...fakeGateway, ...GATEWAY, VITE_PAYMENT_GATEWAY_PUBLIC_KEY: 'x' }, 'production'),
+    ).toEqual(['VITE_PAYMENT_GATEWAY', 'VITE_PAYMENT_GATEWAY_PUBLIC_KEY']);
+    expect(invalidVariables({ ...fakeGateway, ...GATEWAY }, 'production')).toEqual(['VITE_PAYMENT_GATEWAY']);
+  });
+
   it('lists every invalid variable in a fixed order and nothing else', () => {
     const env = {
       VITE_PAYMENT_GATEWAY_PUBLIC_KEY: 'x',
@@ -185,6 +201,8 @@ describe('production', () => {
       'VITE_STORE_API',
       'VITE_API_BASE_URL',
       'VITE_PAYMENT_GATEWAY',
+      'VITE_PAYMENT_GATEWAY_BASE_URL',
+      'VITE_PAYMENT_GATEWAY_PUBLIC_KEY',
     ]);
     const error = new InvalidWebConfig(['VITE_STORE_API']);
     expect(error).toBeInstanceOf(Error);
