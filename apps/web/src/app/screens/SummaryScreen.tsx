@@ -4,7 +4,6 @@ import { applyShortages, describeAdjustments, type CartLine } from '../../domain
 import type { Product } from '../../domain/catalog';
 import { api, type ApiError } from '../../store/api';
 import { cartActions } from '../../store/cart.slice';
-import { checkoutActions } from '../../store/checkout.slice';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { payOrder } from '../../store/pay-order.thunk';
 import { selectCheckoutLines, selectInFlightAttempt, selectProducts } from '../../store/selectors';
@@ -77,7 +76,7 @@ export function SummaryScreen(): ReactElement | null {
       }
       const { error } = result;
       if (error.kind === 'card-expired') {
-        dispatch(checkoutActions.cardDiscarded());
+        // La pantalla de datos descarta la tarjeta vencida y lo explica.
         navigation.openCheckout(checkout.source);
         return;
       }

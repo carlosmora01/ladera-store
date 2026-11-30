@@ -16,6 +16,12 @@ function useRedirect() {
   );
 }
 
+/** La página de un pago que acaba de resolverse y que la persona todavía no ha visto, si lo hay. */
+function useUnseenResult(): string | null {
+  const settled = useAppSelector((state) => state.payment.lastSettled);
+  return settled?.toastPending ? paymentPath(settled.transactionId) : null;
+}
+
 /** Con un pago en curso no se vuelve a pagar: se lleva a su estado. */
 export function RequirePaymentIdle({ children }: { children: ReactNode }): ReactElement {
   const redirect = useRedirect();
@@ -23,19 +29,27 @@ export function RequirePaymentIdle({ children }: { children: ReactNode }): React
   return current ? redirect(paymentPath(current.transactionId)) : <>{children}</>;
 }
 
-/** Sin nada que pagar se vuelve al carrito, o al café en una compra directa. */
+/**
+ * Sin nada que pagar se vuelve al carrito, o al café en una compra directa. Si el pedido quedó vacío
+ * porque su pago se aprobó antes de que terminara la navegación, se va al resultado.
+ */
 export function RequireCheckoutLines({ children }: { children: ReactNode }): ReactElement {
   const redirect = useRedirect();
   const lines = useAppSelector(selectCheckoutLines);
   const source = useAppSelector((state) => state.checkout.source);
+  const unseenResult = useUnseenResult();
   if (lines.length > 0) return <>{children}</>;
-  return redirect(source.type === 'direct' ? productPath(source.productId) : '/carrito');
+  return redirect(unseenResult ?? (source.type === 'direct' ? productPath(source.productId) : '/carrito'));
 }
 
-/** Sin entrega, tarjeta vigente y aceptación no hay resumen: se vuelve a los datos. */
+/**
+ * Sin entrega, tarjeta vigente y aceptación no hay resumen: se vuelve a los datos. Un pago que se
+ * resolvió antes de terminar la navegación limpia la tarjeta: se va a su resultado.
+ */
 export function RequireCheckoutReady({ children }: { children: ReactNode }): ReactElement {
   const redirect = useRedirect();
   const now = useNow();
   const ready = useAppSelector((state) => selectCheckoutReady(state, now()));
-  return ready ? <>{children}</> : redirect('/pago/datos');
+  const unseenResult = useUnseenResult();
+  return ready ? <>{children}</> : redirect(unseenResult ?? '/pago/datos');
 }
