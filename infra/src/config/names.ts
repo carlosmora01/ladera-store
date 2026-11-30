@@ -28,6 +28,7 @@ const PREFIX = 'ladera-store';
 export const BOOTSTRAP_STACK_NAME = `${PREFIX}-bootstrap`;
 export const DEPLOY_ROLE_NAME = `${PREFIX}-github-deploy`;
 export const BUDGET_NAME = `${PREFIX}-monthly`;
+export const ASSUME_CDK_ROLES_POLICY_NAME = 'assume-cdk-bootstrap-roles';
 export const METRICS_NAMESPACE = 'LaderaStore';
 export const ORIGIN_VERIFY_HEADER = 'x-origin-verify';
 export const GSI1 = 'GSI1';

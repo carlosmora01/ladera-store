@@ -2,6 +2,7 @@ import { Template, Match } from 'aws-cdk-lib/assertions';
 import { describe, expect, it } from '@jest/globals';
 
 import {
+  ASSUME_CDK_ROLES_POLICY_NAME,
   BOOTSTRAP_STACK_NAME,
   BUDGET_NAME,
   CDK_QUALIFIER,
@@ -92,6 +93,7 @@ describe('BootstrapStack', () => {
     expect([...(statements[0]?.actions ?? [])].sort()).toEqual(['sts:AssumeRole', 'sts:TagSession']);
     expect(statements[0]?.resources).toEqual([arn('deploy'), arn('file-publishing'), arn('lookup')]);
     expect(role.properties).not.toHaveProperty('ManagedPolicyArns');
+    expect(role.properties.Policies).toMatchObject([{ PolicyName: ASSUME_CDK_ROLES_POLICY_NAME }]);
     template.resourceCountIs('AWS::IAM::Policy', 0);
   });
 

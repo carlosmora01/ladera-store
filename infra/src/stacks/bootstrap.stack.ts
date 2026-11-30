@@ -11,7 +11,13 @@ import {
 } from 'aws-cdk-lib/aws-iam';
 import type { Construct } from 'constructs';
 
-import { BUDGET_NAME, CDK_QUALIFIER, DEPLOY_ROLE_NAME, OUTPUTS } from '../config/names.js';
+import {
+  ASSUME_CDK_ROLES_POLICY_NAME,
+  BUDGET_NAME,
+  CDK_QUALIFIER,
+  DEPLOY_ROLE_NAME,
+  OUTPUTS,
+} from '../config/names.js';
 import type { Stage } from '../config/names.js';
 
 export interface BootstrapStackProps extends StackProps {
@@ -27,7 +33,6 @@ const OIDC_ISSUER = 'token.actions.githubusercontent.com';
 const OIDC_AUDIENCE = 'sts.amazonaws.com';
 // Los tres roles que crea `cdk bootstrap`.
 const CDK_BOOTSTRAP_ROLE_KINDS = ['deploy', 'file-publishing', 'lookup'] as const;
-const ASSUME_CDK_ROLES_POLICY = 'assume-cdk-bootstrap-roles';
 
 const ACTUAL_ALERT_PERCENT = 80;
 const FORECASTED_ALERT_PERCENT = 100;
@@ -59,7 +64,7 @@ export class BootstrapStack extends Stack {
         },
       }),
       inlinePolicies: {
-        [ASSUME_CDK_ROLES_POLICY]: new PolicyDocument({
+        [ASSUME_CDK_ROLES_POLICY_NAME]: new PolicyDocument({
           statements: [
             new PolicyStatement({
               effect: Effect.ALLOW,
