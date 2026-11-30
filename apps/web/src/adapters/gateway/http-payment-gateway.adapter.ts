@@ -1,0 +1,100 @@
+import type { z } from 'zod';
+
+import { detectBrand, onlyDigits, toGatewayExpiry, type CardBrand } from '../../domain/card';
+import { CARD_TOKEN_MAX_AGE_MS, type CardSummary, type LegalTerms } from '../../domain/checkout';
+import type { CardForm } from '../../domain/validation';
+import { ConnectionError, GatewayError } from '../../ports/port.errors';
+import type { PaymentGateway } from '../../ports/payment-gateway.port';
+import { fetchJson, type FetchLike } from '../http/fetch-json';
+import { cardTokenSchema, merchantInfoSchema } from './gateway.schemas';
+
+const ONE_MINUTE_MS = 60_000;
+
+const toBrand = (gatewayBrand: string | null | undefined, number: string): CardBrand => {
+  const brand = gatewayBrand?.toUpperCase();
+  return brand === 'VISA' || brand === 'MASTERCARD' ? brand : detectBrand(number);
+};
+
+export function createHttpPaymentGateway(options: {
+  baseUrl: string;
+  publicKey: string;
+  fetch: FetchLike;
+  timeoutMs?: number;
+  now?: () => number;
+}): PaymentGateway {
+  const baseUrl = options.baseUrl.replace(/\/+$/, '');
+  const { publicKey, timeoutMs = 10_000, now = Date.now } = options;
+
+  /** 4xx es `rejected`, 5xx es `network`; un 2xx se valida con el esquema. */
+  async function send<T>(schema: z.ZodType<T>, path: string, init: RequestInit): Promise<T> {
+    let response: Awaited<ReturnType<typeof fetchJson>>;
+    try {
+      response = await fetchJson(options.fetch, `${baseUrl}${path}`, {
+        ...init,
+        cache: 'no-store',
+        timeoutMs,
+      });
+    } catch (error) {
+      throw new GatewayError(error instanceof ConnectionError ? error.reason : 'network');
+    }
+    const { status, body } = response;
+    if (status >= 400 && status < 500) throw new GatewayError('rejected');
+    if (status >= 500) throw new GatewayError('network');
+    const parsed = schema.safeParse(body);
+    if (status < 200 || status >= 300 || !parsed.success) throw new GatewayError('invalid-response');
+    return parsed.data;
+  }
+
+  return {
+    async getLegalTerms(): Promise<LegalTerms> {
+      const { data } = await send(merchantInfoSchema, '/merchants/info', {
+        method: 'GET',
+        headers: { Accept: 'application/json', 'x-merchant-public-key': publicKey },
+      });
+      return {
+        endUserPolicy: {
+          token: data.presigned_acceptance.acceptance_token,
+          permalink: data.presigned_acceptance.permalink,
+        },
+        personalDataAuth: {
+          token: data.presigned_personal_data_auth.acceptance_token,
+          permalink: data.presigned_personal_data_auth.permalink,
+        },
+      };
+    },
+
+    async tokenizeCard(card: CardForm): Promise<CardSummary> {
+      const expiry = toGatewayExpiry(card.expiry);
+      if (!expiry) throw new GatewayError('rejected');
+      const number = onlyDigits(card.number);
+      const holder = card.holder.trim();
+
+      const { data } = await send(cardTokenSchema, '/tokens/cards', {
+        method: 'POST',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${publicKey}`,
+        },
+        body: JSON.stringify({
+          number,
+          cvc: card.cvc,
+          exp_month: expiry.expMonth,
+          exp_year: expiry.expYear,
+          card_holder: holder,
+        }),
+      });
+
+      const maxExpiresAt = now() + CARD_TOKEN_MAX_AGE_MS;
+      const gatewayExpiresAt = data.expires_at ? Date.parse(data.expires_at) - ONE_MINUTE_MS : maxExpiresAt;
+      return {
+        token: data.id,
+        brand: toBrand(data.brand, number),
+        last4: data.last_four,
+        holder: holder.toUpperCase(),
+        installments: card.installments,
+        expiresAt: Math.min(maxExpiresAt, gatewayExpiresAt),
+      };
+    },
+  };
+}
