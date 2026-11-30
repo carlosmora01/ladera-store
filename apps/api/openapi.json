@@ -245,6 +245,12 @@
                 },
                 "required": ["items"],
                 "additionalProperties": false
+              },
+              "examples": {
+                "oneBag": {
+                  "summary": "One bag",
+                  "value": { "items": [{ "productId": "tipica-sierra-nevada", "quantity": 1 }] }
+                }
               }
             }
           }
@@ -493,6 +499,27 @@
                 },
                 "required": ["items", "expectedTotalInCents", "customer", "shipping", "payment"],
                 "additionalProperties": false
+              },
+              "examples": {
+                "oneBag": {
+                  "summary": "One bag; replace the three tokens with the ones from the gateway",
+                  "value": {
+                    "items": [{ "productId": "tipica-sierra-nevada", "quantity": 1 }],
+                    "expectedTotalInCents": 5990000,
+                    "customer": {
+                      "fullName": "Jose Perez",
+                      "email": "jose.perez@example.com",
+                      "phone": "3001234567"
+                    },
+                    "shipping": { "address": "Calle 10 # 43-20", "city": "Medellín", "region": "Antioquia" },
+                    "payment": {
+                      "cardToken": "card-token",
+                      "installments": 1,
+                      "acceptanceToken": "acceptance-token",
+                      "personalAuthToken": "personal-auth-token"
+                    }
+                  }
+                }
               }
             }
           }
@@ -999,6 +1026,12 @@
                 },
                 "required": ["reference", "email"],
                 "additionalProperties": false
+              },
+              "examples": {
+                "byReference": {
+                  "summary": "The reference and the email of an order",
+                  "value": { "reference": "LAD-7K2Q9DXM4P", "email": "jose.perez@example.com" }
+                }
               }
             }
           }

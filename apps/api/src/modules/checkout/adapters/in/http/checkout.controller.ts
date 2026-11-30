@@ -10,6 +10,7 @@ import { ZodValidationPipe } from '../../../../../shared/adapters/in/http/zod-va
 import type { QuoteView } from '../../../application/views/quote.view.types.js';
 import type { CheckoutQuoteUseCases } from './checkout.controller.types.js';
 import { quoteRequestSchema } from './order.dto.js';
+import { QUOTE_EXAMPLES } from './order.examples.constants.js';
 import { quoteViewSchema } from './transaction.dto.js';
 
 @ApiTags('checkout')
@@ -20,7 +21,7 @@ export class CheckoutController {
   @Post('quotes')
   @HttpCode(200)
   @ApiOperation({ summary: 'Quote an order: lines, products, base fee, delivery and total.' })
-  @ApiBody({ schema: openApiSchema(quoteRequestSchema) })
+  @ApiBody({ schema: openApiSchema(quoteRequestSchema), examples: QUOTE_EXAMPLES })
   @ApiOkResponse({ description: 'The quote.', schema: openApiSchema(quoteViewSchema, 'output') })
   @ApiErrors(
     { status: 400, description: 'VALIDATION_FAILED, MALFORMED_JSON' },
