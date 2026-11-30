@@ -1,97 +1,34 @@
-import type { Clock } from '../../../../shared/application/ports/clock.port.js';
-import type { Hasher } from '../../../../shared/application/ports/hasher.port.js';
-import type { IdGenerator } from '../../../../shared/application/ports/id-generator.port.js';
-import type { Logger } from '../../../../shared/application/ports/logger.port.js';
-import type { UnitOfWork, WriteConflict } from '../../../../shared/application/ports/unit-of-work.port.js';
 import { AsyncResult, err, ok, type Result } from '../../../../shared/domain/result.js';
+import { IDEMPOTENCY_TTL_MS } from '../../domain/checkout.constants.js';
 import {
-  amountMismatch,
   idempotencyKeyReused,
   outOfStock,
-  type AmountMismatch,
   type IdempotencyKeyReused,
   type InvalidOrder,
   type OutOfStock,
   type ProductNotFound,
-  type StockShortage,
 } from '../../domain/checkout.errors.js';
-import { IDEMPOTENCY_TTL_MS } from '../../domain/checkout.constants.js';
 import { CustomerContact } from '../../domain/customer-contact.value-object.js';
-import type { Quote } from '../../domain/quote.value-object.js';
 import { Reference } from '../../domain/reference.value-object.js';
 import { ShippingAddress } from '../../domain/shipping-address.value-object.js';
 import { Transaction } from '../../domain/transaction.entity.js';
 import { requestFingerprint } from '../request-fingerprint.js';
-import type { CustomerRepository } from '../ports/customer-repository.port.js';
-import type { ChargeOutcome, ChargeRequest, PaymentGateway } from '../ports/payment-gateway.port.js';
-import type { ReferenceGenerator } from '../ports/reference-generator.port.js';
-import { STOCK_TAG_PREFIX, type StockReservations } from '../ports/stock-reservations.port.js';
-import {
-  TRANSACTION_WRITE_TAGS,
-  type StoredTransaction,
-  type TransactionRepository,
-} from '../ports/transaction-repository.port.js';
-import { toQuoteView } from '../views/quote.view.js';
-import { toOwnerTransactionView, type OwnerTransactionView } from '../views/transaction.view.js';
-import type { OrderItemInput, QuoteOrder } from './quote-order.use-case.js';
-import type { SettleTransaction } from './settle-transaction.use-case.js';
-
-export interface PlaceOrderInput {
-  readonly idempotencyKey: string;
-  readonly items: readonly OrderItemInput[];
-  readonly expectedTotalInCents: number;
-  readonly customer: { readonly fullName: string; readonly email: string; readonly phone: string };
-  readonly shipping: {
-    readonly address: string;
-    readonly addressDetail?: string;
-    readonly city: string;
-    readonly region: string;
-  };
-  readonly payment: {
-    readonly cardToken: string;
-    readonly installments: number;
-    readonly acceptanceToken: string;
-    readonly personalAuthToken: string;
-  };
-}
-
-export interface PlaceOrderOutput {
-  readonly transaction: OwnerTransactionView;
-  readonly replayed: boolean;
-}
-
-export type PlaceOrderError =
-  InvalidOrder | ProductNotFound | OutOfStock | AmountMismatch | IdempotencyKeyReused;
-
-export interface PlaceOrderDeps {
-  readonly quoteOrder: QuoteOrder;
-  readonly settle: SettleTransaction;
-  readonly transactions: TransactionRepository;
-  readonly customers: CustomerRepository;
-  readonly stock: StockReservations;
-  readonly gateway: PaymentGateway;
-  readonly references: ReferenceGenerator;
-  readonly unitOfWork: UnitOfWork;
-  readonly clock: Clock;
-  readonly ids: IdGenerator;
-  readonly hasher: Hasher;
-  readonly logger: Logger;
-}
-
-/** Lo que ve el comprador cuando la pasarela rechaza el cobro; el motivo de la pasarela va al log. */
-export const PAYMENT_NOT_ACCEPTED = 'The payment was not accepted, so no charge was made.';
-
-interface Draft {
-  readonly contact: CustomerContact;
-  readonly shipping: ShippingAddress;
-  readonly quote: Quote;
-}
-
-type Committed =
-  | { readonly kind: 'placed'; readonly transaction: Transaction }
-  | { readonly kind: 'replayed'; readonly stored: StoredTransaction };
-
-type CommitError = InvalidOrder | OutOfStock | IdempotencyKeyReused;
+import type { ChargeOutcome } from '../ports/payment-gateway.port.js';
+import { TRANSACTION_WRITE_TAGS } from '../ports/transaction-repository.constants.js';
+import type { StoredTransaction } from '../ports/transaction-repository.port.js';
+import { toOwnerTransactionView } from '../views/transaction.view.js';
+import { PAYMENT_NOT_ACCEPTED } from './place-order.constants.js';
+import { chargeRequestOf, shortagesIn } from './place-order.mapper.js';
+import { ensureExpectedTotal } from './place-order.rules.js';
+import type {
+  CommitError,
+  Committed,
+  Draft,
+  PlaceOrderDeps,
+  PlaceOrderError,
+  PlaceOrderInput,
+  PlaceOrderOutput,
+} from './place-order.types.js';
 
 /** Crea la transacción PENDING, aparta el stock y cobra. La misma clave y el mismo cuerpo devuelven la misma. */
 export class PlaceOrder {
@@ -278,36 +215,4 @@ export class PlaceOrder {
       payment: { installments: payment.installments },
     });
   }
-}
-
-function ensureExpectedTotal(draft: Draft, expectedTotalInCents: number): Result<Draft, AmountMismatch> {
-  return draft.quote.total.amountInCents === expectedTotalInCents
-    ? ok(draft)
-    : err(amountMismatch({ ...toQuoteView(draft.quote) }));
-}
-
-function shortagesIn(conflicts: WriteConflict['conflicts']): StockShortage[] {
-  return conflicts.flatMap(({ tag, current }) => {
-    if (!tag.startsWith(STOCK_TAG_PREFIX)) return [];
-    const available = current?.stock;
-    return [
-      {
-        productId: tag.slice(STOCK_TAG_PREFIX.length),
-        available: typeof available === 'number' ? available : 0,
-      },
-    ];
-  });
-}
-
-function chargeRequestOf(transaction: Transaction, payment: PlaceOrderInput['payment']): ChargeRequest {
-  const { email, fullName, phone } = transaction.customer;
-  return {
-    reference: transaction.reference.value,
-    amountInCents: transaction.quote.total.amountInCents,
-    customer: { email, fullName, phone },
-    cardToken: payment.cardToken,
-    installments: transaction.installments,
-    acceptanceToken: payment.acceptanceToken,
-    personalAuthToken: payment.personalAuthToken,
-  };
 }

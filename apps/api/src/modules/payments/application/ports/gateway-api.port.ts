@@ -1,5 +1,5 @@
-import type { CardSummary } from '../../domain/charge.value-object.js';
-import type { GatewayStatus } from '../../domain/charge-status.mapping.js';
+import type { CardSummary } from '../../domain/charge.types.js';
+import type { GatewayStatus } from '../../domain/charge-status.types.js';
 
 /** El cuerpo para crear una transacción, con los nombres de la pasarela. No sale de este módulo. */
 export interface GatewayCreateTransaction {

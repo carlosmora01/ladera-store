@@ -1,7 +1,7 @@
 import { Module, type DynamicModule } from '@nestjs/common';
 
 import { CompositionModule } from './composition/composition.module.js';
-import type { Container } from './composition/container.js';
+import type { Container } from './composition/container.types.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { CheckoutModule } from './modules/checkout/checkout.module.js';
 import { PaymentsModule } from './modules/payments/payments.module.js';

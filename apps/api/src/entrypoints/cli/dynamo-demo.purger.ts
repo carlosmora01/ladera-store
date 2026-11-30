@@ -7,14 +7,11 @@ import {
   type DynamoDBDocumentClient,
 } from '@aws-sdk/lib-dynamodb';
 
-import { PRODUCT_PARTITION } from '../../modules/catalog/adapters/out/persistence/catalog.keys.js';
-import { PENDING_INDEX_PARTITION } from '../../modules/checkout/adapters/out/persistence/checkout.keys.js';
-import { TABLE, type Key } from '../../shared/infrastructure/dynamodb/table.js';
-
-// Límite de BatchWriteItem, y cuántas veces se reintentan los borrados que DynamoDB deja sin procesar.
-const BATCH_SIZE = 25;
-const WRITE_ATTEMPTS = 5;
-const BASE_WAIT_MS = 50;
+import { PRODUCT_PARTITION } from '../../modules/catalog/adapters/out/persistence/catalog.constants.js';
+import { PENDING_INDEX_PARTITION } from '../../modules/checkout/adapters/out/persistence/checkout-persistence.constants.js';
+import { TABLE } from '../../shared/infrastructure/dynamodb/table.constants.js';
+import type { Key } from '../../shared/infrastructure/dynamodb/table.types.js';
+import { BASE_WAIT_MS, BATCH_SIZE, WRITE_ATTEMPTS } from './dynamo-demo.constants.js';
 
 /** Recorre la tabla de una etapa para el comando de reinicio: lo corre quien opera, con sus credenciales. */
 export class DynamoDemoPurger {

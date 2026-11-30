@@ -1,4 +1,4 @@
-import type { CardSummary } from '../../domain/transaction.entity.js';
+import type { CardSummary } from '../../domain/transaction.types.js';
 
 export type GatewayStatus = 'PENDING' | 'APPROVED' | 'DECLINED' | 'VOIDED' | 'ERROR';
 

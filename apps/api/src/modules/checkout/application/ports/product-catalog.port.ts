@@ -1,4 +1,4 @@
-import type { CatalogItem } from '../../domain/quote.value-object.js';
+import type { CatalogItem } from '../../domain/quote.types.js';
 
 export interface ProductCatalog {
   /** Los que existen; ignora los demás. */

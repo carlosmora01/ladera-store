@@ -1,4 +1,4 @@
-import type { DynamoWriteBatch } from '../../../../src/shared/adapters/out/dynamo.unit-of-work.js';
+import type { DynamoWriteBatch } from '../../../../src/shared/adapters/out/dynamo.write-batch.js';
 
 export const counterKey = (id: string) => ({ PK: `COUNTER#${id}`, SK: 'COUNTER' });
 export const recordKey = (id: string) => ({ PK: `RECORD#${id}`, SK: 'RECORD' });

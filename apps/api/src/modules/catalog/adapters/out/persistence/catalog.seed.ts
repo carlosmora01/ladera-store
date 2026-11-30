@@ -1,4 +1,4 @@
-import type { ProductSnapshot } from '../../../domain/product.entity.js';
+import type { ProductSnapshot } from '../../../domain/product.types.js';
 
 /** Los seis cafés de la tienda, como los muestra el mockup aprobado. Precios en centavos de COP. */
 export const CATALOG_SEED: readonly ProductSnapshot[] = [

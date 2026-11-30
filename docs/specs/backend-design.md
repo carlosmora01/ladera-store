@@ -183,24 +183,27 @@ Reglas (las comprueba `dependency-cruiser` en el CI; romper una no se negocia, s
 
 Dónde va cada cosa:
 
+Cada archivo tiene una sola clase de cosa. La clase (entidad, caso de uso, controlador, adaptador) va sola en
+su archivo; lo que la acompaña va al lado, con el mismo nombre y el sufijo de su papel.
+
 | Qué | Dónde | Nombre |
 |---|---|---|
-| Entidad o agregado | `domain/` | `transaction.entity.ts` |
-| Objeto de valor | `domain/` | `shipping-address.value-object.ts` |
-| Constante de negocio (tarifa, máximo por café) | `domain/` | `checkout.constants.ts` |
-| Error de negocio | `domain/` | `checkout.errors.ts` |
-| Puerto | `application/ports/` | `transaction-repository.port.ts` |
-| Caso de uso | `application/use-cases/` | `place-order.use-case.ts` |
-| Vista (salida de un caso de uso) y su función `to…View` | `application/views/` | `transaction.view.ts` |
-| Controlador y sus DTOs | `adapters/in/http/` | `transactions.controller.ts`, `place-order.dto.ts` |
+| Entidad o agregado, solo la clase | `domain/` | `transaction.entity.ts` |
+| Objeto de valor, solo la clase o su fábrica | `domain/` | `shipping-address.value-object.ts` |
+| Error de negocio (tipos y constructores) | `domain/` | `checkout.errors.ts` |
+| Puerto (contrato: solo tipos) | `application/ports/` | `transaction-repository.port.ts` |
+| Caso de uso, solo la clase | `application/use-cases/` | `place-order.use-case.ts` |
+| Vista: la función `to…View` y sus tipos | `application/views/` | `transaction.view.ts`, `transaction.view.types.ts` |
+| Controlador, solo la clase, y sus DTOs | `adapters/in/http/` | `transactions.controller.ts`, `order.dto.ts` |
 | Repositorio real y su doble en memoria | `adapters/out/persistence/` | `dynamo-transaction.repository.ts`, `in-memory-transaction.repository.ts` |
-| Traducción entidad ↔ ítem de DynamoDB | `adapters/out/persistence/` | `transaction.item-mapper.ts` |
 | Llaves y prefijos de DynamoDB del módulo | `adapters/out/persistence/` | `checkout.keys.ts` |
-| Traducción a y desde la pasarela | `adapters/out/gateway/` | `gateway-transaction.mapper.ts` |
+| Tipos (entrada, salida, dependencias, estado) | al lado de quien los usa | `place-order.types.ts`, `transaction.types.ts`, `checkout.wiring.types.ts` |
+| Constantes del módulo / de un solo archivo | `domain/` o la capa que las usa / al lado | `checkout.constants.ts` / `place-order.constants.ts` |
+| Funciones puras, por su papel | al lado de quien las usa | `*.mapper.ts` (traducir formas), `*.rules.ts` y `*.policy.ts` (decisiones), `*.ordering.ts`, `*.format.ts`, `*.parser.ts`, `*.guards.ts`, `*.cast.ts` |
+| Esquemas de Zod | al lado de quien los usa | `transaction-item.schemas.ts`, `gateway-transaction.schemas.ts` |
 | Configuración (tabla, URLs, tiempos límite) | `shared/infrastructure/config/` | nunca como constante |
 
-Lo que en otros proyectos se llama «helper» aquí siempre es algo más preciso: un objeto de valor
-(`money.value-object.ts`), una regla del dominio, un _mapper_ o plomería de `shared/infrastructure`.
+No hay «helpers» ni barriles (`index.ts`): cada función vive en un archivo que dice su papel.
 
 ### Módulos
 
@@ -250,6 +253,8 @@ controladores los reciban. Nest no construye el núcleo: solo lo entrega a los b
 
 ### Árbol de `apps/api/src`
 
+Solo los archivos principales; al lado de cada uno van sus `*.types.ts`, `*.constants.ts` y archivos de papel.
+
 ```
 src/
   modules/
@@ -267,7 +272,7 @@ src/
       catalog.wiring.ts
       catalog.module.ts
     checkout/
-      domain/              transaction.entity.ts · customer.entity.ts · delivery.entity.ts
+      domain/              transaction.entity.ts · delivery.entity.ts
                            order-line.value-object.ts · shipping-address.value-object.ts
                            reference.value-object.ts · quote.value-object.ts
                            checkout.constants.ts · checkout.errors.ts
@@ -293,7 +298,7 @@ src/
         ports/             gateway-api.port.ts · gateway-secrets.port.ts · payment-results.port.ts
         use-cases/         charge-card · fetch-charge · handle-gateway-event   (.use-case.ts)
       adapters/
-        in/http/           gateway-webhook.controller.ts · gateway-event.dto.ts
+        in/http/           gateway-webhook.controller.ts
         out/gateway/       http-gateway.api.ts · fake-gateway.api.ts · gateway-transaction.mapper.ts
         out/secrets/       ssm-gateway.secrets.ts · env-gateway.secrets.ts
       payments.wiring.ts

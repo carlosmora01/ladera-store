@@ -1,6 +1,7 @@
 import type { WriteBatch } from '../../../../shared/application/ports/unit-of-work.port.js';
-import type { Product, ProductSnapshot } from '../../domain/product.entity.js';
-import type { StockLine } from '../../domain/stock-line.value-object.js';
+import type { Product } from '../../domain/product.entity.js';
+import type { ProductSnapshot } from '../../domain/product.types.js';
+import type { StockLine } from '../../domain/stock-line.types.js';
 
 export interface ProductRepository {
   list(): Promise<Product[]>;

@@ -1,9 +1,8 @@
 // A dónde se entrega: la ciudad de 2 a 60 caracteres y el departamento de la lista oficial.
 import { err, ok, type Result } from '../../../shared/domain/result.js';
 import { invalidOrder, type InvalidOrder } from './checkout.errors.js';
-import { isColombiaRegion } from './colombia-regions.js';
-
-const CITY_LENGTH = { min: 2, max: 60 } as const;
+import { isColombiaRegion } from './colombia-regions.rules.js';
+import { CITY_LENGTH } from './shipping-address.constants.js';
 
 export interface ShippingAddress {
   readonly address: string;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { maskEmail } from '../../../../../src/modules/checkout/application/views/transaction.view.js';
+import { maskEmail } from '../../../../../src/modules/checkout/application/views/email.format.js';
 
 describe('maskEmail', () => {
   it('keeps the first letter and the domain', () => {

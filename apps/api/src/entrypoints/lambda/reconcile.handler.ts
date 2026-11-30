@@ -1,52 +1,13 @@
 import { NestFactory } from '@nestjs/core';
 
 import { AppModule } from '../../app.module.js';
-import { buildContainer, type Container } from '../../composition/container.js';
+import { buildContainer } from '../../composition/container.js';
+import type { Container } from '../../composition/container.types.js';
 import { TOKENS } from '../../composition/tokens.js';
 import { loadAppConfig } from '../../shared/infrastructure/config/load-app-config.js';
-
-export interface ReconcileSummary {
-  readonly checked: number;
-  readonly settled: number;
-  readonly closed: number;
-  readonly alerts: number;
-}
-
-export type ReconcileHandler = (event?: unknown) => Promise<ReconcileSummary>;
-
-export interface ReconcileHandlerOptions {
-  readonly container?: () => Promise<Container>;
-  /** Dónde va la línea de métricas; por omisión, la salida estándar que lee CloudWatch. */
-  readonly write?: (line: string) => void;
-  readonly now?: () => number;
-}
-
-// Transacciones que el barrido revisa como máximo por ronda: se consultan una tras otra, hasta 15 s cada una.
-const ROUND_LIMIT = 10;
-
-/** La línea en formato EMF de CloudWatch con el resumen de una ronda, ceros incluidos. */
-export function reconcileMetricLine(stage: string, summary: ReconcileSummary, timestamp: number): string {
-  return JSON.stringify({
-    _aws: {
-      Timestamp: timestamp,
-      CloudWatchMetrics: [
-        {
-          Namespace: 'LaderaStore',
-          Dimensions: [['Stage']],
-          Metrics: [
-            { Name: 'PendingChecked', Unit: 'Count' },
-            { Name: 'PendingSettled', Unit: 'Count' },
-            { Name: 'PendingAlerts', Unit: 'Count' },
-          ],
-        },
-      ],
-    },
-    Stage: stage,
-    PendingChecked: summary.checked,
-    PendingSettled: summary.settled,
-    PendingAlerts: summary.alerts,
-  });
-}
+import { ROUND_LIMIT } from './reconcile-handler.constants.js';
+import type { ReconcileHandler, ReconcileHandlerOptions } from './reconcile-handler.types.js';
+import { reconcileMetricLine } from './reconcile-metric.format.js';
 
 /** La función del barrido: un application context de Nest, sin servidor HTTP, armado una vez por instancia. */
 export function createReconcileHandler(options: ReconcileHandlerOptions = {}): ReconcileHandler {

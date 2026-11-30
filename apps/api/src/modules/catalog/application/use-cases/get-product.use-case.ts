@@ -1,7 +1,8 @@
 import { AsyncResult, err, ok } from '../../../../shared/domain/result.js';
 import { productNotFound, type ProductNotFound } from '../../domain/catalog.errors.js';
 import type { ProductRepository } from '../ports/product-repository.port.js';
-import { toProductView, type ProductView } from '../views/product.view.js';
+import { toProductView } from '../views/product.view.js';
+import type { ProductView } from '../views/product.view.types.js';
 
 export class GetProduct {
   constructor(private readonly products: ProductRepository) {}

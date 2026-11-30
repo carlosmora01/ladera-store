@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { CATALOG_SEED } from '../../../../../../src/modules/catalog/adapters/out/persistence/catalog.seed.js';
 import type { ProductRepository } from '../../../../../../src/modules/catalog/application/ports/product-repository.port.js';
-import type { StockLine } from '../../../../../../src/modules/catalog/domain/stock-line.value-object.js';
+import type { StockLine } from '../../../../../../src/modules/catalog/domain/stock-line.types.js';
 import type { UnitOfWork } from '../../../../../../src/shared/application/ports/unit-of-work.port.js';
 import { TABLE_HOOK_TIMEOUT_MS } from '../../../../../support/dynamo-table.js';
 import { CATURRA, GEISHA, SIDRA } from '../../../catalog.fixtures.js';

@@ -1,18 +1,10 @@
-import type { Clock } from '../../../../shared/application/ports/clock.port.js';
 import { AsyncResult, err, ok, type Result } from '../../../../shared/domain/result.js';
 import { PENDING_SYNC_INTERVAL_MS } from '../../domain/checkout.constants.js';
 import { transactionNotFound, type TransactionNotFound } from '../../domain/checkout.errors.js';
-import type { PaymentGateway } from '../ports/payment-gateway.port.js';
-import type { StoredTransaction, TransactionRepository } from '../ports/transaction-repository.port.js';
-import { toPublicTransactionView, type PublicTransactionView } from '../views/transaction.view.js';
-import type { SettleTransaction } from './settle-transaction.use-case.js';
-
-export interface GetTransactionDeps {
-  readonly transactions: TransactionRepository;
-  readonly gateway: PaymentGateway;
-  readonly settle: SettleTransaction;
-  readonly clock: Clock;
-}
+import type { StoredTransaction } from '../ports/transaction-repository.port.js';
+import { toPublicTransactionView } from '../views/transaction.view.js';
+import type { PublicTransactionView } from '../views/transaction.view.types.js';
+import type { GetTransactionDeps } from './get-transaction.types.js';
 
 /** Lee una transacción; si sigue pendiente, consulta antes a la pasarela (a lo sumo una vez por intervalo). */
 export class GetTransaction {

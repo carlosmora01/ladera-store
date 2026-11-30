@@ -1,22 +1,5 @@
-import type { CoffeeProcess, Product } from '../../domain/product.entity.js';
-
-export interface ProductView {
-  readonly id: string;
-  readonly name: string;
-  readonly region: string;
-  readonly origin: string;
-  readonly process: CoffeeProcess;
-  readonly altitudeMeters: number;
-  readonly notes: readonly string[];
-  readonly presentationGrams: number;
-  readonly lot: string;
-  readonly lotSize: number;
-  readonly stock: number;
-  readonly price: { readonly amountInCents: number; readonly currency: 'COP' };
-  readonly image: string;
-  readonly isNewLot: boolean;
-  readonly description: string;
-}
+import type { Product } from '../../domain/product.entity.js';
+import type { ProductView } from './product.view.types.js';
 
 export function toProductView(product: Product): ProductView {
   const snapshot = product.toSnapshot();

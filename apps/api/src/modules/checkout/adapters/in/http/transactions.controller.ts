@@ -16,25 +16,15 @@ import { ApiErrors } from '../../../../../shared/adapters/in/http/api-errors.dec
 import { openApiSchema } from '../../../../../shared/adapters/in/http/openapi.schema.js';
 import { respond } from '../../../../../shared/adapters/in/http/result.response.js';
 import { ZodValidationPipe } from '../../../../../shared/adapters/in/http/zod-validation.pipe.js';
-import type { GetTransaction } from '../../../application/use-cases/get-transaction.use-case.js';
-import type { LookUpTransaction } from '../../../application/use-cases/look-up-transaction.use-case.js';
-import type { PlaceOrder } from '../../../application/use-cases/place-order.use-case.js';
 import type {
   OwnerTransactionView,
   PublicTransactionView,
-} from '../../../application/views/transaction.view.js';
+} from '../../../application/views/transaction.view.types.js';
 import { IdempotencyKeyPipe } from './idempotency-key.pipe.js';
 import { lookUpRequestSchema, placeOrderBodySchema, transactionIdSchema } from './order.dto.js';
 import { ownerTransactionViewSchema, publicTransactionViewSchema } from './transaction.dto.js';
-
-interface TransactionsUseCases {
-  readonly placeOrder: PlaceOrder;
-  readonly getTransaction: GetTransaction;
-  readonly lookUpTransaction: LookUpTransaction;
-}
-
-const IDEMPOTENCY_KEY_HEADER = 'Idempotency-Key';
-const REPLAYED_HEADER = 'Idempotent-Replayed';
+import { IDEMPOTENCY_KEY_HEADER, REPLAYED_HEADER } from './transactions.controller.constants.js';
+import type { TransactionsUseCases } from './transactions.controller.types.js';
 
 @ApiTags('transactions')
 @Controller('transactions')

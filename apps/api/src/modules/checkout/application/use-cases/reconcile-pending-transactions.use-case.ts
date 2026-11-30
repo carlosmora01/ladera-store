@@ -1,5 +1,3 @@
-import type { Clock } from '../../../../shared/application/ports/clock.port.js';
-import type { Logger } from '../../../../shared/application/ports/logger.port.js';
 import { AsyncResult } from '../../../../shared/domain/result.js';
 import {
   RECONCILE_AFTER_MS,
@@ -8,30 +6,13 @@ import {
   UNCHARGED_LOOKUP_AFTER_MS,
 } from '../../domain/checkout.constants.js';
 import type { Transaction } from '../../domain/transaction.entity.js';
-import type { ChargeLookup, PaymentGateway } from '../ports/payment-gateway.port.js';
-import type { TransactionRepository } from '../ports/transaction-repository.port.js';
-import type { SettleTransaction } from './settle-transaction.use-case.js';
-
-export interface ReconcileSummary {
-  readonly checked: number;
-  readonly settled: number;
-  readonly closed: number;
-  readonly alerts: number;
-}
-
-export interface ReconcileDeps {
-  readonly transactions: TransactionRepository;
-  readonly gateway: PaymentGateway;
-  readonly settle: SettleTransaction;
-  readonly clock: Clock;
-  readonly logger: Logger;
-}
-
-type Review = 'settled' | 'closed' | 'alert' | 'none';
-
-// Cuántas páginas de pendientes recorre un barrido, a lo sumo.
-const MAX_PAGES = 10;
-type Found = Extract<ChargeLookup, { kind: 'found' }>;
+import { MAX_PAGES } from './reconcile-pending-transactions.constants.js';
+import type {
+  Found,
+  ReconcileDeps,
+  ReconcileSummary,
+  Review,
+} from './reconcile-pending-transactions.types.js';
 
 /** El barrido: pregunta a la pasarela por las pendientes viejas y las resuelve. */
 export class ReconcilePendingTransactions {

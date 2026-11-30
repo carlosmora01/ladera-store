@@ -3,30 +3,17 @@ import { SSMClient } from '@aws-sdk/client-ssm';
 import type { Clock } from '../../shared/application/ports/clock.port.js';
 import type { Hasher } from '../../shared/application/ports/hasher.port.js';
 import type { Logger } from '../../shared/application/ports/logger.port.js';
-import type { AppConfig } from '../../shared/infrastructure/config/app-config.schema.js';
+import type { AppConfig } from '../../shared/infrastructure/config/app-config.types.js';
 import { FakeGatewayApi } from './adapters/out/gateway/fake-gateway.api.js';
 import { HttpGatewayApi } from './adapters/out/gateway/http-gateway.api.js';
 import { EnvGatewaySecrets } from './adapters/out/secrets/env-gateway.secrets.js';
 import { SsmGatewaySecrets } from './adapters/out/secrets/ssm-gateway.secrets.js';
-import type { GatewayApi } from './application/ports/gateway-api.port.js';
-import type { GatewaySecrets } from './application/ports/gateway-secrets.port.js';
 import type { PaymentResults } from './application/ports/payment-results.port.js';
 import { ChargeCard } from './application/use-cases/charge-card.use-case.js';
 import { FetchCharge } from './application/use-cases/fetch-charge.use-case.js';
 import { FindChargeByReference } from './application/use-cases/find-charge-by-reference.use-case.js';
 import { HandleGatewayEvent } from './application/use-cases/handle-gateway-event.use-case.js';
-
-export interface PaymentsAdapters {
-  readonly gatewayApi: GatewayApi;
-  readonly secrets: GatewaySecrets;
-}
-
-export interface PaymentsUseCases {
-  readonly chargeCard: ChargeCard;
-  readonly fetchCharge: FetchCharge;
-  readonly findChargeByReference: FindChargeByReference;
-  readonly handleGatewayEvent: HandleGatewayEvent;
-}
+import type { PaymentsAdapters, PaymentsUseCases } from './payments.wiring.types.js';
 
 /** La pasarela falsa o la real según `gateway.mode`, y los secretos de `.env` o de SSM. */
 export function createPaymentsAdapters(

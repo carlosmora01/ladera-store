@@ -2,14 +2,6 @@ import type { WriteBatch } from '../../../../shared/application/ports/unit-of-wo
 import type { Delivery } from '../../domain/delivery.entity.js';
 import type { Transaction } from '../../domain/transaction.entity.js';
 
-/** Las etiquetas con que un lote que choca dice qué condición falló. */
-export const TRANSACTION_WRITE_TAGS = {
-  transaction: 'transaction',
-  reference: 'reference',
-  idempotency: 'idempotency',
-  version: 'transaction-version',
-} as const;
-
 export interface StoredTransaction {
   readonly transaction: Transaction;
   readonly delivery: Delivery | null;

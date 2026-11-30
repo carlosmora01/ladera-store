@@ -1,5 +1,5 @@
 import { AsyncResult } from '../../../../shared/domain/result.js';
-import type { ProductSnapshot } from '../../domain/product.entity.js';
+import type { ProductSnapshot } from '../../domain/product.types.js';
 import type { ProductRepository } from '../ports/product-repository.port.js';
 
 /** Crea los cafés de la semilla que falten, sin tocar los que ya existen. */

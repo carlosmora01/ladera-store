@@ -1,13 +1,12 @@
 // Datos de prueba del dominio de checkout: el catálogo en centavos y atajos para armar pedidos y transacciones.
 import { CustomerContact } from '../../../../src/modules/checkout/domain/customer-contact.value-object.js';
 import { OrderLine } from '../../../../src/modules/checkout/domain/order-line.value-object.js';
-import { Quote, type CatalogItem } from '../../../../src/modules/checkout/domain/quote.value-object.js';
+import { Quote } from '../../../../src/modules/checkout/domain/quote.value-object.js';
+import type { CatalogItem } from '../../../../src/modules/checkout/domain/quote.types.js';
 import { Reference } from '../../../../src/modules/checkout/domain/reference.value-object.js';
 import { ShippingAddress } from '../../../../src/modules/checkout/domain/shipping-address.value-object.js';
-import {
-  Transaction,
-  type TransactionSnapshot,
-} from '../../../../src/modules/checkout/domain/transaction.entity.js';
+import { Transaction } from '../../../../src/modules/checkout/domain/transaction.entity.js';
+import type { TransactionSnapshot } from '../../../../src/modules/checkout/domain/transaction.types.js';
 import type { Result } from '../../../../src/shared/domain/result.js';
 
 export const NOW = new Date('2026-12-01T15:00:00.000Z');

@@ -1,9 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
-import {
-  rejectionReason,
-  toGatewayTransaction,
-} from '../../../../../../src/modules/payments/adapters/out/gateway/gateway-transaction.mapper.js';
+import { rejectionReason } from '../../../../../../src/modules/payments/adapters/out/gateway/gateway-rejection.format.js';
+import { toGatewayTransaction } from '../../../../../../src/modules/payments/adapters/out/gateway/gateway-transaction.mapper.js';
 import { GATEWAY_TRANSACTION } from '../../../payments.fixtures.js';
 
 describe('gateway transaction mapper', () => {

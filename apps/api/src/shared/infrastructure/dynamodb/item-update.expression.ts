@@ -1,4 +1,5 @@
-import { TABLE, type Item, type UpdateSpec } from './table.js';
+import { TABLE } from './table.constants.js';
+import type { Item, UpdateSpec } from './table.types.js';
 
 /** Un `SET` con todos los atributos del ítem (menos la llave); `keepFirst` conserva el valor ya guardado. */
 export function setAttributes(

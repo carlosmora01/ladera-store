@@ -1,10 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { RandomReferenceGenerator } from '../../../../../../src/modules/checkout/adapters/out/references/random-reference.generator.js';
-import {
-  REFERENCE_ALPHABET,
-  Reference,
-} from '../../../../../../src/modules/checkout/domain/reference.value-object.js';
+import { Reference } from '../../../../../../src/modules/checkout/domain/reference.value-object.js';
+import { REFERENCE_ALPHABET } from '../../../../../../src/modules/checkout/domain/reference.constants.js';
 
 describe('RandomReferenceGenerator', () => {
   it('produces references with the format of Reference', () => {

@@ -1,9 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
-import {
-  COLOMBIA_REGIONS,
-  isColombiaRegion,
-} from '../../../../src/modules/checkout/domain/colombia-regions.js';
+import { COLOMBIA_REGIONS } from '../../../../src/modules/checkout/domain/colombia-regions.constants.js';
+import { isColombiaRegion } from '../../../../src/modules/checkout/domain/colombia-regions.rules.js';
 
 // Escrita aparte del código: los 32 departamentos con sus nombres oficiales y Bogotá D. C.
 const EXPECTED_REGIONS = [

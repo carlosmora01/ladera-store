@@ -2,70 +2,27 @@
 import { err, ok, type Result } from '../../../shared/domain/result.js';
 import { INSTALLMENTS } from './checkout.constants.js';
 import { invalidOrder, type InvalidOrder, type InvalidTransition } from './checkout.errors.js';
-import type { CustomerContact } from './customer-contact.value-object.js';
-import { Quote, type QuoteSnapshot } from './quote.value-object.js';
+import { Quote } from './quote.value-object.js';
 import { Reference } from './reference.value-object.js';
 import type { ShippingAddress } from './shipping-address.value-object.js';
-import {
-  decideSettlement,
-  type ClosedBy,
-  type SettleOutcome,
-  type SettlementEffects,
-  type TransactionStatus,
-} from './transaction-settlement.policy.js';
-
-export type { ClosedBy, SettleOutcome, SettlementEffects, TransactionStatus };
-
-/** Quien compra, con el id que le asigna el caso de uso a partir del correo normalizado. */
-export type TransactionCustomer = CustomerContact & { readonly customerId: string };
-
-/** La franquicia y los últimos 4 dígitos de la tarjeta, si la pasarela los informa. */
-export interface CardSummary {
-  readonly brand: string;
-  readonly last4: string;
-}
+import { pickCustomer } from './transaction.mapper.js';
+import type {
+  CardSummary,
+  TransactionCustomer,
+  TransactionSnapshot,
+  TransactionState,
+} from './transaction.types.js';
+import { decideSettlement } from './transaction-settlement.policy.js';
+import type {
+  ClosedBy,
+  SettleOutcome,
+  SettlementEffects,
+  TransactionStatus,
+} from './transaction-settlement.types.js';
 
 export type Settlement =
   | { readonly kind: 'unchanged'; readonly transaction: Transaction }
   | { readonly kind: 'changed'; readonly transaction: Transaction; readonly effects: SettlementEffects };
-
-/** La transacción como datos planos, para guardarla y reconstruirla. */
-export interface TransactionSnapshot {
-  readonly id: string;
-  readonly reference: string;
-  readonly status: TransactionStatus;
-  readonly closedBy: ClosedBy | null;
-  readonly quote: QuoteSnapshot;
-  readonly customer: TransactionCustomer;
-  readonly shipping: ShippingAddress;
-  readonly installments: number;
-  readonly chargeId: string | null;
-  readonly card: CardSummary | null;
-  readonly reason: string | null;
-  /** Si tiene stock apartado: sí al crearla; no al devolverlo, o si un pago tardío no encontró stock. */
-  readonly stockReserved: boolean;
-  readonly version: number;
-  readonly createdAt: Date;
-  readonly updatedAt: Date;
-}
-
-interface TransactionState {
-  readonly id: string;
-  readonly reference: Reference;
-  readonly status: TransactionStatus;
-  readonly closedBy: ClosedBy | null;
-  readonly quote: Quote;
-  readonly customer: TransactionCustomer;
-  readonly shipping: ShippingAddress;
-  readonly installments: number;
-  readonly chargeId: string | null;
-  readonly card: CardSummary | null;
-  readonly reason: string | null;
-  readonly stockReserved: boolean;
-  readonly version: number;
-  readonly createdAt: Date;
-  readonly updatedAt: Date;
-}
 
 export class Transaction {
   private constructor(private readonly state: TransactionState) {}
@@ -253,14 +210,4 @@ export class Transaction {
   get updatedAt(): Date {
     return new Date(this.state.updatedAt);
   }
-}
-
-// Copia solo los cuatro campos del cliente.
-function pickCustomer(customer: TransactionCustomer): TransactionCustomer {
-  return {
-    customerId: customer.customerId,
-    fullName: customer.fullName,
-    email: customer.email,
-    phone: customer.phone,
-  };
 }

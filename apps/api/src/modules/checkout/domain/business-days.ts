@@ -1,7 +1,5 @@
 // Días hábiles en hora de Colombia (UTC−5 fijo): lunes a viernes, sin festivos.
-
-const COLOMBIA_OFFSET_MS = -5 * 60 * 60 * 1_000;
-const DAY_MS = 24 * 60 * 60 * 1_000;
+import { COLOMBIA_OFFSET_MS, DAY_MS } from './business-days.constants.js';
 
 function isBusinessDay(instantMs: number): boolean {
   const weekday = new Date(instantMs + COLOMBIA_OFFSET_MS).getUTCDay();

@@ -1,6 +1,5 @@
 import { z } from 'zod';
 
-import type { DomainError } from '../../../../../shared/domain/domain-error.js';
 import {
   INSTALLMENTS,
   MAX_BAGS_PER_COFFEE,
@@ -8,14 +7,9 @@ import {
 } from '../../../domain/checkout.constants.js';
 import { CustomerContact } from '../../../domain/customer-contact.value-object.js';
 import { OrderLine } from '../../../domain/order-line.value-object.js';
-import { checkOrderLines } from '../../../domain/quote.value-object.js';
+import { checkOrderLines } from '../../../domain/quote.rules.js';
 import { ShippingAddress } from '../../../domain/shipping-address.value-object.js';
-
-/** Un problema de la regla del dominio, con la ruta del campo que nombra. */
-function fieldIssue(error: DomainError) {
-  const field = error.details?.field;
-  return { code: 'custom' as const, path: typeof field === 'string' ? [field] : [], message: error.message };
-}
+import { fieldIssue } from './field-issue.mapper.js';
 
 const orderItemSchema = z
   .strictObject({ productId: z.string().max(64), quantity: z.int().min(1).max(MAX_BAGS_PER_COFFEE) })

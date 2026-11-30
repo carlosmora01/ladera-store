@@ -1,16 +1,11 @@
 import { AsyncResult, combine } from '../../../../shared/domain/result.js';
-import type { InvalidOrder, OutOfStock, ProductNotFound } from '../../domain/checkout.errors.js';
 import { OrderLine } from '../../domain/order-line.value-object.js';
-import { Quote, checkOrderLines } from '../../domain/quote.value-object.js';
+import { checkOrderLines } from '../../domain/quote.rules.js';
+import { Quote } from '../../domain/quote.value-object.js';
 import type { ProductCatalog } from '../ports/product-catalog.port.js';
-import { toQuoteView, type QuoteView } from '../views/quote.view.js';
-
-export interface OrderItemInput {
-  readonly productId: string;
-  readonly quantity: number;
-}
-
-export type QuoteOrderError = InvalidOrder | ProductNotFound | OutOfStock;
+import { toQuoteView } from '../views/quote.view.js';
+import type { QuoteView } from '../views/quote.view.types.js';
+import type { OrderItemInput, QuoteOrderError } from './quote-order.types.js';
 
 export class QuoteOrder {
   constructor(private readonly catalog: ProductCatalog) {}

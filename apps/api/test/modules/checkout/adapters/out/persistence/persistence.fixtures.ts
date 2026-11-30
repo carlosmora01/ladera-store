@@ -16,10 +16,8 @@ import type {
   TransactionRepository,
 } from '../../../../../../src/modules/checkout/application/ports/transaction-repository.port.js';
 import { Delivery } from '../../../../../../src/modules/checkout/domain/delivery.entity.js';
-import {
-  REFERENCE_ALPHABET,
-  Reference,
-} from '../../../../../../src/modules/checkout/domain/reference.value-object.js';
+import { Reference } from '../../../../../../src/modules/checkout/domain/reference.value-object.js';
+import { REFERENCE_ALPHABET } from '../../../../../../src/modules/checkout/domain/reference.constants.js';
 import { Transaction } from '../../../../../../src/modules/checkout/domain/transaction.entity.js';
 import { DynamoUnitOfWork } from '../../../../../../src/shared/adapters/out/dynamo.unit-of-work.js';
 import { InMemoryUnitOfWork } from '../../../../../../src/shared/adapters/out/in-memory.unit-of-work.js';
@@ -28,7 +26,7 @@ import type {
   WriteConflict,
 } from '../../../../../../src/shared/application/ports/unit-of-work.port.js';
 import type { Result } from '../../../../../../src/shared/domain/result.js';
-import type { Item } from '../../../../../../src/shared/infrastructure/dynamodb/table.js';
+import type { Item } from '../../../../../../src/shared/infrastructure/dynamodb/table.types.js';
 import type { DynamoTable } from '../../../../../support/dynamo-table.js';
 import { LATER, aCustomer, aQuote, aShippingAddress, unwrap } from '../../../domain/checkout.fixtures.js';
 

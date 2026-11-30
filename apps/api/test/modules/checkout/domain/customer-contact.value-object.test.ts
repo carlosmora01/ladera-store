@@ -1,9 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
-import {
-  CustomerContact,
-  normalizeEmail,
-} from '../../../../src/modules/checkout/domain/customer-contact.value-object.js';
+import { CustomerContact } from '../../../../src/modules/checkout/domain/customer-contact.value-object.js';
+import { normalizeEmail } from '../../../../src/modules/checkout/domain/customer-contact.format.js';
 import { unwrap, unwrapErr } from './checkout.fixtures.js';
 
 const valid = { fullName: 'Ana María Torres', email: 'ana@example.com', phone: '3001234567' };

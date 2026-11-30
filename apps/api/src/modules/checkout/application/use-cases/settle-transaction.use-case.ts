@@ -1,64 +1,23 @@
-import type { Clock } from '../../../../shared/application/ports/clock.port.js';
-import type { IdGenerator } from '../../../../shared/application/ports/id-generator.port.js';
-import type { Logger } from '../../../../shared/application/ports/logger.port.js';
-import type { UnitOfWork, WriteConflict } from '../../../../shared/application/ports/unit-of-work.port.js';
 import { AsyncResult, err, ok, type Result } from '../../../../shared/domain/result.js';
 import { transactionNotFound, type TransactionNotFound } from '../../domain/checkout.errors.js';
 import { Delivery } from '../../domain/delivery.entity.js';
 import { Reference } from '../../domain/reference.value-object.js';
+import type { Transaction } from '../../domain/transaction.entity.js';
+import type { SettlementEffects } from '../../domain/transaction-settlement.types.js';
+import type { CardSummary } from '../../domain/transaction.types.js';
+import { STOCK_TAG_PREFIX } from '../ports/stock-reservations.constants.js';
+import type { StoredTransaction } from '../ports/transaction-repository.port.js';
+import { toOwnerTransactionView } from '../views/transaction.view.js';
+import type { OwnerTransactionView } from '../views/transaction.view.types.js';
+import { MAX_ATTEMPTS } from './settle-transaction.constants.js';
+import { staleOrThrow } from './settle-transaction.rules.js';
 import type {
-  CardSummary,
-  ClosedBy,
-  SettlementEffects,
-  Transaction,
-} from '../../domain/transaction.entity.js';
-import type { Notifier } from '../ports/notifier.port.js';
-import type { GatewayStatus } from '../ports/payment-gateway.port.js';
-import { STOCK_TAG_PREFIX, type StockReservations } from '../ports/stock-reservations.port.js';
-import {
-  TRANSACTION_WRITE_TAGS,
-  type StoredTransaction,
-  type TransactionRepository,
-} from '../ports/transaction-repository.port.js';
-import { toOwnerTransactionView, type OwnerTransactionView } from '../views/transaction.view.js';
-
-// Cuántas veces se vuelve a leer y a intentar si otra escritura cambió la transacción en medio.
-const MAX_ATTEMPTS = 3;
-
-export interface SettleInput {
-  readonly reference?: string;
-  readonly chargeId?: string;
-  readonly status: Exclude<GatewayStatus, 'PENDING'>;
-  readonly card?: CardSummary;
-  /** Por omisión cierra la pasarela; la tienda solo cierra como ERROR. */
-  readonly closedBy?: ClosedBy;
-  readonly reason?: string;
-}
-
-export interface Resolution {
-  readonly stored: StoredTransaction;
-  readonly changed: boolean;
-}
-
-export interface SettleTransactionDeps {
-  readonly transactions: TransactionRepository;
-  readonly unitOfWork: UnitOfWork;
-  readonly stock: StockReservations;
-  readonly notifier: Notifier;
-  readonly clock: Clock;
-  readonly ids: IdGenerator;
-  readonly logger: Logger;
-}
-
-interface Lookup {
-  readonly reference?: string;
-  readonly chargeId?: string;
-}
-
-interface Change {
-  readonly transaction: Transaction;
-  readonly effects: SettlementEffects;
-}
+  Change,
+  Lookup,
+  Resolution,
+  SettleInput,
+  SettleTransactionDeps,
+} from './settle-transaction.types.js';
 
 /** Aplica el estado que dijo la pasarela (o la tienda) en una escritura atómica; repetirlo no cambia nada. */
 export class SettleTransaction {
@@ -230,11 +189,4 @@ export class SettleTransaction {
     if (attempt >= MAX_ATTEMPTS) throw new Error('The transaction kept changing while it was being settled.');
     return retry();
   }
-}
-
-/** `stale` si otra escritura cambió la transacción; cualquier otro conflicto no debería pasar. */
-function staleOrThrow(conflict: WriteConflict): 'stale' {
-  const tags = conflict.conflicts.map(({ tag }) => tag);
-  if (tags.includes(TRANSACTION_WRITE_TAGS.version)) return 'stale';
-  throw new Error(`Unexpected write conflict: ${tags.join(', ')}`);
 }

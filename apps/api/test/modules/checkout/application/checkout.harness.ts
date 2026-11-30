@@ -7,7 +7,7 @@ import { InMemoryTransactionRepository } from '../../../../src/modules/checkout/
 import type { ProductCatalog } from '../../../../src/modules/checkout/application/ports/product-catalog.port.js';
 import type { TransactionRepository } from '../../../../src/modules/checkout/application/ports/transaction-repository.port.js';
 import type { ReferenceGenerator } from '../../../../src/modules/checkout/application/ports/reference-generator.port.js';
-import type { PlaceOrderInput } from '../../../../src/modules/checkout/application/use-cases/place-order.use-case.js';
+import type { PlaceOrderInput } from '../../../../src/modules/checkout/application/use-cases/place-order.types.js';
 import { buildCheckoutUseCases } from '../../../../src/modules/checkout/checkout.wiring.js';
 import { buildCatalogUseCases } from '../../../../src/modules/catalog/catalog.wiring.js';
 import {
@@ -16,7 +16,7 @@ import {
 } from '../../../../src/composition/checkout-catalog.bridge.js';
 import { InMemoryUnitOfWork } from '../../../../src/shared/adapters/out/in-memory.unit-of-work.js';
 import { NodeHasher } from '../../../../src/shared/adapters/out/node.hasher.js';
-import type { Item } from '../../../../src/shared/infrastructure/dynamodb/table.js';
+import type { Item } from '../../../../src/shared/infrastructure/dynamodb/table.types.js';
 import { FixedClock } from '../../../support/fixed.clock.js';
 import { MemoryLogger } from '../../../support/memory.logger.js';
 import { MemoryNotifier } from '../../../support/memory.notifier.js';

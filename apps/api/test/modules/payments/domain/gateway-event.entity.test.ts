@@ -1,10 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
 
-import {
-  checksumPayload,
-  parseGatewayEvent,
-  transactionUpdateOf,
-} from '../../../../src/modules/payments/domain/gateway-event.entity.js';
+import { checksumPayload } from '../../../../src/modules/payments/domain/gateway-event-checksum.format.js';
+import { parseGatewayEvent } from '../../../../src/modules/payments/domain/gateway-event.entity.js';
+import { transactionUpdateOf } from '../../../../src/modules/payments/domain/transaction-update.parser.js';
 
 const DATA = { transaction: { id: '5678-1700000000-11111', status: 'DECLINED', amount_in_cents: 150000 } };
 const PROPERTIES = ['transaction.id', 'transaction.status', 'transaction.amount_in_cents'];

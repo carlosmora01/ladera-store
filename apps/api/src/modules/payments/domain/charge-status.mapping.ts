@@ -1,6 +1,5 @@
-export const GATEWAY_STATUSES = ['PENDING', 'APPROVED', 'DECLINED', 'VOIDED', 'ERROR'] as const;
-export type GatewayStatus = (typeof GATEWAY_STATUSES)[number];
-export type FinalGatewayStatus = Exclude<GatewayStatus, 'PENDING'>;
+import type { FinalGatewayStatus, GatewayStatus } from './charge-status.types.js';
+import { GATEWAY_STATUSES } from './payments.constants.js';
 
 /** El estado de la pasarela en los términos del módulo, o `null` si no es uno de los cinco que documenta. */
 export function toGatewayStatus(raw: string): GatewayStatus | null {

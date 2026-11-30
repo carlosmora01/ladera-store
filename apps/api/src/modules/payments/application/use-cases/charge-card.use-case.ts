@@ -1,7 +1,6 @@
 import type { Hasher } from '../../../../shared/application/ports/hasher.port.js';
 import type { Logger } from '../../../../shared/application/ports/logger.port.js';
-import { integrityPayload, type CardSummary } from '../../domain/charge.value-object.js';
-import type { GatewayStatus } from '../../domain/charge-status.mapping.js';
+import { integrityPayload } from '../../domain/charge-integrity.format.js';
 import type {
   GatewayApi,
   GatewayCall,
@@ -9,32 +8,9 @@ import type {
   GatewayTransaction,
 } from '../ports/gateway-api.port.js';
 import type { GatewaySecrets } from '../ports/gateway-secrets.port.js';
-
-export interface ChargeRequest {
-  readonly reference: string;
-  readonly amountInCents: number;
-  readonly customer: { readonly email: string; readonly fullName: string; readonly phone: string };
-  readonly cardToken: string;
-  readonly installments: number;
-  readonly acceptanceToken: string;
-  readonly personalAuthToken: string;
-}
-
-/** `unknown`: no hubo respuesta, así que la pasarela pudo haber cobrado. */
-export type ChargeOutcome =
-  | {
-      readonly kind: 'accepted';
-      readonly chargeId: string;
-      readonly status: GatewayStatus;
-      readonly card?: CardSummary;
-    }
-  | { readonly kind: 'rejected'; readonly reason: string }
-  | { readonly kind: 'unknown' };
-
-// La pasarela pide el celular con el indicativo del país.
-const COLOMBIA_DIALING_CODE = '57';
-
-const UNSIGNED_CHARGE_REASON = 'The store could not sign the payment, so it was not sent.';
+import { UNSIGNED_CHARGE_REASON } from './charge-card.constants.js';
+import { toCreateTransaction } from './charge-card.mapper.js';
+import type { ChargeOutcome, ChargeRequest } from './charge-card.types.js';
 
 export class ChargeCard {
   constructor(
@@ -92,21 +68,4 @@ export class ChargeCard {
       return { kind: 'unavailable' };
     }
   }
-}
-
-function toCreateTransaction(request: ChargeRequest, signature: string): GatewayCreateTransaction {
-  return {
-    acceptance_token: request.acceptanceToken,
-    accept_personal_auth: request.personalAuthToken,
-    amount_in_cents: request.amountInCents,
-    currency: 'COP',
-    signature,
-    customer_email: request.customer.email,
-    reference: request.reference,
-    payment_method: { type: 'CARD', token: request.cardToken, installments: request.installments },
-    customer_data: {
-      full_name: request.customer.fullName,
-      phone_number: COLOMBIA_DIALING_CODE + request.customer.phone,
-    },
-  };
 }

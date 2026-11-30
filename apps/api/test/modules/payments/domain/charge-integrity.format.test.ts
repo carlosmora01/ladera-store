@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { integrityPayload } from '../../../../src/modules/payments/domain/charge.value-object.js';
+import { integrityPayload } from '../../../../src/modules/payments/domain/charge-integrity.format.js';
 
 describe('integrityPayload', () => {
   it('integrityPayload concatenates reference, amount, currency', () => {

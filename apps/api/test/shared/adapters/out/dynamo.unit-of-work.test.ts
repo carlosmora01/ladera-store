@@ -1,7 +1,8 @@
 import { GetCommand, PutCommand, type DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import { expect } from '@jest/globals';
 
-import { DynamoUnitOfWork, asDynamoBatch } from '../../../../src/shared/adapters/out/dynamo.unit-of-work.js';
+import { DynamoUnitOfWork } from '../../../../src/shared/adapters/out/dynamo.unit-of-work.js';
+import { asDynamoBatch } from '../../../../src/shared/adapters/out/dynamo-write-batch.cast.js';
 import { describeWithDynamo, useDynamoTable, type DynamoTable } from '../../../support/dynamo-table.js';
 import { interceptTransactWrites, transactionConflict } from '../../../support/transact-write-interceptor.js';
 import { counterKey, recordKey, stageTake } from './dynamo.unit-of-work.keys.js';

@@ -4,7 +4,7 @@ import {
   ownerTransactionViewSchema,
   publicTransactionViewSchema,
 } from '../../../../../../src/modules/checkout/adapters/in/http/transaction.dto.js';
-import { REFERENCE_ALPHABET } from '../../../../../../src/modules/checkout/domain/reference.value-object.js';
+import { REFERENCE_ALPHABET } from '../../../../../../src/modules/checkout/domain/reference.constants.js';
 
 const referenceSchema = publicTransactionViewSchema.shape.reference;
 const cardSchema = ownerTransactionViewSchema.shape.card;

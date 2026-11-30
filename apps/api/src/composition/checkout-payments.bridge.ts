@@ -1,7 +1,7 @@
 import type { PaymentGateway } from '../modules/checkout/application/ports/payment-gateway.port.js';
 import type { SettleTransaction } from '../modules/checkout/application/use-cases/settle-transaction.use-case.js';
 import type { PaymentResults } from '../modules/payments/application/ports/payment-results.port.js';
-import type { PaymentsUseCases } from '../modules/payments/payments.wiring.js';
+import type { PaymentsUseCases } from '../modules/payments/payments.wiring.types.js';
 
 /** El puerto `PaymentGateway` de checkout sobre los casos de uso de payments. */
 export function paymentGatewayOver(

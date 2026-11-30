@@ -34,7 +34,3 @@ export const COLOMBIA_REGIONS: readonly string[] = [
   'Vaupés',
   'Vichada',
 ];
-
-export function isColombiaRegion(name: string): boolean {
-  return COLOMBIA_REGIONS.includes(name);
-}

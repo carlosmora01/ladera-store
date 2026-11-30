@@ -1,16 +1,8 @@
 // Datos de contacto: un `interface` y una fábrica del mismo nombre que valida.
 import { err, ok, type Result } from '../../../shared/domain/result.js';
 import { invalidOrder, type InvalidOrder } from './checkout.errors.js';
-
-// Algo@dominio.tld, sin puntos seguidos en el dominio.
-const EMAIL = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
-// Celular colombiano: 10 dígitos, el primero un 3.
-const COLOMBIAN_MOBILE = /^3\d{9}$/;
-
-/** El correo como se guarda y se compara: sin espacios en los extremos y en minúsculas. */
-export function normalizeEmail(email: string): string {
-  return email.trim().toLowerCase();
-}
+import { COLOMBIAN_MOBILE_PATTERN, EMAIL_PATTERN } from './customer-contact.constants.js';
+import { normalizeEmail } from './customer-contact.format.js';
 
 export interface CustomerContact {
   readonly fullName: string;
@@ -25,11 +17,11 @@ export const CustomerContact = {
       return err(invalidOrder('fullName', 'The full name needs at least two words.'));
     }
     const email = normalizeEmail(input.email);
-    if (!EMAIL.test(email)) {
+    if (!EMAIL_PATTERN.test(email)) {
       return err(invalidOrder('email', 'The email is not valid.'));
     }
     const phone = input.phone.trim();
-    if (!COLOMBIAN_MOBILE.test(phone)) {
+    if (!COLOMBIAN_MOBILE_PATTERN.test(phone)) {
       return err(invalidOrder('phone', 'The phone must be a Colombian mobile: 10 digits starting with 3.'));
     }
     return ok({ fullName: words.join(' '), email, phone });

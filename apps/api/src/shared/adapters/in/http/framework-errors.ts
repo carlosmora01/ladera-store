@@ -2,24 +2,8 @@ import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
 
 import type { Logger } from '../../../application/ports/logger.port.js';
 import { errorBody } from './error-body.js';
+import { BY_CODE, INTERNAL } from './framework-errors.constants.js';
 import { logRequestCompleted } from './request-log.js';
-
-interface Wording {
-  readonly status: number;
-  readonly code: string;
-  readonly message: string;
-}
-
-// Fallas de Fastify antes de elegir una ruta: URL mal escapada o parámetro demasiado largo.
-const BY_CODE: Readonly<Record<string, Wording>> = {
-  FST_ERR_BAD_URL: { status: 400, code: 'BAD_URL', message: 'The request URL is not valid.' },
-  FST_ERR_MAX_PARAM_LENGTH: { status: 414, code: 'URI_TOO_LONG', message: 'The request URL is too long.' },
-};
-const INTERNAL: Wording = {
-  status: 500,
-  code: 'INTERNAL_ERROR',
-  message: 'Something went wrong. Try again later.',
-};
 
 /** Opción `frameworkErrors` de Fastify: responde con el mismo sobre de error que el filtro global. */
 export function frameworkErrors(
