@@ -85,7 +85,7 @@ Contratos con la infraestructura:
   enlaces profundos trata esas rutas como archivos. Por eso los ids de café y de transacción nunca llevan
   punto.
 - **`VITE_PAYMENT_GATEWAY_BASE_URL` incluye `/v1`**: es la base del API de la pasarela, el mismo valor que
-  usa el backend. Los adaptadores le agregan `/merchants/info` y `/tokens/cards`.
+  usa el backend. Los adaptadores le agregan `/merchants/{llave}` y `/tokens/cards`.
 
 ## Enfoques considerados
 
@@ -272,8 +272,11 @@ de `apps/api/openapi.json`, comprueba en compilación que los esquemas los cumpl
 ## La pasarela desde el navegador
 
 - **Base.** `{base}` es `VITE_PAYMENT_GATEWAY_BASE_URL`, que ya incluye `/v1`.
-- **Contratos.** `GET {base}/merchants/info` con la cabecera `x-merchant-public-key` (la ruta vieja con la
-  llave en la URL se retiró el 31 de octubre de 2026). De `presigned_acceptance` y
+- **Contratos.** `GET {base}/merchants/{llave pública}`, sin cabeceras propias. Es una petición simple: no
+  necesita preflight y el sandbox contesta con `access-control-allow-origin: *`. La ruta nueva,
+  `GET {base}/merchants/info` con la cabecera `x-merchant-public-key`, obliga al navegador a un preflight
+  `OPTIONS` que el sandbox contesta sin cabeceras CORS, así que ningún navegador puede llamarla. Si algún día se
+  apaga la ruta con la llave en la URL, la alternativa duradera es un proxy en el backend. De `presigned_acceptance` y
   `presigned_personal_data_auth` se toma el token y el `permalink` de cada contrato. Un permalink que no sea
   `https:` se rechaza, porque se dibuja como enlace. Se piden al abrir el modal de datos y se cachean 30
   minutos. Hay una casilla por contrato, como pide la pasarela.

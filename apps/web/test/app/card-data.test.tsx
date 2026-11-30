@@ -19,7 +19,7 @@ const json = (status: number, body: unknown) =>
 
 /** La pasarela real contestando por URL: rechaza el número `REJECTED_NUMBER` con un 422 sobre `number`. */
 const gatewayFetch: FetchLike = (url, init) => {
-  if (url.endsWith('/merchants/info')) return Promise.resolve(json(200, merchantInfo));
+  if (url.includes('/merchants/')) return Promise.resolve(json(200, merchantInfo));
   const sent = sentJson({ url, init });
   const number = typeof sent === 'object' && sent !== null && 'number' in sent ? sent.number : null;
   if (number === REJECTED_NUMBER) {

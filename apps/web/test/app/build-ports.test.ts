@@ -41,7 +41,9 @@ describe('buildPorts', () => {
     await expect(http.paymentGateway.getLegalTerms()).rejects.toThrow();
 
     expect(scripted.calls[0]?.url).toBe('/api/v1/products');
-    expect(scripted.calls[1]?.url).toBe('https://gateway.example.invalid/v1/merchants/info');
+    expect(scripted.calls[1]?.url).toBe(
+      `https://gateway.example.invalid/v1/merchants/${PUBLIC_SANDBOX_KEY_PREFIXES[0]}x`,
+    );
   });
 
   it('mixes a real store API with a fake gateway when the config says so', async () => {
