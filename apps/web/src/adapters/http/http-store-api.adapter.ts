@@ -4,6 +4,7 @@ import type { CartLine } from '../../domain/cart';
 import { ConnectionError } from '../../ports/port.errors';
 import type { StoreApi } from '../../ports/store-api.port';
 import {
+  legalTermsSchema,
   ownerTransactionSchema,
   productListSchema,
   publicTransactionSchema,
@@ -68,6 +69,16 @@ export function createHttpStoreApi(options: {
         signal,
       });
       return data.map(toProduct);
+    },
+
+    async getLegalTerms(signal) {
+      const { data } = await send(legalTermsSchema, {
+        method: 'GET',
+        path: '/checkout/terms',
+        timeoutMs: defaultMs,
+        signal,
+      });
+      return data;
     },
 
     async quoteOrder(lines, signal) {

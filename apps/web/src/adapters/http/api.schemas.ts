@@ -87,6 +87,17 @@ export const publicTransactionSchema = transactionBaseSchema.extend({
     .nullable(),
 });
 
+const contractSchema = z.object({
+  token: z.string().min(1),
+  permalink: z.url({ protocol: /^https$/ }),
+});
+
+/** Los contratos que el API lee de la pasarela: tokens de un solo uso y enlaces `https`. */
+export const legalTermsSchema = z.object({
+  endUserPolicy: contractSchema,
+  personalDataAuth: contractSchema,
+});
+
 export const errorEnvelopeSchema = z.object({
   error: z.object({
     code: z.string(),

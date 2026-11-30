@@ -1,12 +1,12 @@
 import type { z } from 'zod';
 
 import { detectBrand, onlyDigits, toGatewayExpiry, type CardBrand, type CardField } from '../../domain/card';
-import { CARD_TOKEN_MAX_AGE_MS, type CardSummary, type LegalTerms } from '../../domain/checkout';
+import { CARD_TOKEN_MAX_AGE_MS, type CardSummary } from '../../domain/checkout';
 import type { CardForm } from '../../domain/validation';
 import { ConnectionError, GatewayError } from '../../ports/port.errors';
 import type { PaymentGateway } from '../../ports/payment-gateway.port';
 import { fetchJson, type FetchLike } from '../http/fetch-json';
-import { cardTokenSchema, merchantInfoSchema, rejectionSchema } from './gateway.schemas';
+import { cardTokenSchema, rejectionSchema } from './gateway.schemas';
 
 const ONE_MINUTE_MS = 60_000;
 
@@ -62,25 +62,6 @@ export function createHttpPaymentGateway(options: {
   }
 
   return {
-    async getLegalTerms(signal?: AbortSignal): Promise<LegalTerms> {
-      // Sin cabeceras propias: así el navegador no pide un preflight que la pasarela no contesta.
-      const { data } = await send(merchantInfoSchema, `/merchants/${encodeURIComponent(publicKey)}`, {
-        method: 'GET',
-        headers: { Accept: 'application/json' },
-        signal,
-      });
-      return {
-        endUserPolicy: {
-          token: data.presigned_acceptance.acceptance_token,
-          permalink: data.presigned_acceptance.permalink,
-        },
-        personalDataAuth: {
-          token: data.presigned_personal_data_auth.acceptance_token,
-          permalink: data.presigned_personal_data_auth.permalink,
-        },
-      };
-    },
-
     async tokenizeCard(card: CardForm, signal?: AbortSignal): Promise<CardSummary> {
       const expiry = toGatewayExpiry(card.expiry);
       if (!expiry) throw new GatewayError('rejected');

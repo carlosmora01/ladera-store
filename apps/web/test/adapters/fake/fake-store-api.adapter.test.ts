@@ -236,3 +236,35 @@ describe('placeOrder', () => {
     expect(api.transactions()).toEqual([]);
   });
 });
+
+describe('getLegalTerms', () => {
+  it('gives both contracts with https permalinks and tokens that never repeat', async () => {
+    const { api } = setup();
+
+    const first = await api.getLegalTerms();
+    const second = await api.getLegalTerms();
+
+    expect(first.endUserPolicy.permalink).toMatch(/^https:\/\/example\.com\/legal\/.+-de-prueba\.pdf$/);
+    expect(first.personalDataAuth.permalink).toMatch(/^https:\/\/example\.com\/legal\/.+-de-prueba\.pdf$/);
+    expect(first.endUserPolicy.token).toMatch(/^fake-end-user-policy-.+/);
+    expect(first.personalDataAuth.token).toMatch(/^fake-personal-data-auth-.+/);
+    expect(second.endUserPolicy.token).not.toBe(first.endUserPolicy.token);
+    expect(second.personalDataAuth.token).not.toBe(first.personalDataAuth.token);
+  });
+
+  it("failNext('getLegalTerms') is a network error once", async () => {
+    const { api } = setup();
+    api.failNext('getLegalTerms');
+
+    await expect(api.getLegalTerms()).rejects.toMatchObject({ reason: 'network' });
+    await expect(api.getLegalTerms()).resolves.toBeDefined();
+  });
+
+  it('an aborted signal fails as a network error', async () => {
+    const { api } = setup();
+    const controller = new AbortController();
+    controller.abort();
+
+    await expect(api.getLegalTerms(controller.signal)).rejects.toMatchObject({ reason: 'network' });
+  });
+});

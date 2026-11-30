@@ -128,27 +128,7 @@ describe('a signal that is already aborted', () => {
     const controller = new AbortController();
     controller.abort();
 
-    await expect(gateway.getLegalTerms(controller.signal)).rejects.toMatchObject({ reason: 'network' });
     await expect(gateway.tokenizeCard(card, controller.signal)).rejects.toMatchObject({ reason: 'network' });
-  });
-});
-
-describe('getLegalTerms', () => {
-  it('gives both contracts with their fake tokens and https permalinks', async () => {
-    const terms = await setup().getLegalTerms();
-
-    expect(terms.endUserPolicy.token).toBe('fake-end-user-policy');
-    expect(terms.personalDataAuth.token).toBe('fake-personal-data-auth');
-    expect(terms.endUserPolicy.permalink).toMatch(/^https:\/\/example\.com\/legal\/.+-de-prueba\.pdf$/);
-    expect(terms.personalDataAuth.permalink).toMatch(/^https:\/\/example\.com\/legal\/.+-de-prueba\.pdf$/);
-  });
-
-  it("failNext('getLegalTerms') is GatewayError network", async () => {
-    const gateway = setup();
-    gateway.failNext('getLegalTerms');
-
-    await expect(gateway.getLegalTerms()).rejects.toMatchObject({ reason: 'network' });
-    await expect(gateway.getLegalTerms()).resolves.toBeDefined();
   });
 });
 

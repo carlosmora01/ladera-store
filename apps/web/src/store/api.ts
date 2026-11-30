@@ -73,8 +73,7 @@ export const api = createApi({
     }),
     // eslint-disable-next-line @typescript-eslint/no-invalid-void-type
     getLegalTerms: build.query<LegalTerms, void>({
-      queryFn: (_arg, { extra, signal }) =>
-        call(extra, (ports) => ports.paymentGateway.getLegalTerms(signal)),
+      queryFn: (_arg, { extra, signal }) => call(extra, (ports) => ports.storeApi.getLegalTerms(signal)),
       providesTags: ['LegalTerms'],
       keepUnusedDataFor: 1_800,
     }),

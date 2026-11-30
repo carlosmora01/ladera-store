@@ -18,26 +18,6 @@ export const card: CardForm = {
   installments: 3,
 };
 
-export const merchantInfoWith = (
-  acceptancePermalink = 'https://example.com/legal/reglamento-de-prueba.pdf',
-  personalDataPermalink = 'https://example.com/legal/datos-personales-de-prueba.pdf',
-) => ({
-  data: {
-    presigned_acceptance: {
-      acceptance_token: 'fake-end-user-policy',
-      permalink: acceptancePermalink,
-      type: 'END_USER_POLICY',
-    },
-    presigned_personal_data_auth: {
-      acceptance_token: 'fake-personal-data-auth',
-      permalink: personalDataPermalink,
-      type: 'PERSONAL_DATA_AUTH',
-    },
-  },
-});
-
-export const merchantInfo = merchantInfoWith();
-
 export const tokenResponse = (data: Record<string, unknown> = {}) => ({
   status: 'CREATED',
   data: { id: 'tok_fake_abcd1234_4242', brand: 'VISA', last_four: '4242', ...data },

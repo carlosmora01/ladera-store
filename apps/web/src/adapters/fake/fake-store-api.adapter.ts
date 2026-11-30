@@ -10,6 +10,7 @@ import type { PlacedOrder, StoreApi } from '../../ports/store-api.port';
 import { memoryStorage } from '../storage/memory.storage';
 import { FAKE_CATALOG } from './fake-catalog.seed';
 import { fakeTokenLast4 } from './fake-payment-gateway.adapter';
+import { freshLegalTerms } from './fake-legal-terms';
 import { buildQuote } from './fake-quote.calculator';
 import { fakeDbSchema, type FakeDb, type StoredTransaction } from './fake-store-db.schemas';
 import { toTransaction } from './fake-transaction.mappers';
@@ -20,6 +21,7 @@ const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
 export type FakeOperation =
   | 'listProducts'
+  | 'getLegalTerms'
   | 'quoteOrder'
   | 'placeOrderBeforeCommit'
   | 'placeOrderAfterCommit'
@@ -203,6 +205,12 @@ export function createFakeStoreApi(options: FakeStoreApiOptions = {}): FakeStore
       await pause(signal);
       failIfScheduled('listProducts');
       return productsOf(load());
+    },
+
+    async getLegalTerms(signal) {
+      await pause(signal);
+      failIfScheduled('getLegalTerms');
+      return freshLegalTerms(pickChars);
     },
 
     async quoteOrder(items, signal) {
