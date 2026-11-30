@@ -57,14 +57,14 @@ function anEvent(
   };
 }
 
-// Hace de checkout: guarda cada llamada; una referencia desconocida responde found: false.
+// Hace de checkout: guarda cada llamada; solo conoce el cobro charge-1 y su referencia.
 // La repetición contra el SettleTransaction real se prueba en la composición.
 class RecordingPaymentResults implements PaymentResults {
   readonly calls: SettleInput[] = [];
 
   settle(input: SettleInput): Promise<{ found: boolean }> {
     this.calls.push(input);
-    return Promise.resolve({ found: input.reference === REFERENCE });
+    return Promise.resolve({ found: input.chargeId === 'charge-1' || input.reference === REFERENCE });
   }
 }
 
@@ -88,6 +88,30 @@ describe('HandleGatewayEvent', () => {
   it('valid signature settles once', async () => {
     expect(await handle.execute({ body: anEvent() })).toEqual({ ok: true, value: { handled: true } });
 
+    expect(results.calls).toEqual([
+      { chargeId: 'charge-1', status: 'APPROVED', card: { brand: 'VISA', last4: '4242' } },
+    ]);
+  });
+
+  it('settles by the signed charge id and leaves out a reference the event does not sign', async () => {
+    await handle.execute({ body: anEvent() });
+
+    expect(results.calls[0]).not.toHaveProperty('reference');
+  });
+
+  it('passes the reference to settle when the event signs it too', async () => {
+    const signed = anEvent();
+    const properties = [...PROPERTIES, 'transaction.reference'];
+    const { id, status, amount_in_cents, reference } = signed.data.transaction;
+    const payload = `${id}${status}${String(amount_in_cents)}${reference}${String(signed.timestamp)}`;
+    const checksum = createHash('sha256')
+      .update(payload + TEST_SECRETS.eventsSecret)
+      .digest('hex');
+
+    expect(await handle.execute({ body: { ...signed, signature: { properties, checksum } } })).toEqual({
+      ok: true,
+      value: { handled: true },
+    });
     expect(results.calls).toEqual([
       {
         reference: REFERENCE,

@@ -9,6 +9,7 @@ import { loadAppConfig } from '../../src/shared/infrastructure/config/load-app-c
 import { anOrder, GEISHA } from '../modules/checkout/application/checkout.harness.js';
 import { FixedClock } from '../support/fixed.clock.js';
 import { MemoryLogger } from '../support/memory.logger.js';
+import { ScriptedPaymentGateway } from '../support/scripted-payment-gateway.js';
 
 const PROPERTIES = ['transaction.id', 'transaction.status', 'transaction.amount_in_cents'];
 
@@ -45,8 +46,18 @@ describe('payments wired into checkout (memory mode, fake gateway)', () => {
     return result.ok ? result.value.stock : undefined;
   };
 
-  const placePending = async () => {
-    const placed = await container.checkout.placeOrder.execute(withCard('tok_fake_slow_0002'));
+  // Por omisión, 2 Geisha; `oneSidra` pide otro café para no agotar el stock.
+  const placePending = async (oneSidra = false) => {
+    const order = withCard('tok_fake_slow_0002');
+    const placed = await container.checkout.placeOrder.execute(
+      oneSidra
+        ? {
+            ...order,
+            items: [{ productId: 'sidra-antioquia', quantity: 1 }],
+            expectedTotalInCents: 8_400_000 + 1_190_000,
+          }
+        : order,
+    );
     if (!placed.ok) throw new Error(`the order was not placed: ${placed.error.code}`);
     const { id, reference, status, total } = placed.value.transaction;
     const charge = await container.payments.findChargeByReference.execute(reference);
@@ -161,6 +172,54 @@ describe('payments wired into checkout (memory mode, fake gateway)', () => {
     expect(logger.at('warn').map((entry) => entry.message)).toContain(
       'gateway event for an unknown transaction',
     );
+  });
+
+  it('a validly signed event whose unsigned reference points at another order does not settle that order', async () => {
+    const victim = await placePending();
+    const other = await placePending(true);
+    // Firmado de verdad para el cobro de `other`; la referencia, que no va firmada, es la de `victim`.
+    const event = signedEvent({
+      id: other.chargeId,
+      reference: victim.reference,
+      status: 'APPROVED',
+      amount_in_cents: other.amountInCents,
+    });
+
+    expect(await container.payments.handleGatewayEvent.execute({ body: event })).toEqual({
+      ok: true,
+      value: { handled: true },
+    });
+
+    const statusOf = async (transactionId: string) => {
+      const read = await container.checkout.getTransaction.execute({ transactionId });
+      return read.ok ? read.value.status : undefined;
+    };
+    expect(await statusOf(victim.id)).toBe('PENDING');
+    expect(await statusOf(other.id)).toBe('APPROVED');
+  });
+
+  it('a transaction without a recorded charge is left to the sweep, not settled by an unsigned reference', async () => {
+    const unanswered = new ScriptedPaymentGateway();
+    unanswered.onCharge = () => ({ kind: 'unknown' });
+    const noCharge = await buildContainer(loadAppConfig({}), { logger, clock, paymentGateway: unanswered });
+    const placed = await noCharge.checkout.placeOrder.execute(anOrder());
+    if (!placed.ok) throw new Error('the order was not placed');
+    const { id, reference, total } = placed.value.transaction;
+    const event = signedEvent({
+      id: 'fake-77',
+      reference,
+      status: 'APPROVED',
+      amount_in_cents: total.amountInCents,
+    });
+
+    expect(await noCharge.payments.handleGatewayEvent.execute({ body: event })).toEqual({
+      ok: true,
+      value: { handled: false },
+    });
+    expect(await noCharge.checkout.getTransaction.execute({ transactionId: id })).toMatchObject({
+      ok: true,
+      value: { status: 'PENDING' },
+    });
   });
 
   it('checkout looks charges up by reference through payments', async () => {

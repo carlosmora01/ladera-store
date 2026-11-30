@@ -533,8 +533,8 @@ Es idempotente.
 
 ### Pendientes sin cobro registrado
 
-Si el paso 5 no obtuvo respuesta, la transacción queda `PENDING` sin `chargeId`. Lo normal es que el
-webhook la resuelva, porque trae la referencia. Si sigue así cuando el barrido la toma (pasados 2 minutos), le
+Si el paso 5 no obtuvo respuesta, la transacción queda `PENDING` sin `chargeId`. El webhook solo la resuelve si
+firma la referencia; si no, cuando el barrido la toma (pasados 2 minutos), le
 pregunta a la pasarela por la referencia:
 
 - **La encuentra**: adopta su `chargeId` y su estado.
@@ -576,8 +576,8 @@ cosa.
    se fija en el código. Firma inválida: `401` y un registro de advertencia sin el cuerpo.
 3. Comprobar que `environment` corresponde al configurado (en `dev`, solo `test`).
 4. Un tipo de evento que no interesa (todo lo que no sea `transaction.updated`): `200` y nada más.
-5. Traducir y pasar a `checkout` (`PaymentResults.settle`), buscando la transacción por referencia o por
-   `chargeId`.
+5. Traducir y pasar a `checkout` (`PaymentResults.settle`), buscando la transacción por el `chargeId` firmado; la
+   referencia se usa solo si `transaction.reference` está entre las propiedades firmadas.
 6. `200`. Si algo de infraestructura falla, `500`: la pasarela reintenta y el barrido también lo cubre.
 
 No se rechazan avisos por antigüedad del `timestamp`: los reintentos legítimos llegan horas después. La

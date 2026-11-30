@@ -5,6 +5,7 @@ import { isFinalStatus, toGatewayStatus } from '../../domain/charge-status.mappi
 import {
   checksumPayload,
   parseGatewayEvent,
+  signsReference,
   signsTransactionUpdate,
   transactionUpdateOf,
   type GatewayEvent,
@@ -81,8 +82,9 @@ export class HandleGatewayEvent {
     }
     if (!isFinalStatus(status)) return ok({ handled: false });
 
+    // Solo lo firmado decide qué transacción se resuelve: la referencia, si no va firmada, queda fuera.
     const { found } = await this.deps.results.settle({
-      reference,
+      ...(signsReference(event) ? { reference } : {}),
       chargeId,
       status,
       ...(card === undefined ? {} : { card }),
