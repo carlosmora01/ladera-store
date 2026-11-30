@@ -657,8 +657,8 @@ El detalle de la infraestructura (pilas, permisos, despliegue con OIDC) va en su
 - `npm run dev -w apps/api`: servidor local con adaptadores en memoria y el doble de la pasarela. No
   necesita AWS ni llaves.
 - Modo opcional contra DynamoDB Local (contenedor) y el sandbox real, con un `.env` local.
-- Swagger UI en `/api/docs` en local; en AWS, el documento OpenAPI se publica como archivo estático junto a
-  la SPA.
+- Swagger UI en `/api/docs` en local; en AWS, en `/docs/index.html`, y el documento OpenAPI en
+  `/openapi.json`, como archivos estáticos junto a la SPA.
 
 ## Operación: reiniciar la demo
 
