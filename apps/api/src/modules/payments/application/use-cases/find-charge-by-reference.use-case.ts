@@ -1,6 +1,7 @@
 import type { Logger } from '../../../../shared/application/ports/logger.port.js';
 import type { GatewayApi } from '../ports/gateway-api.port.js';
-import { foundCharge, type ChargeLookup } from './fetch-charge.use-case.js';
+import { foundCharge } from './fetch-charge.mapper.js';
+import type { ChargeLookup } from './fetch-charge.types.js';
 
 export class FindChargeByReference {
   constructor(

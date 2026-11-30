@@ -1,24 +1,7 @@
 import type { Logger } from '../../../../shared/application/ports/logger.port.js';
-import type { CardSummary } from '../../domain/charge.value-object.js';
-import type { GatewayStatus } from '../../domain/charge-status.mapping.js';
 import type { GatewayApi, GatewayCall, GatewayTransaction } from '../ports/gateway-api.port.js';
-
-/** `absent`: la pasarela no conoce ese cobro. `unknown`: no se pudo saber. */
-export type ChargeLookup =
-  | {
-      readonly kind: 'found';
-      readonly chargeId: string;
-      readonly status: GatewayStatus;
-      readonly card?: CardSummary;
-    }
-  | { readonly kind: 'absent' }
-  | { readonly kind: 'unsupported' }
-  | { readonly kind: 'unknown' };
-
-export function foundCharge(transaction: GatewayTransaction): ChargeLookup {
-  const { id, status, card } = transaction;
-  return { kind: 'found', chargeId: id, status, ...(card === undefined ? {} : { card }) };
-}
+import { foundCharge } from './fetch-charge.mapper.js';
+import type { ChargeLookup } from './fetch-charge.types.js';
 
 export class FetchCharge {
   constructor(

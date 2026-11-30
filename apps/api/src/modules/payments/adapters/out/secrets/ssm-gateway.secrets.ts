@@ -1,18 +1,7 @@
 import { GetParametersCommand, type SSMClient } from '@aws-sdk/client-ssm';
 
 import type { GatewaySecrets } from '../../../application/ports/gateway-secrets.port.js';
-
-export interface SsmParameterNames {
-  readonly privateKeyParam: string;
-  readonly integritySecretParam: string;
-  readonly eventsSecretParam: string;
-}
-
-interface Values {
-  readonly privateKey: string;
-  readonly integritySecret: string;
-  readonly eventsSecret: string;
-}
+import type { SsmParameterNames, Values } from './ssm-gateway.types.js';
 
 /** Lee los tres secretos de SSM con un solo `GetParameters` al primer uso y los guarda en memoria. */
 export class SsmGatewaySecrets implements GatewaySecrets {

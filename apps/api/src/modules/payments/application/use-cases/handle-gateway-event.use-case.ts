@@ -1,34 +1,14 @@
-import type { Hasher } from '../../../../shared/application/ports/hasher.port.js';
-import type { Logger } from '../../../../shared/application/ports/logger.port.js';
 import { AsyncResult, err, ok, type Result } from '../../../../shared/domain/result.js';
 import { isFinalStatus, toGatewayStatus } from '../../domain/charge-status.mapping.js';
-import {
-  checksumPayload,
-  parseGatewayEvent,
-  signsReference,
-  signsTransactionUpdate,
-  transactionUpdateOf,
-  type GatewayEvent,
-} from '../../domain/gateway-event.entity.js';
+import { checksumPayload } from '../../domain/gateway-event-checksum.format.js';
+import { signsReference, signsTransactionUpdate } from '../../domain/gateway-event-signature.rules.js';
+import { parseGatewayEvent } from '../../domain/gateway-event.entity.js';
+import type { GatewayEvent } from '../../domain/gateway-event.types.js';
+import { MAX_REASON_LENGTH } from '../../domain/payments.constants.js';
 import { invalidSignature, type InvalidEvent, type InvalidSignature } from '../../domain/payments.errors.js';
-import type { GatewaySecrets } from '../ports/gateway-secrets.port.js';
-import type { PaymentResults } from '../ports/payment-results.port.js';
-
-export interface HandleGatewayEventDeps {
-  readonly results: PaymentResults;
-  readonly secrets: GatewaySecrets;
-  readonly hasher: Hasher;
-  /** El ambiente de la pasarela configurado; los avisos de otro se ignoran. */
-  readonly environment: string;
-  readonly logger: Logger;
-}
-
-interface Handled {
-  handled: boolean;
-}
-
-const TRANSACTION_UPDATED = 'transaction.updated';
-const MAX_REASON_LENGTH = 300;
+import { transactionUpdateOf } from '../../domain/transaction-update.parser.js';
+import { TRANSACTION_UPDATED } from './handle-gateway-event.constants.js';
+import type { Handled, HandleGatewayEventDeps } from './handle-gateway-event.types.js';
 
 /** Verifica un aviso de la pasarela y, si trae un estado final de una transacción, lo pasa a resolver. */
 export class HandleGatewayEvent {

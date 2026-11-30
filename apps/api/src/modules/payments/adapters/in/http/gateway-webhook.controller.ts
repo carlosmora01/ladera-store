@@ -1,21 +1,14 @@
 import { Body, Controller, Headers, HttpCode, Inject, Post } from '@nestjs/common';
 import { ApiBody, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { z } from 'zod';
+import type { z } from 'zod';
 
 import { TOKENS } from '../../../../../composition/tokens.js';
 import { ApiErrors } from '../../../../../shared/adapters/in/http/api-errors.decorator.js';
 import { openApiSchema } from '../../../../../shared/adapters/in/http/openapi.schema.js';
 import { respond } from '../../../../../shared/adapters/in/http/result.response.js';
-import type { HandleGatewayEvent } from '../../../application/use-cases/handle-gateway-event.use-case.js';
-
-interface PaymentsWebhookUseCases {
-  readonly handleGatewayEvent: HandleGatewayEvent;
-}
-
-const CHECKSUM_HEADER = 'x-event-checksum';
-
-/** La respuesta es siempre la misma: la pasarela solo necesita saber que el aviso llegó. */
-const receivedSchema = z.strictObject({ received: z.literal(true) });
+import { CHECKSUM_HEADER } from './gateway-webhook.constants.js';
+import type { PaymentsWebhookUseCases } from './gateway-webhook.controller.types.js';
+import { receivedSchema } from './gateway-webhook.schemas.js';
 
 @ApiTags('webhooks')
 @Controller('webhooks')

@@ -1,6 +1,5 @@
 import { TABLE, type Key } from '../../../../../shared/infrastructure/dynamodb/table.js';
-
-export const PRODUCT_PARTITION = 'PRODUCT';
+import { PRODUCT_PARTITION } from './catalog.constants.js';
 
 export function productKey(productId: string): Key {
   return { [TABLE.pk]: PRODUCT_PARTITION, [TABLE.sk]: productId };

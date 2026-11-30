@@ -1,4 +1,4 @@
-import type { ChargeRequest } from '../../../src/modules/payments/application/use-cases/charge-card.use-case.js';
+import type { ChargeRequest } from '../../../src/modules/payments/application/use-cases/charge-card.types.js';
 
 /** Secretos evidentemente falsos: nunca llaves reales ni ejemplos de la documentación de la pasarela. */
 export const TEST_SECRETS = {

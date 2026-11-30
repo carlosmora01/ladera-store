@@ -1,5 +1,5 @@
-import type { CardSummary } from '../../domain/charge.value-object.js';
-import type { FinalGatewayStatus } from '../../domain/charge-status.mapping.js';
+import type { CardSummary } from '../../domain/charge.types.js';
+import type { FinalGatewayStatus } from '../../domain/charge-status.types.js';
 
 export interface SettleInput {
   readonly reference?: string;
