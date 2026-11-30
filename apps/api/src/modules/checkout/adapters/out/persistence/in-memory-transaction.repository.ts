@@ -1,7 +1,7 @@
 import { asInMemoryBatch } from '../../../../../shared/adapters/out/in-memory-write-batch.cast.js';
 import type { InMemoryWriteBatch } from '../../../../../shared/adapters/out/in-memory.write-batch.js';
 import type { WriteBatch } from '../../../../../shared/application/ports/unit-of-work.port.js';
-import { TABLE } from '../../../../../shared/infrastructure/dynamodb/table.constants.js';
+import { ENTITY_TYPES, TABLE } from '../../../../../shared/infrastructure/dynamodb/table.constants.js';
 import type { Item, Key } from '../../../../../shared/infrastructure/dynamodb/table.types.js';
 import { TRANSACTION_WRITE_TAGS } from '../../../application/ports/transaction-repository.constants.js';
 import type {
@@ -14,6 +14,7 @@ import type { Delivery } from '../../../domain/delivery.entity.js';
 import type { Transaction } from '../../../domain/transaction.entity.js';
 import type { TransactionSnapshot } from '../../../domain/transaction.types.js';
 import { GATEWAY_CHECKED_AT, PENDING_INDEX_PARTITION } from './checkout-persistence.constants.js';
+import type { LinkEntityType } from './checkout-persistence.types.js';
 import {
   chargeKey,
   deliveryKey,
@@ -101,11 +102,11 @@ export class InMemoryTransactionRepository implements TransactionRepository {
   }
 
   findByReference(reference: string): Promise<StoredTransaction | null> {
-    return Promise.resolve(this.loadLinked(referenceKey(reference)));
+    return Promise.resolve(this.loadLinked(referenceKey(reference), ENTITY_TYPES.reference));
   }
 
   findByChargeId(chargeId: string): Promise<StoredTransaction | null> {
-    return Promise.resolve(this.loadLinked(chargeKey(chargeId)));
+    return Promise.resolve(this.loadLinked(chargeKey(chargeId), ENTITY_TYPES.charge));
   }
 
   findIdempotency(key: string, now: Date): Promise<{ requestHash: string; transactionId: string } | null> {
@@ -146,9 +147,9 @@ export class InMemoryTransactionRepository implements TransactionRepository {
     };
   }
 
-  private loadLinked(key: Key): StoredTransaction | null {
+  private loadLinked(key: Key, entityType: LinkEntityType): StoredTransaction | null {
     const link = this.store.get(flatKey(key));
-    return link === undefined ? null : this.load(fromLinkItem(link));
+    return link === undefined ? null : this.load(fromLinkItem(link, entityType));
   }
 
   /** Crear el ítem solo si no hay uno vigente (`isTaken`); si lo hay, el conflicto lleva ese ítem. */

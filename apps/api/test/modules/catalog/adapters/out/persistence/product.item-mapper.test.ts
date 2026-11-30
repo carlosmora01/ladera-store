@@ -14,6 +14,7 @@ describe('product item mapper', () => {
     expect(toProductItem(Product.restore(aProduct()).toSnapshot())).toEqual({
       PK: 'PRODUCT',
       SK: id,
+      entityType: 'Product',
       ...data,
     });
   });
@@ -42,6 +43,15 @@ describe('product item mapper', () => {
 
     expect(item).toMatchObject({ image: '/products/geisha-narino.webp' });
     expect(item).not.toHaveProperty('palette');
+  });
+
+  it.each([
+    ['another entity type', { entityType: 'Transaction' }],
+    ['no entity type', { entityType: undefined }],
+  ])('refuses an item with %s', (_case, change) => {
+    expect(() => toProduct({ ...toProductItem(aProduct()), ...change })).toThrow(
+      /Invalid product item .*entityType/,
+    );
   });
 
   it('refuses an item from another partition', () => {

@@ -207,6 +207,8 @@ Cada paso está condicionado al estado y a la versión leídos, así que un avis
 
 Una sola tabla, `ladera-store-<etapa>`: modo bajo demanda, recuperación a un punto en el tiempo, cifrado y retención al borrar la pila. Llaves genéricas `PK` y `SK`, un índice disperso `GSI1` y TTL sobre `expiresAt`.
 
+Cada ítem dice qué es en el atributo `entityType`: `Product`, `Transaction`, `Delivery`, `Customer`, `Reference`, `Charge` o `Idempotency`. Al leer, un ítem con otro tipo se rechaza.
+
 | Entidad      | `PK`                            | `SK`          | Contenido                                                                                                                                                                                                                                                  |
 | ------------ | ------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Producto     | `PRODUCT`                       | `<productId>` | Datos del lote, `stock`, `priceInCents`, colores del empaque, `version`                                                                                                                                                                                    |

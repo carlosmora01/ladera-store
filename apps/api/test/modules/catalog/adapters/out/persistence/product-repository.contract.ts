@@ -1,16 +1,25 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { CATALOG_SEED } from '../../../../../../src/modules/catalog/adapters/out/persistence/catalog.seed.js';
+import { toProductItem } from '../../../../../../src/modules/catalog/adapters/out/persistence/product.item-mapper.js';
 import type { ProductRepository } from '../../../../../../src/modules/catalog/application/ports/product-repository.port.js';
 import type { StockLine } from '../../../../../../src/modules/catalog/domain/stock-line.types.js';
 import type { UnitOfWork } from '../../../../../../src/shared/application/ports/unit-of-work.port.js';
+import type { Item } from '../../../../../../src/shared/infrastructure/dynamodb/table.types.js';
 import { TABLE_HOOK_TIMEOUT_MS } from '../../../../../support/dynamo-table.js';
-import { CATURRA, GEISHA, SIDRA } from '../../../catalog.fixtures.js';
+import { aProduct, CATURRA, GEISHA, SIDRA } from '../../../catalog.fixtures.js';
+
+// En memoria la lectura lanza; en DynamoDB rechaza la promesa: así las dos se comparan igual.
+const read = <T>(query: () => Promise<T>): Promise<T> => Promise.resolve().then(query);
 
 /** Un repositorio vacío y la unidad de trabajo con la que se confirman sus escrituras. */
 export interface ProductRepositoryFixture {
   readonly repository: ProductRepository;
   readonly unitOfWork: UnitOfWork;
+  /** El ítem guardado de un café, tal como lo ve el almacén. */
+  readItem(productId: string): Promise<Item | undefined>;
+  /** Guarda un ítem crudo, sin pasar por el repositorio. */
+  putItem(item: Item): Promise<void>;
   dispose?(): Promise<void>;
 }
 
@@ -151,6 +160,34 @@ export function describeProductRepositoryContract(
         value: undefined,
       });
       expect(await stockOf(CATURRA)).toBe(2);
+    });
+
+    it('every write leaves entityType Product on the item', async () => {
+      await repository.seed(CATALOG_SEED);
+      await commit('reservation', [{ productId: GEISHA, quantity: 1 }]);
+      await commit('release', [{ productId: SIDRA, quantity: 1 }]);
+      await repository.restock(CATALOG_SEED.slice(0, 1));
+
+      for (const { id } of CATALOG_SEED)
+        expect(await fixture.readItem(id)).toMatchObject({ PK: 'PRODUCT', SK: id, entityType: 'Product' });
+    });
+
+    it('restock gives entityType to a product stored without it', async () => {
+      const untyped = Object.entries(toProductItem(aProduct())).filter(([name]) => name !== 'entityType');
+      await fixture.putItem(Object.fromEntries(untyped));
+      await expect(read(() => repository.findById(GEISHA))).rejects.toThrow('entityType');
+
+      await repository.restock([aProduct()]);
+
+      expect(await fixture.readItem(GEISHA)).toMatchObject({ entityType: 'Product' });
+      expect((await repository.findById(GEISHA))?.toSnapshot()).toMatchObject({ version: 2 });
+    });
+
+    it('a read refuses an item with a wrong entity type', async () => {
+      await fixture.putItem({ ...toProductItem(aProduct()), entityType: 'Transaction' });
+
+      await expect(read(() => repository.findById(GEISHA))).rejects.toThrow('entityType');
+      await expect(read(() => repository.list())).rejects.toThrow('entityType');
     });
 
     it('a release of an unknown product fails with its tag and creates nothing', async () => {

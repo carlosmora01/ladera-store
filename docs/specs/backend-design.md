@@ -377,6 +377,9 @@ Los mensajes del API van en inglés para desarrolladores; la SPA muestra su prop
 Una tabla, `ladera-store-<etapa>`, en modo bajo demanda, con recuperación a un punto en el tiempo, TTL sobre
 `expiresAt` y retención al borrar la pila. Llaves genéricas `PK` y `SK`, y un índice disperso `GSI1`.
 
+Cada ítem lleva `entityType` con su tipo (`Product`, `Transaction`, `Delivery`, `Customer`, `Reference`, `Charge`,
+`Idempotency`); cada escritura lo pone y cada lectura lo valida.
+
 | Entidad | `PK` | `SK` | Contenido |
 |---|---|---|---|
 | Producto | `PRODUCT` | `<productId>` | nombre, origen, proceso, altura, notas, presentación, lote, tamaño del lote, `stock`, `priceInCents`, foto (`image`: `/products/<productId>.webp`), `version` |

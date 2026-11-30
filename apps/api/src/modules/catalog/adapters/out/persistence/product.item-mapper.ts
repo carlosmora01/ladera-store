@@ -1,4 +1,4 @@
-import { TABLE } from '../../../../../shared/infrastructure/dynamodb/table.constants.js';
+import { ENTITY_TYPES, TABLE } from '../../../../../shared/infrastructure/dynamodb/table.constants.js';
 import { Product } from '../../../domain/product.entity.js';
 import type { ProductSnapshot } from '../../../domain/product.types.js';
 import { productKey } from './catalog.keys.js';
@@ -6,7 +6,7 @@ import { dataSchema, keySchema } from './product-item.schemas.js';
 
 export function toProductItem(snapshot: ProductSnapshot): Record<string, unknown> {
   const { id, ...data } = snapshot;
-  return { ...productKey(id), ...data };
+  return { ...productKey(id), [TABLE.entityType]: ENTITY_TYPES.product, ...data };
 }
 
 /** Valida el ítem leído de DynamoDB; uno que no es un producto es una falla de infraestructura. */

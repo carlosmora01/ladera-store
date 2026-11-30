@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { ENTITY_TYPES, TABLE } from '../../../../../shared/infrastructure/dynamodb/table.constants.js';
+
 const integer = z.number().int();
 const isoDate = z.iso.datetime().transform((text) => new Date(text));
 const text = z.string();
@@ -12,6 +14,7 @@ const shippingSchema = z.object({
 });
 
 export const transactionSchema = z.object({
+  [TABLE.entityType]: z.literal(ENTITY_TYPES.transaction),
   id: text,
   reference: text,
   status: z.enum(['PENDING', 'APPROVED', 'DECLINED', 'ERROR', 'VOIDED']),
@@ -43,6 +46,7 @@ export const transactionSchema = z.object({
 });
 
 export const deliverySchema = z.object({
+  [TABLE.entityType]: z.literal(ENTITY_TYPES.delivery),
   id: text,
   transactionId: text,
   status: z.enum(['PREPARING', 'ON_HOLD', 'SHIPPED', 'DELIVERED', 'CANCELLED']),
@@ -54,4 +58,11 @@ export const deliverySchema = z.object({
 });
 
 export const linkSchema = z.object({ transactionId: text });
-export const idempotencySchema = z.object({ requestHash: text, transactionId: text, expiresAt: integer });
+export const referenceSchema = linkSchema.extend({ [TABLE.entityType]: z.literal(ENTITY_TYPES.reference) });
+export const chargeSchema = linkSchema.extend({ [TABLE.entityType]: z.literal(ENTITY_TYPES.charge) });
+export const idempotencySchema = z.object({
+  [TABLE.entityType]: z.literal(ENTITY_TYPES.idempotency),
+  requestHash: text,
+  transactionId: text,
+  expiresAt: integer,
+});
