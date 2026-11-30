@@ -1,0 +1,30 @@
+{
+  "name": "ladera-store",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Single-origin coffee store: React SPA, NestJS API on AWS Lambda and DynamoDB.",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "check:names": "node scripts/check-forbidden-names.mjs",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "node scripts/run-in-workspaces.mjs typecheck",
+    "test": "node --test \"scripts/*.test.mjs\" && node scripts/run-in-workspaces.mjs test",
+    "verify": "npm run check:names && npm run format:check && npm run lint && node --test \"scripts/*.test.mjs\" && node scripts/run-in-workspaces.mjs verify"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.16.0",
+    "globals": "17.14.0",
+    "prettier": "3.10.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0"
+  }
+}

@@ -1,0 +1,10 @@
+# Documentos de diseño y plan: no se reformatean
+docs/
+.superpowers/
+
+# Generados
+package-lock.json
+node_modules/
+dist/
+coverage/
+cdk.out/
