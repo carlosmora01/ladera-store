@@ -190,6 +190,7 @@ Todo lo que cambia entre cuentas o no puede estar en el repo llega por variables
 | `AWS_ACCOUNT_ID` | todo | sí | 12 dígitos. Fija `env.account` de cada pila |
 | `ALERT_EMAIL` | todo | sí | Correo de las alarmas y del presupuesto |
 | `GITHUB_REPOSITORY` | `bootstrap` | sí | `<dueño>/<repo>`, exacto. En Actions ya existe |
+| `GITHUB_OIDC_SUBJECT_PREFIX` | `bootstrap` | no (`repo:<GITHUB_REPOSITORY>`) | Prefijo del `sub` del token OIDC: `repo:<dueño>/<repo>`, o con ids si el repositorio usa sujetos inmutables (`repo:<dueño>@<id>/<repo>@<id>`) |
 | `DEPLOY_ENVIRONMENTS` | `bootstrap` | no (`dev`) | Entornos de GitHub que pueden desplegar, separados por comas |
 | `MONTHLY_BUDGET_USD` | `bootstrap` | no (`5`) | Límite del presupuesto |
 | `PAYMENT_GATEWAY_BASE_URL` | etapa | sí | URL base del API de la pasarela (`https`, con su `/v1`). Va a la función y su origen, a la CSP |
@@ -220,7 +221,8 @@ Se despliega una vez, desde la máquina de Carlos con su perfil de SSO, después
   la autoridad de certificación de GitHub).
 - **Rol `ladera-store-github-deploy`**, sesión máxima de 1 hora. Confianza: `sts:AssumeRoleWithWebIdentity`
   desde ese proveedor con `aud = sts.amazonaws.com` y `sub` exactamente
-  `repo:<GITHUB_REPOSITORY>:environment:<entorno>` para cada entorno de `DEPLOY_ENVIRONMENTS`. Sin
+  `<GITHUB_OIDC_SUBJECT_PREFIX>:environment:<entorno>` para cada entorno de `DEPLOY_ENVIRONMENTS` (el prefijo
+  por defecto es `repo:<GITHUB_REPOSITORY>`; con sujetos inmutables lleva los ids del dueño y del repo). Sin
   comodines: ni otra rama, ni un PR, ni un fork obtienen ese `sub`, porque el entorno `dev` de GitHub solo
   admite despliegues desde `main`.
 - **Permisos del rol**: `sts:AssumeRole` y `sts:TagSession` sobre los tres roles que crea `cdk bootstrap`
@@ -708,11 +710,27 @@ DEPLOY_TARGET=bootstrap npm run cdk -w infra -- bootstrap "aws://<id de la cuent
 Antes, revisar que la cuenta no tenga ya el proveedor OIDC de GitHub (`aws iam list-open-id-connect-providers --profile ladera-store`):
 solo puede haber uno por URL y, si existe, la pila falla al crearlo. En una cuenta nueva no existe.
 
+Revisar cómo forma GitHub el `sub` del token del repositorio:
+
+```sh
+gh api repos/<dueño>/<repo>/actions/oidc/customization/sub --jq .sub_claim_prefix
+```
+
+Si `use_immutable_subject` es `true` (`gh api repos/<dueño>/<repo>/actions/oidc/customization/sub --jq
+.use_immutable_subject`), el `sub` lleva ids y la confianza del rol debe llevarlos. Se exporta el prefijo tal
+cual lo devuelve el comando; si es el clásico (`repo:<dueño>/<repo>`), no hace falta:
+
+```sh
+export GITHUB_OIDC_SUBJECT_PREFIX=<prefijo que devolvió el comando>
+```
+
 ```sh
 DEPLOY_TARGET=bootstrap npm run cdk -w infra -- deploy ladera-store-bootstrap --profile ladera-store
 ```
 
-Anotar la salida `DeployRoleArn`.
+Anotar la salida `DeployRoleArn`. Si el despliegue falla con «Not authorized to perform
+sts:AssumeRoleWithWebIdentity», el `sub` esperado no coincide con el del token: se corrige el prefijo y se
+vuelve a desplegar esta pila.
 
 **5. Parámetros SSM de `dev`.** Las llaves se copian del panel del sandbox (sin cambiar nada allí). `read
 -rs` evita que queden en el historial de la terminal:
@@ -837,8 +855,8 @@ CloudFormation lo impida, y `destroy --all` las borra en el orden correcto.
   `api-throttles` lo dice. El aumento de cuota se pide en el paso 1.
 - **El `sub` del token de GitHub.** Si la organización o el repo personalizan el formato del `sub` (por
   ejemplo, con ids en vez de nombres), el rol no se deja asumir. El primer despliegue lo muestra con un
-  «Not authorized to perform sts:AssumeRoleWithWebIdentity»; se corrige el `sub` esperado en la pila
-  `bootstrap`.
+  «Not authorized to perform sts:AssumeRoleWithWebIdentity»; se corrige con `GITHUB_OIDC_SUBJECT_PREFIX`
+  (paso 4) y se vuelve a desplegar la pila `bootstrap`.
 - **CSP estricta.** Si la SPA trae algo en línea o de terceros, fallará solo en AWS. La prueba en el
   navegador del paso 11 lo detecta.
 - **Referencias entre pilas.** Las pilas leen salidas de otras con `Fn::GetStackOutput`, sin _exports_: nada

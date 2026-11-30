@@ -21,8 +21,8 @@ import {
 import type { Stage } from '../config/names.js';
 
 export interface BootstrapStackProps extends StackProps {
-  /** `<dueño>/<repositorio>` de GitHub: va en el `sub` del token. */
-  readonly githubRepository: string;
+  /** Prefijo del `sub` del token (`repo:<dueño>/<repositorio>`, con o sin ids). */
+  readonly oidcSubjectPrefix: string;
   /** Entornos de GitHub que pueden desplegar (un `sub` por cada uno). */
   readonly deployEnvironments: readonly Stage[];
   readonly alertEmail: string;
@@ -50,7 +50,7 @@ export class BootstrapStack extends Stack {
     });
 
     const subjects = props.deployEnvironments.map(
-      (environment) => `repo:${props.githubRepository}:environment:${environment}`,
+      (environment) => `${props.oidcSubjectPrefix}:environment:${environment}`,
     );
 
     this.deployRole = new Role(this, 'DeployRole', {

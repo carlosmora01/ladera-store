@@ -11,7 +11,9 @@ import {
   TEST_GATEWAY_BASE_URL,
   TEST_GATEWAY_ORIGIN,
   TEST_HOSTED_ZONE_ID,
+  TEST_IMMUTABLE_SUBJECT_PREFIX,
   TEST_REPOSITORY,
+  TEST_SUBJECT_PREFIX,
 } from '../support/test-app.js';
 
 const INFRA_ROOT = resolve('workspace', 'ladera-store', 'infra');
@@ -62,9 +64,55 @@ describe('loadDeployConfig', () => {
       account: TEST_ACCOUNT,
       alertEmail: TEST_ALERT_EMAIL,
       githubRepository: TEST_REPOSITORY,
+      oidcSubjectPrefix: TEST_SUBJECT_PREFIX,
       deployEnvironments: ['dev'],
       monthlyBudgetUsd: 5,
     });
+  });
+
+  it('GITHUB_OIDC_SUBJECT_PREFIX defaults to the classic repo prefix and accepts the immutable one', () => {
+    expect(loadDeployConfig(bootstrapEnv, options)).toMatchObject({ oidcSubjectPrefix: TEST_SUBJECT_PREFIX });
+    expect(loadDeployConfig({ ...bootstrapEnv, GITHUB_OIDC_SUBJECT_PREFIX: '  ' }, options)).toMatchObject({
+      oidcSubjectPrefix: TEST_SUBJECT_PREFIX,
+    });
+    expect(
+      loadDeployConfig(
+        { ...bootstrapEnv, GITHUB_OIDC_SUBJECT_PREFIX: TEST_IMMUTABLE_SUBJECT_PREFIX },
+        options,
+      ),
+    ).toMatchObject({ oidcSubjectPrefix: TEST_IMMUTABLE_SUBJECT_PREFIX });
+    expect(
+      loadDeployConfig({ ...bootstrapEnv, GITHUB_OIDC_SUBJECT_PREFIX: TEST_SUBJECT_PREFIX }, options),
+    ).toMatchObject({ oidcSubjectPrefix: TEST_SUBJECT_PREFIX });
+  });
+
+  it('rejects an invalid GITHUB_OIDC_SUBJECT_PREFIX, naming the variable and never the value', () => {
+    const invalid = [
+      'repo:*',
+      'repo:example-owner/*',
+      'repo:example-owner/ladera-store*',
+      'example-owner/ladera-store',
+      'repo:example-owner/ladera-store:environment:dev',
+      'repo:example owner/ladera-store',
+      'repo:example-owner@abc/ladera-store',
+      'repo:example-owner@123/ladera-store@',
+      'repo:/ladera-store',
+      'repo:example-owner/',
+      'repo:example-owner@123/ladera-store@456/extra',
+    ];
+    for (const value of invalid) {
+      const error = failureOf({ ...bootstrapEnv, GITHUB_OIDC_SUBJECT_PREFIX: value });
+
+      expect(error.variables).toEqual(['GITHUB_OIDC_SUBJECT_PREFIX']);
+      expect(error.message).toContain('GITHUB_OIDC_SUBJECT_PREFIX');
+      expect(error.message).not.toContain(value);
+    }
+  });
+
+  it('a stage target ignores GITHUB_OIDC_SUBJECT_PREFIX', () => {
+    expect(
+      loadDeployConfig({ ...stageEnv, GITHUB_OIDC_SUBJECT_PREFIX: 'not valid' }, options),
+    ).not.toHaveProperty('oidcSubjectPrefix');
   });
 
   it('DEPLOY_ENVIRONMENTS accepts dev,prod and rejects others', () => {

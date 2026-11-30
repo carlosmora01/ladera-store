@@ -10,6 +10,8 @@ export interface BootstrapDeployConfig {
   readonly alertEmail: string;
   /** `dueño/repo`, exacto. */
   readonly githubRepository: string;
+  /** Prefijo del `sub` del token OIDC: `repo:<dueño>/<repo>` o, con sujeto inmutable, con los ids. */
+  readonly oidcSubjectPrefix: string;
   readonly deployEnvironments: readonly Stage[];
   readonly monthlyBudgetUsd: number;
 }
@@ -69,6 +71,7 @@ const ACCOUNT_PATTERN = /^\d{12}$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 const REPOSITORY_PATTERN = /^[\w.-]+\/[\w.-]+$/;
 const POSITIVE_INTEGER_PATTERN = /^[1-9]\d{0,8}$/;
+const SUBJECT_PREFIX_PATTERN = /^repo:[A-Za-z0-9-]+(@\d+)?\/[A-Za-z0-9._-]+(@\d+)?$/;
 const DOMAIN_PATTERN = /^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 const HOSTED_ZONE_PATTERN = /^Z[A-Z0-9]{1,31}$/;
 
@@ -172,6 +175,23 @@ function readCommon(env: Env, problems: Problem[]) {
   return account === undefined || alertEmail === undefined ? undefined : { account, alertEmail };
 }
 
+// Con el sujeto inmutable de GitHub el `sub` lleva los ids: `repo:<dueño>@<id>/<repo>@<id>`.
+function readSubjectPrefix(
+  env: Env,
+  githubRepository: string | undefined,
+  problems: Problem[],
+): string | undefined {
+  const value = read(env, 'GITHUB_OIDC_SUBJECT_PREFIX');
+  if (value === undefined) return githubRepository === undefined ? undefined : `repo:${githubRepository}`;
+  if (SUBJECT_PREFIX_PATTERN.test(value)) return value;
+  problems.push({
+    variable: 'GITHUB_OIDC_SUBJECT_PREFIX',
+    reason:
+      'must be repo:<owner>/<repo>, with @<id> after the owner and the repo when subjects are immutable',
+  });
+  return undefined;
+}
+
 function readBootstrapPart(env: Env, problems: Problem[]) {
   const githubRepository = readRequired(
     env,
@@ -196,10 +216,16 @@ function readBootstrapPart(env: Env, problems: Problem[]) {
     parsePositiveInteger,
     problems,
   );
-  if (githubRepository === undefined || deployEnvironments === undefined || monthlyBudgetUsd === undefined) {
+  const oidcSubjectPrefix = readSubjectPrefix(env, githubRepository, problems);
+  if (
+    githubRepository === undefined ||
+    oidcSubjectPrefix === undefined ||
+    deployEnvironments === undefined ||
+    monthlyBudgetUsd === undefined
+  ) {
     return undefined;
   }
-  return { githubRepository, deployEnvironments, monthlyBudgetUsd };
+  return { githubRepository, oidcSubjectPrefix, deployEnvironments, monthlyBudgetUsd };
 }
 
 // `DOMAIN_NAME` y `HOSTED_ZONE_ID` van juntas o ninguna.

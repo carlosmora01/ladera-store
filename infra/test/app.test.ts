@@ -15,6 +15,7 @@ import {
   TEST_CUSTOM_DOMAIN,
   TEST_DOMAIN,
   TEST_GATEWAY_BASE_URL,
+  TEST_IMMUTABLE_SUBJECT_PREFIX,
   newTestApp,
   testBootstrapConfig,
   testStageConfig,
@@ -52,6 +53,28 @@ describe('buildLaderaStoreApp', () => {
 
     expect(stacks.map((stack) => stack.stackName)).toEqual([BOOTSTRAP_STACK_NAME]);
     expect(app.synth().stacks.map((stack) => stack.stackName)).toEqual([BOOTSTRAP_STACK_NAME]);
+  });
+
+  it('the bootstrap trust uses the configured OIDC subject prefix', () => {
+    const { stacks } = build(testBootstrapConfig({ oidcSubjectPrefix: TEST_IMMUTABLE_SUBJECT_PREFIX }));
+    const [bootstrap] = stacks;
+    if (bootstrap === undefined) throw new Error('no bootstrap stack');
+
+    Template.fromStack(bootstrap).hasResourceProperties('AWS::IAM::Role', {
+      AssumeRolePolicyDocument: {
+        Statement: [
+          Match.objectLike({
+            Condition: {
+              StringEquals: Match.objectLike({
+                'token.actions.githubusercontent.com:sub': [
+                  `${TEST_IMMUTABLE_SUBJECT_PREFIX}:environment:dev`,
+                ],
+              }),
+            },
+          }),
+        ],
+      },
+    });
   });
 
   it('dev synthesizes data, api and web for the configured account in us-east-1', () => {
