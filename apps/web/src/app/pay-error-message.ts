@@ -15,7 +15,7 @@ export function payErrorMessage(error: PayError): string {
     case 'invalid-order':
       return 'Revisa tus datos de entrega e inténtalo de nuevo.';
     case 'card-expired':
-      return 'La tarjeta venció. Escríbela de nuevo para seguir.';
+      return 'Tu tarjeta guardada venció; ingrésala de nuevo.';
     case 'incomplete':
       return 'Faltan datos para pagar. Revisa tu pedido e inténtalo de nuevo.';
     case 'key-reused':

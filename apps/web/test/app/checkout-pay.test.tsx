@@ -238,6 +238,7 @@ describe('the summary screen', () => {
       expect(pathname(router)).toBe('/pago/datos');
     });
     expect(await screen.findByLabelText('Número de la tarjeta')).toBeInTheDocument();
+    expect(screen.getByText('Tu tarjeta guardada venció; ingrésala de nuevo.')).toBeInTheDocument();
     await waitFor(() => {
       expect(store.getState().checkout.card).toBeNull();
     });
