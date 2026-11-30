@@ -61,6 +61,13 @@ describe('ProductPage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Sidra' })).toBeInTheDocument();
   });
 
+  it('shows the photo of the coffee with its stamp', () => {
+    const { container } = render(page());
+
+    expect(container.querySelector('main image')).toHaveAttribute('href', GEISHA.image);
+    expect(screen.getByRole('img', { name: 'Bolsa de café Geisha, lote 01' })).toBeInTheDocument();
+  });
+
   it('adds the chosen quantity and toasts it', async () => {
     const user = userEvent.setup();
     const onAdd = jest.fn();
@@ -76,8 +83,8 @@ describe('ProductPage', () => {
   it("adding beyond the cart limit toasts 'Agregaste 3 bolsas de Geisha, el máximo para tu carrito. Quedan pocas y se apartan cuando pagas.'", async () => {
     const user = userEvent.setup();
     const onAdd = jest.fn();
-    const geisha = { ...GEISHA, stock: 5 };
-    render(page({ product: geisha, inCart: 2, onAdd }));
+    const geisha = { ...GEISHA, stock: 4 };
+    render(page({ product: geisha, inCart: 1, onAdd }));
 
     await user.click(add());
     await user.click(add());
@@ -89,6 +96,20 @@ describe('ProductPage', () => {
       screen.getByText(
         'Agregaste 3 bolsas de Geisha, el máximo para tu carrito. Quedan pocas y se apartan cuando pagas.',
       ),
+    ).toBeInTheDocument();
+  });
+
+  it('toasts the per-coffee limit when the stock is not what caps the cart', async () => {
+    const user = userEvent.setup();
+    render(page({ product: { ...PINK_BOURBON, stock: 24 }, inCart: 3 }));
+
+    await user.click(add());
+    await user.click(add());
+    await user.click(add());
+    await user.click(screen.getByRole('button', { name: 'Agregar al carrito' }));
+
+    expect(
+      screen.getByText('Agregaste 2 bolsas de Pink Bourbon. Llegaste al máximo de 5 por café.'),
     ).toBeInTheDocument();
   });
 
@@ -109,6 +130,37 @@ describe('ProductPage', () => {
     await user.click(screen.getByRole('button', { name: 'Pagar con tarjeta de crédito' }));
 
     expect(onBuyNow).toHaveBeenCalledWith(2);
+  });
+
+  it('shows the per-coffee limit at 5 bags', async () => {
+    const user = userEvent.setup();
+    const pink = { ...PINK_BOURBON, stock: 24 };
+    const { rerender } = render(page({ product: pink }));
+    const limit = () => document.querySelector('.limit');
+    expect(limit()).toBeEmptyDOMElement();
+
+    for (let i = 0; i < 4; i += 1) await user.click(add());
+    expect(screen.getByText('Máximo 5 bolsas por café.')).toBeInTheDocument();
+    expect(limit()).toHaveAttribute('aria-live', 'polite');
+
+    rerender(page({ product: pink, inCart: 2 }));
+    expect(
+      screen.getByText('Tienes 2 en el carrito: puedes agregar 3 más. Máximo 5 por café.'),
+    ).toBeInTheDocument();
+
+    rerender(page({ product: pink, inCart: 5 }));
+    expect(screen.getByText('Ya tienes 5 en el carrito, el máximo por café.')).toBeInTheDocument();
+  });
+
+  it('leaves the limit to the stock meter when fewer than 5 are left', async () => {
+    const user = userEvent.setup();
+    render(page({ product: { ...GEISHA, stock: 4 } }));
+
+    await user.click(add());
+    await user.click(add());
+    await user.click(add());
+
+    expect(document.querySelector('.limit')).toBeEmptyDOMElement();
   });
 
   it("sold out says 'Lote agotado'", () => {

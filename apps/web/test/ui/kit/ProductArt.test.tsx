@@ -8,12 +8,10 @@ type ArtProps = Parameters<typeof ProductArt>[0];
 const art = (props: Partial<ArtProps> = {}) => (
   <ProductArt
     name="Castillo Honey"
-    region="Tolima, 1.700 m"
+    image="/products/castillo-honey-tolima.webp"
     lot="11"
     stock={12}
     lotSize={24}
-    color="#f0b23a"
-    colorDeep="#c98a17"
     {...props}
   />
 );
@@ -23,19 +21,16 @@ describe('ProductArt', () => {
     render(art());
 
     expect(screen.getByRole('img', { name: 'Bolsa de café Castillo Honey, lote 11' })).toBeInTheDocument();
-    expect(screen.getByText('Castillo')).toBeInTheDocument();
-    expect(screen.getByText('Honey')).toBeInTheDocument();
-    expect(screen.getByText('Tolima, 1.700 m')).toBeInTheDocument();
-    expect(screen.getByText('340 g en grano')).toBeInTheDocument();
     expect(screen.getByText('Lote 11')).toBeInTheDocument();
     expect(screen.getByText('12/24')).toBeInTheDocument();
   });
 
-  it('puts a one-word name on a single line', () => {
-    render(art({ name: 'Geisha' }));
+  it('draws the photo of the coffee under the stamp', () => {
+    const { container } = render(art());
 
-    expect(screen.getAllByText('Geisha')).toHaveLength(1);
-    expect(screen.getByRole('img', { name: 'Bolsa de café Geisha, lote 11' })).toBeInTheDocument();
+    const photo = container.querySelector('image');
+    expect(photo).toHaveAttribute('href', '/products/castillo-honey-tolima.webp');
+    expect(photo?.nextElementSibling?.tagName).toBe('g');
   });
 
   it("stamps 'Agotado' instead of the count when the lot sold out", () => {
@@ -53,14 +48,7 @@ describe('ProductArt', () => {
     expect(container.querySelector('.stamp')).toHaveClass('stampAnimated');
   });
 
-  it('paints the pouch with its two colors', () => {
-    const { container } = render(art({ color: '#112233', colorDeep: '#445566' }));
-
-    expect(container.querySelectorAll('[fill="#112233"]')).toHaveLength(1);
-    expect(container.querySelectorAll('[fill="#445566"]').length).toBeGreaterThan(0);
-  });
-
-  it('gives every illustration its own gradient and shadow ids', () => {
+  it('gives every illustration its own shadow filter id', () => {
     const { container } = render(
       <>
         {art()}
@@ -68,11 +56,9 @@ describe('ProductArt', () => {
       </>,
     );
 
-    const gradients = Array.from(container.querySelectorAll('linearGradient')).map((node) => node.id);
     const filters = Array.from(container.querySelectorAll('filter')).map((node) => node.id);
-    expect(new Set(gradients).size).toBe(2);
     expect(new Set(filters).size).toBe(2);
-    expect(container.querySelector(`path[fill="url(#${gradients[0]})"]`)).not.toBeNull();
+    expect(container.querySelector(`ellipse[filter="url(#${filters[0]})"]`)).not.toBeNull();
   });
 });
 

@@ -1,4 +1,4 @@
-import { formatAltitude, type Product } from '../../domain/catalog';
+import type { Product } from '../../domain/catalog';
 import { formatCOP } from '../../domain/money';
 import { cx } from '../kit/class-names';
 import { ProductArt } from '../kit/ProductArt';
@@ -53,12 +53,10 @@ export function ProductCard({ product, justBought = false, onOpen, onQuickAdd, c
         <div className={styles.art}>
           <ProductArt
             name={product.name}
-            region={`${product.region}, ${formatAltitude(product.altitudeMeters)}`}
+            image={product.image}
             lot={product.lot}
             stock={product.stock}
             lotSize={product.lotSize}
-            color={product.color}
-            colorDeep={product.colorDeep}
             animateStamp={justBought}
           />
         </div>

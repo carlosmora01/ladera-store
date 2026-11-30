@@ -73,6 +73,19 @@ export function ProductPage({
   }
 
   const addLabel = addable === 0 && !soldOut ? 'Ya tienes el máximo en el carrito' : 'Agregar al carrito';
+
+  /** Aviso del tope por café; con menos stock que el tope lo explica el medidor. */
+  function limitHint(): string | null {
+    if (product.stock < MAX_BAGS_PER_COFFEE) return null;
+    if (inCart >= MAX_BAGS_PER_COFFEE) {
+      return `Ya tienes ${MAX_BAGS_PER_COFFEE} en el carrito, el máximo por café.`;
+    }
+    if (inCart > 0 && quantity > addable) {
+      return `Tienes ${inCart} en el carrito: puedes agregar ${addable} más. Máximo ${MAX_BAGS_PER_COFFEE} por café.`;
+    }
+    if (quantity >= MAX_BAGS_PER_COFFEE) return `Máximo ${MAX_BAGS_PER_COFFEE} bolsas por café.`;
+    return null;
+  }
   const payLabel = soldOut
     ? 'Lote agotado'
     : paymentPending
@@ -128,7 +141,11 @@ export function ProductPage({
         <Toast
           key={toast.id}
           message={`Agregaste ${toast.added} ${toast.added === 1 ? 'bolsa' : 'bolsas'} de ${product.name}${
-            toast.capped ? ', el máximo para tu carrito.' : '.'
+            !toast.capped
+              ? '.'
+              : product.stock >= MAX_BAGS_PER_COFFEE
+                ? `. Llegaste al máximo de ${MAX_BAGS_PER_COFFEE} por café.`
+                : ', el máximo para tu carrito.'
           }${lowStock ? ' Quedan pocas y se apartan cuando pagas.' : ''}`}
           actionLabel="Ver carrito"
           onAction={onOpenCart}
@@ -143,12 +160,10 @@ export function ProductPage({
           <div className={styles.artWrap}>
             <ProductArt
               name={product.name}
-              region={`${product.region}, ${formatAltitude(product.altitudeMeters)}`}
+              image={product.image}
               lot={product.lot}
               stock={product.stock}
               lotSize={product.lotSize}
-              color={product.color}
-              colorDeep={product.colorDeep}
               animateStamp={bought !== undefined}
             />
           </div>
@@ -203,6 +218,9 @@ export function ProductPage({
               </p>
               {!soldOut && <QuantityStepper value={quantity} max={max} onChange={setQuantity} />}
             </div>
+            <p className={styles.limit} aria-live="polite">
+              {limitHint()}
+            </p>
             <div className={styles.actions}>
               <button
                 type="button"

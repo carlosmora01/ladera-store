@@ -93,10 +93,20 @@ describe('SummaryBackdrop', () => {
     );
   });
 
-  it('draws the product thumbnails with the catalog colors', () => {
-    const { container } = render(backdrop({ products: [{ ...GEISHA, color: '#112233' }, PINK_BOURBON] }));
+  it('draws the photo of each product as a thumbnail', () => {
+    const geisha = { ...GEISHA, image: '/products/geisha-narino.webp' };
+    const { container } = render(backdrop({ products: [geisha, PINK_BOURBON] }));
 
-    expect(container.querySelector('li [fill="#112233"]')).not.toBeNull();
+    const photos = container.querySelectorAll('li img');
+    expect(photos).toHaveLength(2);
+    expect(photos[0]).toHaveAttribute('src', '/products/geisha-narino.webp');
+    expect(photos[0]).toHaveAttribute('alt', '');
+  });
+
+  it('draws no thumbnail for a product the catalog does not have', () => {
+    const { container } = render(backdrop({ products: [PINK_BOURBON] }));
+
+    expect(container.querySelectorAll('li img')).toHaveLength(1);
   });
 
   it('shows where it ships and how it is paid', () => {

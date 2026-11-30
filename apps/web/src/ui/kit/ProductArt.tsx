@@ -5,35 +5,18 @@ import { cx } from './class-names';
 
 interface Props {
   name: string;
-  /** Texto pequeño de la etiqueta, p. ej. "Huila, 1.750 m". */
-  region: string;
+  /** Foto de la bolsa (WebP con fondo transparente, 1024×1024). */
+  image: string;
   lot: string;
   stock: number;
   lotSize: number;
-  color: string;
-  colorDeep: string;
   /** Anima el sello cuando el stock acaba de cambiar. */
   animateStamp?: boolean;
 }
 
-const BODY =
-  'M58 62 C51 160 45 300 51 372 Q53 393 74 395 L246 395 Q267 393 269 372 C275 300 269 160 262 62 Z';
-
-export function ProductArt({
-  name,
-  region,
-  lot,
-  stock,
-  lotSize,
-  color,
-  colorDeep,
-  animateStamp = false,
-}: Props) {
-  const uid = useId();
-  const shadeId = `${uid}-shade`;
-  const shadowId = `${uid}-shadow`;
-  const [first, ...rest] = name.split(' ');
-  const second = rest.join(' ');
+/** Foto de la bolsa con el sello del lote encima: el stock cambia en vivo, por eso el sello va en SVG. */
+export function ProductArt({ name, image, lot, stock, lotSize, animateStamp = false }: Props) {
+  const shadowId = `${useId()}-shadow`;
   const soldOut = stock === 0;
 
   return (
@@ -44,14 +27,6 @@ export function ProductArt({
       aria-label={`Bolsa de café ${name}, lote ${lot}`}
     >
       <defs>
-        <linearGradient id={shadeId} x1="0" x2="1" y1="0" y2="0">
-          <stop offset="0" stopColor="#000" stopOpacity="0.16" />
-          <stop offset="0.12" stopColor="#000" stopOpacity="0" />
-          <stop offset="0.74" stopColor="#fff" stopOpacity="0" />
-          <stop offset="0.8" stopColor="#fff" stopOpacity="0.22" />
-          <stop offset="0.86" stopColor="#fff" stopOpacity="0" />
-          <stop offset="1" stopColor="#000" stopOpacity="0.18" />
-        </linearGradient>
         <filter id={shadowId} x="-20%" y="-50%" width="140%" height="200%">
           <feGaussianBlur stdDeviation="9" />
         </filter>
@@ -67,56 +42,8 @@ export function ProductArt({
         filter={`url(#${shadowId})`}
       />
 
-      <g className={styles.pouch}>
-        <path d={BODY} fill={color} />
-        <path d={BODY} fill={`url(#${shadeId})`} />
-        <path
-          d="M62 374 Q160 364 258 374"
-          stroke="#22203a"
-          strokeOpacity="0.18"
-          strokeWidth="2"
-          fill="none"
-        />
-
-        {/* sello superior */}
-        <path d="M52 28 L268 28 L263 64 L57 64 Z" fill={colorDeep} />
-        <g stroke="#000" strokeOpacity="0.14" strokeWidth="1.5">
-          {Array.from({ length: 34 }, (_, i) => (
-            <line key={i} x1={60 + i * 6.1} y1="33" x2={60 + i * 6.1} y2="59" />
-          ))}
-        </g>
-
-        {/* válvula */}
-        <circle cx="160" cy="102" r="12" fill={colorDeep} />
-        <circle cx="160" cy="102" r="6.5" fill="none" stroke="#000" strokeOpacity="0.3" strokeWidth="1.5" />
-
-        {/* etiqueta */}
-        <rect x="80" y="142" width="160" height="200" rx="6" fill="#fbfaf6" />
-        <text x="160" y="172" textAnchor="middle" className={styles.brand}>
-          Ladera
-        </text>
-        <line x1="108" y1="184" x2="212" y2="184" stroke="#22203a" strokeOpacity="0.25" />
-        {second ? (
-          <>
-            <text x="160" y="222" textAnchor="middle" className={styles.name}>
-              {first}
-            </text>
-            <text x="160" y="254" textAnchor="middle" className={styles.name}>
-              {second}
-            </text>
-          </>
-        ) : (
-          <text x="160" y="240" textAnchor="middle" className={styles.name}>
-            {first}
-          </text>
-        )}
-        <text x="160" y="280" textAnchor="middle" className={styles.region}>
-          {region}
-        </text>
-        <text x="160" y="318" textAnchor="middle" className={styles.weight}>
-          340 g en grano
-        </text>
-      </g>
+      {/* La bolsa ocupa ~x 210–810, y 60–960 del lienzo de 1024. */}
+      <image href={image} x="-67" y="-17" width="455" height="455" />
 
       {/* sello del lote */}
       <g transform="translate(236 330) rotate(-14)">

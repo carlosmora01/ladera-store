@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 
 import { cartCount, maxAddable, quantityInCart, type CartLine } from '../../domain/cart';
-import { PROCESSES, formatAltitude, type CoffeeProcess, type Product } from '../../domain/catalog';
+import { MAX_BAGS_PER_COFFEE, PROCESSES, type CoffeeProcess, type Product } from '../../domain/catalog';
 import { DELIVERY_FEE_IN_CENTS, formatCOP } from '../../domain/money';
 import { ProductArt } from '../kit/ProductArt';
 import { StoreFooter } from '../kit/StoreFooter';
@@ -71,7 +71,7 @@ export function CatalogPage({
   const [process, setProcess] = useState<CoffeeProcess | null>(null);
   const [sort, setSort] = useState<Sort>('featured');
   const [hideSoldOut, setHideSoldOut] = useState(false);
-  const [toast, setToast] = useState<{ id: number; name: string } | null>(null);
+  const [toast, setToast] = useState<{ id: number; name: string; atLimit: boolean } | null>(null);
 
   const bought = new Set(lastPurchase?.items.map((item) => item.productId));
   const featured = products?.find((product) => product.id === FEATURED_ID && product.stock > 0) ?? null;
@@ -86,7 +86,8 @@ export function CatalogPage({
 
   function quickAdd(product: Product) {
     onQuickAdd(product.id);
-    setToast({ id: Date.now(), name: product.name });
+    const atLimit = quantityInCart(cartLines, product.id) + 1 >= MAX_BAGS_PER_COFFEE;
+    setToast({ id: Date.now(), name: product.name, atLimit });
   }
 
   const resetFilters = () => {
@@ -107,7 +108,9 @@ export function CatalogPage({
       {toast && (
         <Toast
           key={toast.id}
-          message={`Agregaste 1 bolsa de ${toast.name}.`}
+          message={`Agregaste 1 bolsa de ${toast.name}.${
+            toast.atLimit ? ` Llegaste al máximo de ${MAX_BAGS_PER_COFFEE} por café.` : ''
+          }`}
           actionLabel="Ver carrito"
           onAction={onOpenCart}
           onDone={() => {
@@ -171,12 +174,10 @@ export function CatalogPage({
               <div className={styles.featuredArt}>
                 <ProductArt
                   name={featured.name}
-                  region={`${featured.region}, ${formatAltitude(featured.altitudeMeters)}`}
+                  image={featured.image}
                   lot={featured.lot}
                   stock={featured.stock}
                   lotSize={featured.lotSize}
-                  color={featured.color}
-                  colorDeep={featured.colorDeep}
                 />
               </div>
               <div className={styles.featuredInfo}>

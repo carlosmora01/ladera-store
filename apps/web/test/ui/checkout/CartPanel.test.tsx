@@ -61,6 +61,16 @@ describe('CartPanel', () => {
     expect(within(group()).getByRole('button', { name: 'Agregar una bolsa' })).toBeDisabled();
   });
 
+  it('shows the photo of each coffee next to its line', () => {
+    const { container } = render(panel({ lines: [line(GEISHA, 2), line(PINK_BOURBON, 1)] }));
+
+    const photos = container.querySelectorAll('li img');
+    expect(photos).toHaveLength(2);
+    expect(photos[0]).toHaveAttribute('src', GEISHA.image);
+    expect(photos[1]).toHaveAttribute('src', PINK_BOURBON.image);
+    expect(photos[0]).toHaveAttribute('alt', '');
+  });
+
   it('shows each line with its price and the subtotal, from cents', () => {
     render(panel({ lines: [line(GEISHA, 2), line(PINK_BOURBON, 1)] }));
 
@@ -68,6 +78,15 @@ describe('CartPanel', () => {
     expect(screen.getByText('Subtotal, 3 bolsas').nextElementSibling).toHaveTextContent(money('260.000'));
     expect(screen.getByText('3 bolsas')).toBeInTheDocument();
     expect(screen.getByText('La tarifa base y el envío se suman en el resumen.')).toBeInTheDocument();
+  });
+
+  it('shows the per-coffee limit at 5 bags', () => {
+    const pink = { ...PINK_BOURBON, stock: 24 };
+    const { rerender } = render(panel({ lines: [line(pink, 4)] }));
+    expect(screen.queryByText(/Máximo 5 bolsas por café/)).not.toBeInTheDocument();
+
+    rerender(panel({ lines: [line(pink, 5)] }));
+    expect(screen.getByText('Máximo 5 bolsas por café')).toBeInTheDocument();
   });
 
   it('removes a line and goes to checkout', async () => {

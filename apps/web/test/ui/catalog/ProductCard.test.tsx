@@ -88,6 +88,12 @@ describe('ProductCard', () => {
     expect(screen.queryByRole('button', { name: /Agregar una bolsa/ })).not.toBeInTheDocument();
   });
 
+  it('shows the photo of the coffee', () => {
+    const { container } = render(card({ product: GEISHA }));
+
+    expect(container.querySelector('image')).toHaveAttribute('href', GEISHA.image);
+  });
+
   it('animates the stamp only after a purchase', () => {
     const { container, rerender } = render(card());
     expect(container.querySelector('.stampAnimated')).toBeNull();

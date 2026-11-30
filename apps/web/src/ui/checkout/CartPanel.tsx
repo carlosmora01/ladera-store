@@ -89,7 +89,7 @@ export function CartPanel({
                 return (
                   <li key={line.productId} className={styles.line}>
                     <div className={styles.thumb}>
-                      <PouchThumb color={product.color} colorDeep={product.colorDeep} />
+                      <img src={product.image} alt="" />
                     </div>
                     <div className={styles.lineInfo}>
                       <div className={styles.lineTop}>
@@ -105,6 +105,9 @@ export function CartPanel({
                         <p className={styles.low}>
                           {product.stock === 1 ? 'Queda 1 en el lote' : `Últimas ${product.stock} del lote`}
                         </p>
+                      )}
+                      {line.quantity >= MAX_BAGS_PER_COFFEE && (
+                        <p className={styles.limit}>Máximo {MAX_BAGS_PER_COFFEE} bolsas por café</p>
                       )}
                       <div className={styles.lineActions}>
                         <QuantityStepper

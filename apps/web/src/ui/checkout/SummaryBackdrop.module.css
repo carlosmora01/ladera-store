@@ -309,8 +309,14 @@
 
 .itemThumb {
   flex: none;
-  width: 18px;
+  width: 24px;
   height: 24px;
+}
+
+.itemThumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .retry {

@@ -51,6 +51,16 @@ select.input {
   background-size: 16px;
 }
 
+/* Lista desplegable con el estilo de la tienda (ver global.css). */
+@supports (appearance: base-select) {
+  select.input {
+    appearance: base-select;
+    /* base-select no centra el texto como el nativo */
+    display: flex;
+    align-items: center;
+  }
+}
+
 .label {
   position: absolute;
   top: 50%;

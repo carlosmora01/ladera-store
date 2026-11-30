@@ -115,6 +115,13 @@ describe('CatalogPage', () => {
     expect(screen.queryByText('Edición limitada')).not.toBeInTheDocument();
   });
 
+  it('shows the photo of the featured coffee', () => {
+    render(page());
+
+    const featured = screen.getByRole('article', { name: 'Geisha, Nariño' });
+    expect(featured.querySelector('image')).toHaveAttribute('href', GEISHA.image);
+  });
+
   it('opens the featured lot', async () => {
     const user = userEvent.setup();
     const onOpenProduct = jest.fn();
@@ -204,6 +211,17 @@ describe('CatalogPage', () => {
 
     expect(onQuickAdd).toHaveBeenCalledWith('geisha-narino');
     expect(screen.getByText('Agregaste 1 bolsa de Geisha.')).toBeInTheDocument();
+  });
+
+  it('the quick add toast says when the coffee reaches the limit of 5', async () => {
+    const user = userEvent.setup();
+    render(page({ cartLines: [{ productId: PINK_BOURBON.id, quantity: 4 }] }));
+
+    await user.click(screen.getByRole('button', { name: 'Agregar una bolsa de Pink Bourbon al carrito' }));
+
+    expect(
+      screen.getByText('Agregaste 1 bolsa de Pink Bourbon. Llegaste al máximo de 5 por café.'),
+    ).toBeInTheDocument();
   });
 
   it('blocks the quick add of a coffee already at the cart limit', () => {

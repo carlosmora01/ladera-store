@@ -7,7 +7,6 @@ import { formatCOP } from '../../domain/money';
 import type { DeliveryForm } from '../../domain/validation';
 import { BrandLogo } from '../kit/BrandLogo';
 import { cx } from '../kit/class-names';
-import { PouchThumb } from '../kit/ProductArt';
 import { StepIndicator } from '../kit/StepIndicator';
 import { useDialog } from '../kit/use-dialog';
 import styles from './SummaryBackdrop.module.css';
@@ -86,7 +85,7 @@ export function SummaryBackdrop({
                       <li key={line.productId} className={styles.item}>
                         {product && (
                           <span className={styles.itemThumb}>
-                            <PouchThumb color={product.color} colorDeep={product.colorDeep} />
+                            <img src={product.image} alt="" />
                           </span>
                         )}
                         {line.quantity} × {line.name}

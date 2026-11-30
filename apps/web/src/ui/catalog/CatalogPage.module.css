@@ -213,6 +213,16 @@
   appearance: none;
 }
 
+/* Lista desplegable con el estilo de la tienda (ver global.css). */
+@supports (appearance: base-select) {
+  .sort select {
+    appearance: base-select;
+    /* base-select no centra el texto como el nativo */
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
 .chips {
   grid-column: 1 / -1;
   display: flex;
