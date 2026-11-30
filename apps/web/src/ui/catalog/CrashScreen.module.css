@@ -1,0 +1,22 @@
+.page {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--s4);
+  min-height: 100dvh;
+  padding: var(--s6) var(--s4);
+  text-align: center;
+}
+
+.title {
+  font-size: var(--text-xl);
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+.text {
+  max-width: 34ch;
+  margin-bottom: var(--s2);
+  color: var(--ink-soft);
+}
