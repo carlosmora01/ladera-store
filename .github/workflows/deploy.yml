@@ -35,11 +35,11 @@ jobs:
       id-token: write
     env:
       DEPLOY_TARGET: ${{ inputs.stage || 'dev' }}
-      AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
-      AWS_DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
     steps:
       - name: Check variables and secrets
         env:
+          AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+          AWS_DEPLOY_ROLE_ARN: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           PAYMENT_GATEWAY_BASE_URL: ${{ secrets.PAYMENT_GATEWAY_BASE_URL }}
           PAYMENT_GATEWAY_PUBLIC_KEY: ${{ secrets.PAYMENT_GATEWAY_PUBLIC_KEY }}
           ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
@@ -84,13 +84,16 @@ jobs:
       # Credenciales de AWS
       - uses: aws-actions/configure-aws-credentials@v6
         with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: us-east-1
 
       - name: Deploy the stacks
         env:
+          AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
           PAYMENT_GATEWAY_BASE_URL: ${{ secrets.PAYMENT_GATEWAY_BASE_URL }}
           ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
+          DOMAIN_NAME: ${{ vars.DOMAIN_NAME }}
+          HOSTED_ZONE_ID: ${{ vars.HOSTED_ZONE_ID }}
         run: npm run cdk -w infra -- deploy --all --require-approval never --outputs-file cdk-outputs.json
 
       - name: Read the stack outputs
@@ -103,11 +106,13 @@ jobs:
           distribution=$(jq -er --arg stack "$web" '.[$stack].DistributionId' "$outputs")
           site=$(jq -er --arg stack "$web" '.[$stack].SiteUrl' "$outputs")
           endpoint=$(jq -er --arg stack "$api" '.[$stack].ApiEndpoint' "$outputs")
+          public_api=$(jq -r --arg stack "$api" '.[$stack].PublicApiUrl // empty' "$outputs")
           {
             echo "bucket=$bucket"
             echo "distribution_id=$distribution"
             echo "site_url=$site"
             echo "api_endpoint=$endpoint"
+            echo "public_api_url=$public_api"
           } >> "$GITHUB_OUTPUT"
 
       - name: Publish the SPA
@@ -124,11 +129,18 @@ jobs:
         env:
           SITE_URL: ${{ steps.stack.outputs.site_url }}
           API_ENDPOINT: ${{ steps.stack.outputs.api_endpoint }}
-        run: npm run smoke -w infra -- --site "$SITE_URL" --api "$API_ENDPOINT"
+          PUBLIC_API_URL: ${{ steps.stack.outputs.public_api_url }}
+          DOMAIN_NAME: ${{ vars.DOMAIN_NAME }}
+        run: |
+          args=(--site "$SITE_URL" --api "$API_ENDPOINT")
+          if [ -n "$PUBLIC_API_URL" ]; then args+=(--public-api "$PUBLIC_API_URL"); fi
+          if [ -n "$DOMAIN_NAME" ]; then args+=(--domain "$DOMAIN_NAME"); fi
+          npm run smoke -w infra -- "${args[@]}"
 
       - name: Summary
         env:
           SITE_URL: ${{ steps.stack.outputs.site_url }}
+          PUBLIC_API_URL: ${{ steps.stack.outputs.public_api_url }}
         run: |
           site="${SITE_URL%/}"
           {
@@ -136,5 +148,6 @@ jobs:
             echo
             echo "- Tienda: $site"
             echo "- API: $site/api/v1"
+            if [ -n "$PUBLIC_API_URL" ]; then echo "- API pública: ${PUBLIC_API_URL%/}/api/v1"; fi
             echo "- OpenAPI: $site/openapi.json"
           } >> "$GITHUB_STEP_SUMMARY"

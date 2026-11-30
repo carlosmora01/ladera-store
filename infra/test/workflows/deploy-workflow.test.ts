@@ -62,11 +62,32 @@ function ifExpression(): string {
 describe('deploy.yml', () => {
   it('deploys with OIDC and never with access keys', () => {
     expect(workflow).toContain('id-token: write');
-    expect(workflow).toContain('role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}');
+    expect(workflow).toContain('role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}');
     expect(workflow).not.toMatch(/aws-access-key-id/i);
     expect(workflow).not.toMatch(/AWS_ACCESS_KEY_ID/);
     expect(workflow).not.toMatch(/AWS_SECRET_ACCESS_KEY/);
-    expect(workflow).not.toMatch(/secrets\.AWS_/);
+    expect(workflow).not.toMatch(/secrets\.AWS_(ACCESS|SECRET|SESSION)/);
+  });
+
+  it('deploy workflow reads the account and role from secrets and passes the domain variables', () => {
+    for (const name of ['AWS_ACCOUNT_ID', 'AWS_DEPLOY_ROLE_ARN']) {
+      expect(workflow).toContain(`${name}: \${{ secrets.${name} }}`);
+      expect(workflow).not.toContain(`vars.${name}`);
+    }
+    const deploy = stepRunning('npm run cdk -w infra');
+    expect(deploy).toContain('AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}');
+    expect(deploy).toContain('DOMAIN_NAME: ${{ vars.DOMAIN_NAME }}');
+    expect(deploy).toContain('HOSTED_ZONE_ID: ${{ vars.HOSTED_ZONE_ID }}');
+    for (const name of ['DOMAIN_NAME', 'HOSTED_ZONE_ID']) {
+      expect(workflow).not.toContain(`secrets.${name}`);
+    }
+
+    const smoke = stepRunning('npm run smoke -w infra');
+    expect(smoke).toContain('PUBLIC_API_URL: ${{ steps.stack.outputs.public_api_url }}');
+    expect(smoke).toContain('DOMAIN_NAME: ${{ vars.DOMAIN_NAME }}');
+    expect(smoke).toContain('args+=(--public-api "$PUBLIC_API_URL")');
+    expect(smoke).toContain('args+=(--domain "$DOMAIN_NAME")');
+    expect(stepRunning('jq -er')).toContain('.PublicApiUrl // empty');
   });
 
   it('never runs on pull_request_target', () => {
@@ -180,7 +201,8 @@ describe('deploy.yml', () => {
       'npm run cdk -w infra -- deploy --all --require-approval never --outputs-file cdk-outputs.json',
       'jq -er',
       'aws s3 sync apps/web/dist/assets',
-      'npm run smoke -w infra -- --site "$SITE_URL" --api "$API_ENDPOINT"',
+      'args=(--site "$SITE_URL" --api "$API_ENDPOINT")',
+      'npm run smoke -w infra -- "${args[@]}"',
       'GITHUB_STEP_SUMMARY',
     );
     expect(workflow).toContain('ladera-store-${DEPLOY_TARGET}-web');
