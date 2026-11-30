@@ -86,6 +86,29 @@ describe('setLineQuantity and removeLine', () => {
     expect(setLineQuantity(lines, PINK, -1, 24)).toEqual([{ productId: SIDRA_ID, quantity: 1 }]);
     expect(removeLine(lines, SIDRA_ID)).toEqual([{ productId: PINK, quantity: 2 }]);
   });
+
+  it('treats NaN and infinite quantities as zero', () => {
+    const withoutPink = [{ productId: SIDRA_ID, quantity: 1 }];
+    expect(setLineQuantity(lines, PINK, Number.NaN, 24)).toEqual(withoutPink);
+    expect(setLineQuantity(lines, PINK, Number.POSITIVE_INFINITY, 24)).toEqual(withoutPink);
+    expect(setLineQuantity(lines, PINK, Number.NEGATIVE_INFINITY, 24)).toEqual(withoutPink);
+  });
+
+  it('floors a quantity that is not an integer', () => {
+    expect(setLineQuantity(lines, PINK, 2.9, 24)).toEqual([
+      { productId: PINK, quantity: 2 },
+      { productId: SIDRA_ID, quantity: 1 },
+    ]);
+    expect(setLineQuantity([], PINK, 0.9, 24)).toEqual([]);
+  });
+
+  it('keeps the line when what is added is not a number', () => {
+    expect(addToCart(lines, PINK, Number.NaN, 24)).toEqual(lines);
+    expect(addToCart(lines, PINK, 1.8, 24)).toEqual([
+      { productId: PINK, quantity: 3 },
+      { productId: SIDRA_ID, quantity: 1 },
+    ]);
+  });
 });
 
 describe('counting', () => {
@@ -194,6 +217,21 @@ describe('reconcileWithStock and describeAdjustments', () => {
     expect(describeAdjustments([{ productId: PINK, name: 'Pink Bourbon', from: 5, to: 3 }])).toBe(
       'Ajustamos tu pedido: de Pink Bourbon solo quedan 3 bolsas.',
     );
+  });
+
+  it('capitalizes every sentence after the first one', () => {
+    expect(
+      describeAdjustments([
+        { productId: PINK, name: 'Pink Bourbon', from: 2, to: 0 },
+        { productId: GEISHA_ID, name: 'Geisha', from: 3, to: 1 },
+      ]),
+    ).toBe('Ajustamos tu pedido: Pink Bourbon se agotó. De Geisha solo queda 1 bolsa.');
+    expect(
+      describeAdjustments([
+        { productId: GEISHA_ID, name: 'Geisha', from: 3, to: 1 },
+        { productId: PINK, name: 'Pink Bourbon', from: 5, to: 3 },
+      ]),
+    ).toBe('Ajustamos tu pedido: de Geisha solo queda 1 bolsa. De Pink Bourbon solo quedan 3 bolsas.');
   });
 });
 

@@ -1,4 +1,5 @@
 import { detectBrand, isExpired, onlyDigits, parseExpiry, passesLuhn } from './card';
+import { REGIONS } from './places';
 
 export interface CardForm {
   number: string;
@@ -96,7 +97,7 @@ export function validateDelivery(delivery: DeliveryForm): Errors<DeliveryForm> {
     errors.city = tooLongMessage(FIELD_MAX_LENGTH.city);
   }
 
-  if (!delivery.region) {
+  if (!REGIONS.includes(delivery.region)) {
     errors.region = 'Elige un departamento.';
   }
 

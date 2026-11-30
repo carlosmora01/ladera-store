@@ -8,29 +8,40 @@ export async function fetchJson(
   url: string,
   init: RequestInit & { timeoutMs: number },
 ): Promise<{ status: number; headers: Headers; body: unknown }> {
-  const { timeoutMs, ...requestInit } = init;
+  const { timeoutMs, signal: callerSignal, ...requestInit } = init;
   const controller = new AbortController();
-  // Solo el temporizador aborta esta señal.
+  const timeout = { reached: false };
   const timer = setTimeout(() => {
+    timeout.reached = true;
     controller.abort();
   }, timeoutMs);
+  const failureReason = (fallback: 'network' | 'invalid-response'): ConnectionError['reason'] => {
+    if (!controller.signal.aborted) return fallback;
+    return timeout.reached ? 'timeout' : 'network';
+  };
+  const abortWithCaller = () => {
+    controller.abort();
+  };
+  if (callerSignal?.aborted) abortWithCaller();
+  callerSignal?.addEventListener('abort', abortWithCaller, { once: true });
 
   try {
     let response: Response;
     try {
       response = await fetchFn(url, { ...requestInit, signal: controller.signal });
     } catch {
-      throw new ConnectionError(controller.signal.aborted ? 'timeout' : 'network');
+      throw new ConnectionError(failureReason('network'));
     }
 
     let body: unknown;
     try {
       body = await response.json();
     } catch {
-      throw new ConnectionError(controller.signal.aborted ? 'timeout' : 'invalid-response');
+      throw new ConnectionError(failureReason('invalid-response'));
     }
     return { status: response.status, headers: response.headers, body };
   } finally {
     clearTimeout(timer);
+    callerSignal?.removeEventListener('abort', abortWithCaller);
   }
 }
