@@ -1,5 +1,4 @@
-// Dinero en centavos de COP, siempre entero y no negativo: así no hay errores de coma flotante. Un
-// monto inválido es un error de programación (RangeError), no un error de negocio.
+// Dinero en centavos de COP, entero y no negativo; un monto inválido lanza RangeError.
 
 export class Money {
   static readonly zero = new Money(0);

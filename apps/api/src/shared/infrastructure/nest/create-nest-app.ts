@@ -16,9 +16,9 @@ import { buildOpenApiDocument } from './openapi.document.js';
 
 const REQUEST_ID_HEADER = 'x-request-id';
 const BODY_LIMIT_BYTES = 16_384;
-// Un id del cliente se acepta solo si es corto y de caracteres seguros: va a los logs y a la respuesta.
+// Un `x-request-id` del cliente se acepta si es corto y de caracteres seguros.
 const SAFE_REQUEST_ID = /^[\w.:-]{1,128}$/;
-// La interfaz de Swagger solo se sirve en local; en AWS el documento OpenAPI se publica como archivo.
+// La interfaz de Swagger.
 const SWAGGER_PATH = 'api/docs';
 
 type ModuleImport = NonNullable<ModuleMetadata['imports']>[number];
@@ -29,7 +29,7 @@ export interface CreateNestAppOptions {
   swagger: boolean;
   // Lo usan el filtro global de errores y el registro de cada petición.
   logger: Logger;
-  // Con secreto, toda ruta exige `x-origin-verify` con ese valor; sin él (local), no se pide.
+  // Con secreto, toda ruta exige `x-origin-verify` con ese valor.
   originVerifySecret?: string;
 }
 
@@ -73,8 +73,7 @@ export async function createNestApp(options: CreateNestAppOptions): Promise<Nest
     genReqId: generateRequestId,
     frameworkErrors: frameworkErrors(options.logger),
   });
-  // `abortOnError: false`: un error al armar la app rechaza la promesa en vez de llamar a `process.exit`.
-  // Nest 12 declara sus opciones como clase, pero solo tienen campos opcionales: un literal es válido.
+  // `abortOnError: false` rechaza la promesa en vez de llamar a `process.exit`.
   // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment
   const app = await NestFactory.create<NestFastifyApplication>({ module: RootModule, imports }, adapter, {
     logger: false,

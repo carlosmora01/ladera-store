@@ -189,7 +189,7 @@ export function toIdempotencyItem(input: {
   };
 }
 
-/** La clave guardada, o `null` si ya venció: el TTL de DynamoDB tarda en borrarla. */
+/** La clave guardada, o `null` si ya venció. */
 export function fromIdempotencyItem(
   raw: unknown,
   now: Date,

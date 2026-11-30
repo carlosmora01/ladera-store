@@ -10,9 +10,7 @@ interface Wording {
   readonly message: string;
 }
 
-// Fastify falla por su cuenta antes de elegir una ruta: URL con un `%` mal escapado o un parámetro de ruta
-// demasiado largo. Ahí no corren ni los hooks ni los filtros de Nest. Los textos son fijos: el mensaje
-// original repite la ruta recibida.
+// Fallas de Fastify antes de elegir una ruta: URL mal escapada o parámetro demasiado largo.
 const BY_CODE: Readonly<Record<string, Wording>> = {
   FST_ERR_BAD_URL: { status: 400, code: 'BAD_URL', message: 'The request URL is not valid.' },
   FST_ERR_MAX_PARAM_LENGTH: { status: 414, code: 'URI_TOO_LONG', message: 'The request URL is too long.' },
@@ -23,10 +21,7 @@ const INTERNAL: Wording = {
   message: 'Something went wrong. Try again later.',
 };
 
-/**
- * Opción `frameworkErrors` de Fastify: responde con la misma forma de error que el filtro global, con el
- * `requestId` y la cabecera `x-request-id`, y deja la línea de registro de la petición (`unmatched`).
- */
+/** Opción `frameworkErrors` de Fastify: responde con el mismo sobre de error que el filtro global. */
 export function frameworkErrors(
   logger: Logger,
 ): (error: FastifyError, request: FastifyRequest, reply: FastifyReply) => void {

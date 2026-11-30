@@ -34,7 +34,7 @@ function buildAppConfig(vars: EnvVariables, invalid: string[]): AppConfig {
   const live = vars.PAYMENT_GATEWAY_MODE === 'live';
   const awsAdapters = vars.ADAPTERS === 'aws';
 
-  // Con DynamoDB de verdad, una región o tabla por omisión apuntaría a un lugar que nadie eligió.
+  // Con DynamoDB real, la región y la tabla son obligatorias.
   const region = awsAdapters
     ? required('AWS_REGION', vars.AWS_REGION)
     : (vars.AWS_REGION ?? DEFAULT_AWS_REGION);
@@ -45,7 +45,7 @@ function buildAppConfig(vars: EnvVariables, invalid: string[]): AppConfig {
     ? required('PAYMENT_GATEWAY_BASE_URL', vars.PAYMENT_GATEWAY_BASE_URL)
     : vars.PAYMENT_GATEWAY_BASE_URL;
 
-  // En producción no hay datos en memoria ni pasarela falsa: los valores de la falsa son públicos.
+  // En producción, solo DynamoDB y la pasarela real.
   if (vars.STAGE === 'prod' && !awsAdapters) invalid.push('ADAPTERS');
   if (vars.STAGE === 'prod' && !live) invalid.push('PAYMENT_GATEWAY_MODE');
   if (vars.STAGE !== 'prod' && vars.PAYMENT_GATEWAY_ENVIRONMENT === 'prod')
@@ -110,10 +110,7 @@ function buildAppConfig(vars: EnvVariables, invalid: string[]): AppConfig {
   };
 }
 
-/**
- * Lee y valida la configuración. Es el único lugar que interpreta el entorno: quien arranca el API le pasa
- * `process.env` y el resto del código recibe el `AppConfig` ya armado.
- */
+/** Lee y valida la configuración a partir de `process.env`; es el único lugar que interpreta el entorno. */
 export function loadAppConfig(env: Readonly<Record<string, string | undefined>>): AppConfig {
   const parsed = envSchema.safeParse(env);
   if (!parsed.success) throw new InvalidConfigError(variablesOf(parsed.error));

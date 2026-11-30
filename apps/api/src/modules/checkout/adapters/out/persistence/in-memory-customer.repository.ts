@@ -8,7 +8,7 @@ import type {
 import { customerKey, flatKey } from './checkout.keys.js';
 import { mergeCustomerItem, toCustomerItem } from './customer.item-mapper.js';
 
-/** Guarda los mismos ítems que DynamoDB en un `Map` que se puede inspeccionar. */
+/** Los mismos ítems que DynamoDB, en un `Map`. */
 export class InMemoryCustomerRepository implements CustomerRepository {
   constructor(private readonly store: Map<string, Item> = new Map()) {}
 

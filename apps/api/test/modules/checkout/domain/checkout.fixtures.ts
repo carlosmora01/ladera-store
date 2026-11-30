@@ -1,5 +1,4 @@
-// Datos de prueba del dominio de checkout: el catálogo del mockup (precios en centavos) y atajos para
-// armar pedidos y transacciones en el estado que pida cada prueba.
+// Datos de prueba del dominio de checkout: el catálogo en centavos y atajos para armar pedidos y transacciones.
 import { CustomerContact } from '../../../../src/modules/checkout/domain/customer-contact.value-object.js';
 import { OrderLine } from '../../../../src/modules/checkout/domain/order-line.value-object.js';
 import { Quote, type CatalogItem } from '../../../../src/modules/checkout/domain/quote.value-object.js';

@@ -24,8 +24,7 @@ const STATUS_BY_KIND: Readonly<Record<DomainErrorKind, number>> = {
   unprocessable: 422,
 };
 
-// Errores del propio Nest y de Fastify: el código y el texto son fijos, nunca el mensaje original, que
-// puede traer rutas, direcciones internas o piezas del cuerpo.
+// Los errores de Nest y de Fastify llevan un código y un texto fijos.
 const WORDING_BY_STATUS: Readonly<Record<number, Wording>> = {
   400: { code: 'BAD_REQUEST', message: 'The request is not valid.' },
   401: { code: 'UNAUTHORIZED', message: 'Authentication is required.' },
@@ -79,10 +78,7 @@ function translate(exception: unknown): Translation {
   return INTERNAL;
 }
 
-/**
- * Filtro global: toda falla sale con la misma forma, `{ error: { code, message, details?, requestId } }`.
- * Un error de negocio se traduce por su `kind`; lo inesperado responde 500 genérico y su detalle va al log.
- */
+/** Filtro global: toda falla sale como `{ error: { code, message, details?, requestId } }`. */
 @Catch()
 export class DomainErrorFilter implements ExceptionFilter {
   constructor(private readonly logger: Logger) {}

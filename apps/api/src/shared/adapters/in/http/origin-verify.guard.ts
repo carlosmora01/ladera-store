@@ -5,7 +5,7 @@ import type { Hasher } from '../../../application/ports/hasher.port.js';
 
 export const ORIGIN_VERIFY_HEADER = 'x-origin-verify';
 
-/** Deja pasar solo lo que trae el secreto de origen en `x-origin-verify`: así el API solo se alcanza por CloudFront. */
+/** Deja pasar solo lo que trae el secreto de origen en `x-origin-verify`. */
 export class OriginVerifyGuard implements CanActivate {
   constructor(
     private readonly secret: string,

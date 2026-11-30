@@ -1,5 +1,4 @@
-// Puerto de registro: mensajes con contexto estructurado. El adaptador decide el formato y qué campos
-// se ocultan; quien registra no manda datos personales a propósito.
+// Puerto de registro: mensajes con contexto estructurado; el adaptador oculta los campos sensibles.
 
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 

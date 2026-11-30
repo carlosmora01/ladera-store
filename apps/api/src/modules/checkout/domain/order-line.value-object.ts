@@ -1,5 +1,4 @@
-// Una línea del pedido: un café y cuántas bolsas, de 1 a MAX_BAGS_PER_COFFEE. Es un objeto de valor de solo
-// datos: un `interface` con una fábrica del mismo nombre que valida.
+// Una línea del pedido: un café y de 1 a MAX_BAGS_PER_COFFEE bolsas.
 import { err, ok, type Result } from '../../../shared/domain/result.js';
 import { MAX_BAGS_PER_COFFEE } from './checkout.constants.js';
 import { invalidOrder, type InvalidOrder } from './checkout.errors.js';

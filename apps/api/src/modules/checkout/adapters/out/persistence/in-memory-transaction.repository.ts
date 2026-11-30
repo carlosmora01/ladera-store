@@ -37,7 +37,7 @@ import {
   toTransactionItem,
 } from './transaction.item-mapper.js';
 
-/** Guarda los mismos ítems que DynamoDB, con las mismas condiciones, en un `Map` que se puede inspeccionar. */
+/** Los mismos ítems y condiciones que DynamoDB, en un `Map`. */
 export class InMemoryTransactionRepository implements TransactionRepository {
   constructor(private readonly store: Map<string, Item> = new Map()) {}
 
@@ -57,7 +57,7 @@ export class InMemoryTransactionRepository implements TransactionRepository {
       referenceKey(snapshot.reference),
       toReferenceItem(snapshot.reference, snapshot.id),
     );
-    // Una clave vencida (el TTL de DynamoDB tarda en borrarla) se puede volver a usar.
+    // Una clave vencida se puede volver a usar.
     this.stageCreate(
       memory,
       TRANSACTION_WRITE_TAGS.idempotency,

@@ -1,7 +1,4 @@
-// La transacción de un pedido: nace PENDING con la cotización congelada y se resuelve a un estado final
-// según lo que diga la pasarela. Es inmutable: cada cambio devuelve una transacción nueva y sube la
-// `version`, que es la que condiciona la escritura frente a la concurrencia (empieza en 1). Además lleva
-// la cuenta del stock (`stockReserved`) para devolver solo las bolsas que de verdad tiene apartadas.
+// La transacción de un pedido: inmutable, cada cambio devuelve una nueva con `version + 1`.
 import { err, ok, type Result } from '../../../shared/domain/result.js';
 import { INSTALLMENTS } from './checkout.constants.js';
 import { invalidOrder, type InvalidOrder, type InvalidTransition } from './checkout.errors.js';
@@ -116,7 +113,7 @@ export class Transaction {
     );
   }
 
-  /** Reconstruye una transacción guardada. Una referencia que no es válida es un dato corrupto: lanza. */
+  /** Reconstruye una transacción guardada; lanza si su referencia no es válida. */
   static restore(snapshot: TransactionSnapshot): Transaction {
     const reference = Reference.parse(snapshot.reference);
     if (!reference.ok) {
@@ -171,11 +168,7 @@ export class Transaction {
     return ok({ kind: 'changed', transaction, effects: decision.value.effects });
   }
 
-  /**
-   * Anota que el stock que pedía un APPROVED tardío no se pudo volver a apartar (la entrega queda ON_HOLD).
-   * Corrige el resultado de `settle` antes de escribirlo: es la misma escritura, así que NO sube la
-   * versión (`settle` ya la subió) y solo es válido sobre una transacción que todavía no se guardó.
-   */
+  /** Marca que no se pudo apartar el stock de un APPROVED tardío; no sube la versión (la subió `settle`). */
   withStockOnHold(now: Date): Transaction {
     if (!this.state.stockReserved) return this;
     return new Transaction({ ...this.state, stockReserved: false, updatedAt: new Date(now) });
@@ -262,7 +255,7 @@ export class Transaction {
   }
 }
 
-// Se copian solo los cuatro campos: lo que traiga de más quien llama no entra a la transacción.
+// Copia solo los cuatro campos del cliente.
 function pickCustomer(customer: TransactionCustomer): TransactionCustomer {
   return {
     customerId: customer.customerId,

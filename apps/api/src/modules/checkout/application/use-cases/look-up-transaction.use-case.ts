@@ -5,7 +5,7 @@ import { Reference } from '../../domain/reference.value-object.js';
 import type { StoredTransaction, TransactionRepository } from '../ports/transaction-repository.port.js';
 import { toOwnerTransactionView, type OwnerTransactionView } from '../views/transaction.view.js';
 
-/** «Mi pedido»: con la referencia y el correo se ve todo; un correo que no coincide responde como una referencia que no existe. */
+/** «Mi pedido»: por referencia y correo; un correo que no coincide responde como una referencia que no existe. */
 export class LookUpTransaction {
   constructor(private readonly transactions: TransactionRepository) {}
 

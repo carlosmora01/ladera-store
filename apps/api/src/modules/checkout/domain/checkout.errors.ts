@@ -1,5 +1,4 @@
-// Errores de negocio de checkout: valores que viajan por el carril Err. Los mensajes van en inglés (los
-// lee quien programa contra el API); la SPA muestra su propio texto según el `code`.
+// Errores de negocio de checkout; los mensajes van en inglés.
 import { domainError, type DomainError } from '../../../shared/domain/domain-error.js';
 
 export type InvalidOrder = DomainError<'INVALID_ORDER'>;

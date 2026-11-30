@@ -1,6 +1,4 @@
-// Result (Railway Oriented Programming): los casos de uso encadenan pasos y el primer error corta el
-// resto. Solo los `Err` devueltos viajan por el carril de error; una excepción es un fallo de
-// infraestructura y se propaga como rechazo de la promesa, nunca se convierte en `Err`.
+// Result: el primer `Err` corta la cadena; una excepción es una falla de infraestructura y no se vuelve `Err`.
 
 export interface Ok<T> {
   readonly ok: true;

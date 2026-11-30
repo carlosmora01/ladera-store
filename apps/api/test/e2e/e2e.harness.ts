@@ -27,11 +27,7 @@ export interface Api {
   charges(): number;
 }
 
-/**
- * La app completa en memoria: el catálogo real, el reloj fijo y la pasarela falsa, que decide por los
- * últimos cuatro dígitos del token: `4242` aprueba, `1111` rechaza, `0002` tarda 45 s y cualquier otro
- * termina en error.
- */
+/** La app completa en memoria, con el reloj fijo y la pasarela falsa (`4242` aprueba, `1111` rechaza, `0002` tarda 45 s). */
 export async function startApi(
   options: { originVerifySecret?: string; env?: Record<string, string | undefined> } = {},
 ): Promise<Api> {

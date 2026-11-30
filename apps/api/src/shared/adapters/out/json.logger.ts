@@ -3,10 +3,8 @@ import type { LogContext, LogLevel, Logger } from '../../application/ports/logge
 const REDACTED = '[redacted]';
 const CIRCULAR = '[circular]';
 
-// Campos que nunca se escriben: datos personales del cliente y secretos. La clave se normaliza (minúsculas,
-// sin `_` ni `-`) y se oculta si es uno de estos nombres o termina en él: `customer_email`, `x-api-key`,
-// `acceptanceToken` o `Set-Cookie` caen igual que `email`, `apikey`, `token` o `cookie`. El valor se oculta
-// sea cual sea su forma.
+// Campos que nunca se escriben: datos personales y secretos. Se compara la clave en minúsculas y sin `_` ni `-`,
+// completa o por su final (`customer_email`, `acceptanceToken`).
 const SENSITIVE_SUFFIXES: readonly string[] = [
   'email',
   'fullname',

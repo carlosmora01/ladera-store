@@ -63,7 +63,7 @@ export class DynamoTransactionRepository implements TransactionRepository {
       condition: NOT_EXISTS,
       tag: TRANSACTION_WRITE_TAGS.reference,
     });
-    // El TTL de DynamoDB tarda en borrar: una clave vencida se puede volver a usar.
+    // Una clave vencida se puede volver a usar.
     dynamo.put(toIdempotencyItem({ ...idempotency, transactionId: snapshot.id }), {
       condition: {
         expression: 'attribute_not_exists(#pk) OR #expiresAt <= :now',

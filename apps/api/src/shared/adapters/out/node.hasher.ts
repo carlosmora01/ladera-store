@@ -10,7 +10,7 @@ export class NodeHasher implements Hasher {
   safeEqual(a: string, b: string): boolean {
     const left = Buffer.from(a, 'utf8');
     const right = Buffer.from(b, 'utf8');
-    // `timingSafeEqual` exige la misma longitud en bytes; que la longitud difiera no es un secreto.
+    // `timingSafeEqual` pide la misma longitud en bytes.
     return left.length === right.length && timingSafeEqual(left, right);
   }
 }

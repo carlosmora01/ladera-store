@@ -1,18 +1,11 @@
-// La política de resolución de una transacción: qué paso es válido y qué efectos trae. Es una función
-// pura; `Transaction.settle` la usa y aplica el resultado.
+// Qué paso es válido y qué efectos trae; `Transaction.settle` aplica el resultado.
 //
 //   PENDING ─ approved ─▶ APPROVED ─ voided ─▶ VOIDED
 //      ├───── declined ─▶ DECLINED
 //      ├───── error ────▶ ERROR
 //      └───── voided ───▶ VOIDED
 //
-// Los estados finales que informa la pasarela (`closedBy: 'gateway'`) son definitivos. La tienda solo
-// cierra como ERROR (`closedBy: 'store'`), y ese cierre siempre se puede corregir: lo que la pasarela
-// informe después lo reemplaza y pasa a ser definitivo. Si es un APPROVED, además se vuelve a apartar el
-// stock y nace la entrega.
-//
-// El stock se devuelve solo si está apartado (`stockReserved`): un APPROVED tardío sin stock deja la
-// entrega en espera y, si luego se anula, no hay bolsas que devolver.
+// La tienda solo cierra como ERROR y lo que la pasarela informe después reemplaza ese cierre.
 import { err, ok, type Result } from '../../../shared/domain/result.js';
 import { invalidTransition, type InvalidTransition } from './checkout.errors.js';
 
@@ -62,7 +55,7 @@ function changed(
   effects: Partial<SettlementEffects>,
 ): Result<SettlementDecision, InvalidTransition> {
   const all = { ...NO_EFFECTS, ...effects };
-  // Quien devuelve el stock ya no lo tiene apartado; quien lo vuelve a apartar, sí.
+  // Devolver el stock lo desmarca; volver a apartarlo lo marca.
   const stockReserved = all.reReserveStock || (current.stockReserved && !all.releaseStock);
   return ok({ kind: 'changed', effects: all, stockReserved });
 }
@@ -73,14 +66,13 @@ export function decideSettlement(
 ): Result<SettlementDecision, InvalidTransition> {
   const closedByStore = current.closedBy === 'store';
 
-  // Repetir el estado no cambia nada, salvo que la pasarela confirme un cierre que había decidido la tienda:
-  // ese cierre pasa a ser de la pasarela y, desde ahí, definitivo.
+  // Repetir el estado no cambia nada, salvo la pasarela sobre un cierre de la tienda.
   if (outcome.status === current.status && !(closedByStore && outcome.closedBy === 'gateway')) {
     return ok({ kind: 'unchanged' });
   }
 
   const invalid = err(invalidTransition(current.status, outcome.status));
-  // La tienda no inventa estados de la pasarela: solo puede cerrar como ERROR.
+  // La tienda solo cierra como ERROR.
   if (outcome.closedBy === 'store' && outcome.status !== 'ERROR') return invalid;
 
   if (current.status === 'PENDING') {
@@ -93,12 +85,12 @@ export function decideSettlement(
       ? changed(current, { cancelDelivery: true, releaseStock: current.stockReserved })
       : invalid;
   }
-  // Un estado final de la pasarela es definitivo; solo se corrige un cierre de la tienda.
+  // Un estado final de la pasarela es definitivo.
   if (!closedByStore) return invalid;
-  // Un APPROVED tardío gana: el stock se devolvió al cerrar, hay que volver a apartarlo.
+  // Un APPROVED tardío vuelve a apartar el stock y crea la entrega.
   if (outcome.status === 'APPROVED') {
     return changed(current, { createDelivery: true, reReserveStock: true });
   }
-  // DECLINED, VOIDED o ERROR de la pasarela: la tienda ya había devuelto el stock, no hay nada que hacer.
+  // Cualquier otro estado de la pasarela corrige el cierre sin efectos.
   return changed(current, {});
 }

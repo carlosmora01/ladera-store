@@ -150,7 +150,7 @@ export class DynamoWriteBatch implements WriteBatch {
       throw new Error('A conditional write needs a tag: it names the conflict when the condition fails.');
     if (this.writes.length === MAX_WRITES)
       throw new Error(`A write batch holds at most ${String(MAX_WRITES)} writes (TransactWriteItems limit).`);
-    // El mensaje no lleva la llave: puede contener el correo del cliente.
+    // El mensaje lleva la etiqueta, no la llave.
     const id = JSON.stringify([key[TABLE.pk], key[TABLE.sk]]);
     if (this.keys.has(id))
       throw new Error(`A write batch cannot touch the same key twice (tag: ${options.tag ?? 'none'}).`);

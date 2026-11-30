@@ -1,5 +1,4 @@
-// A dónde se entrega. Es un objeto de valor de solo datos, como CustomerContact. La ciudad es texto libre
-// (2 a 60 caracteres) y el departamento tiene que ser uno de la lista oficial.
+// A dónde se entrega: la ciudad de 2 a 60 caracteres y el departamento de la lista oficial.
 import { err, ok, type Result } from '../../../shared/domain/result.js';
 import { invalidOrder, type InvalidOrder } from './checkout.errors.js';
 import { isColombiaRegion } from './colombia-regions.js';

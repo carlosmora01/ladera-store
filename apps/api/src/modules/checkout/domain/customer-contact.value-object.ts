@@ -1,9 +1,8 @@
-// Datos de contacto de quien compra. Es un objeto de valor de solo datos (un `interface` con una fábrica del
-// mismo nombre que valida), para poder extenderlo con el `customerId`: `CustomerContact & { customerId }`.
+// Datos de contacto: un `interface` y una fábrica del mismo nombre que valida.
 import { err, ok, type Result } from '../../../shared/domain/result.js';
 import { invalidOrder, type InvalidOrder } from './checkout.errors.js';
 
-// Algo, una arroba, un dominio sin puntos seguidos y al menos un punto: lo demás lo decide el correo real.
+// Algo@dominio.tld, sin puntos seguidos en el dominio.
 const EMAIL = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 // Celular colombiano: 10 dígitos, el primero un 3.
 const COLOMBIAN_MOBILE = /^3\d{9}$/;

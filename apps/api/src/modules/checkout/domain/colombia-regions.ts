@@ -1,5 +1,4 @@
-// Los 32 departamentos de Colombia y Bogotá D. C., con sus nombres oficiales y tildes. La comparación es
-// exacta: la SPA envía estos mismos nombres.
+// Los 32 departamentos de Colombia y Bogotá D. C., con sus nombres oficiales; se compara exacto.
 export const COLOMBIA_REGIONS: readonly string[] = [
   'Amazonas',
   'Antioquia',

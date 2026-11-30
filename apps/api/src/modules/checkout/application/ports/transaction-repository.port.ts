@@ -51,6 +51,6 @@ export interface TransactionRepository {
   findIdempotency(key: string, now: Date): Promise<{ requestHash: string; transactionId: string } | null>;
   /** Concede la consulta a la pasarela si pasó `minIntervalMs` desde la última concedida. */
   claimGatewayCheck(id: string, now: Date, minIntervalMs: number): Promise<boolean>;
-  /** Las pendientes creadas antes de `createdBefore`, de la más vieja a la más nueva, a partir de la que sigue a `after`. */
+  /** Las pendientes creadas antes de `createdBefore`, de la más vieja a la más nueva, después de `after`. */
   listPending(createdBefore: Date, limit: number, after?: PendingCursor): Promise<Transaction[]>;
 }

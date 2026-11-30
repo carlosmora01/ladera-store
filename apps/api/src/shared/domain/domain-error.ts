@@ -1,5 +1,4 @@
-// Error de negocio como dato: viaja por el carril `Err` del Result. El adaptador HTTP lo traduce a un
-// estado según `kind`; el `code` es estable y lo consume el cliente.
+// Un error de negocio como dato: viaja por el carril `Err`; `code` es estable y `kind` decide el estado HTTP.
 
 export type DomainErrorKind = 'validation' | 'not_found' | 'conflict' | 'unprocessable' | 'unauthorized';
 

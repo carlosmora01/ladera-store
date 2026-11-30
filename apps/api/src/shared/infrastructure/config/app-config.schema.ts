@@ -21,8 +21,7 @@ export const DEFAULT_PORT = 3000;
 export const DEFAULT_AWS_REGION = 'us-east-1';
 export const DEFAULT_TABLE_NAME = 'ladera-store-local';
 
-// Con la pasarela falsa no hay llaves reales: estos valores sirven para firmar y verificar en local.
-// `loadAppConfig` no los admite en la etapa `prod`.
+// Secretos de la pasarela falsa; `loadAppConfig` no los admite en `prod`.
 export const FAKE_GATEWAY_SECRETS = {
   privateKey: 'fake-gateway-private-key',
   integritySecret: 'fake-gateway-integrity-secret',
@@ -39,7 +38,7 @@ function choice<const V extends readonly [string, ...string[]]>(values: V, fallb
   return z.preprocess(blankToUndefined, z.enum(values).default(fallback));
 }
 
-// A diferencia del resto, un PORT vacío o no numérico es un error: nunca se convierte en 0 ni NaN.
+// Un PORT vacío o no numérico es un error.
 const port = z
   .string()
   .regex(/^\d{1,5}$/)

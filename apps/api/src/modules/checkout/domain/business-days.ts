@@ -1,6 +1,4 @@
-// Días hábiles en hora de Colombia: lunes a viernes, sin festivos. Colombia está en UTC−5 todo el año
-// (no hay horario de verano), así que alcanza con correr el reloj cinco horas para saber qué día es allá:
-// un instante cerca de la medianoche UTC todavía pertenece al día anterior.
+// Días hábiles en hora de Colombia (UTC−5 fijo): lunes a viernes, sin festivos.
 
 const COLOMBIA_OFFSET_MS = -5 * 60 * 60 * 1_000;
 const DAY_MS = 24 * 60 * 60 * 1_000;

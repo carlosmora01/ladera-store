@@ -1,6 +1,4 @@
-// La entrega de un pedido pagado. Nace con la aprobación del pago, con una ventana estimada de 2 a 4 días
-// hábiles; `ON_HOLD` es la entrega de un pago aprobado sin stock, que una persona resuelve. El backend solo
-// produce PREPARING, ON_HOLD y CANCELLED: SHIPPED y DELIVERED existen en el contrato para el seguimiento.
+// La entrega de un pedido pagado, con una ventana estimada de 2 a 4 días hábiles.
 import { addBusinessDays } from './business-days.js';
 import { DELIVERY_WINDOW } from './checkout.constants.js';
 import type { ShippingAddress } from './shipping-address.value-object.js';
@@ -71,7 +69,7 @@ export class Delivery {
   }
 }
 
-// Las fechas se copian para que nadie fuera de la entrega pueda cambiarlas.
+// Copia las fechas.
 function copyOf(snapshot: DeliverySnapshot): DeliverySnapshot {
   return {
     ...snapshot,

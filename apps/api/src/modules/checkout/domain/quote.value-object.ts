@@ -1,6 +1,4 @@
-// La cotización de un pedido: cada línea con su precio, las bolsas, el monto de los productos, la tarifa
-// base y el envío (una vez por pedido, sin importar cuántas bolsas) y el total. Se calcula con los precios
-// actuales del catálogo; al pagar queda congelada en la transacción.
+// La cotización de un pedido con los precios del catálogo; al pagar queda congelada.
 import { Money } from '../../../shared/domain/money.value-object.js';
 import { err, ok, type Result } from '../../../shared/domain/result.js';
 import { BASE_FEE_IN_CENTS, DELIVERY_FEE_IN_CENTS, MAX_COFFEES_PER_ORDER } from './checkout.constants.js';
