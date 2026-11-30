@@ -1,0 +1,42 @@
+import type { WriteBatch } from '../../../../shared/application/ports/unit-of-work.port.js';
+import type { Delivery } from '../../domain/delivery.entity.js';
+import type { Transaction } from '../../domain/transaction.entity.js';
+
+/** Las etiquetas con que un lote que choca dice qué condición falló. */
+export const TRANSACTION_WRITE_TAGS = {
+  transaction: 'transaction',
+  reference: 'reference',
+  idempotency: 'idempotency',
+  version: 'transaction-version',
+} as const;
+
+export interface StoredTransaction {
+  readonly transaction: Transaction;
+  readonly delivery: Delivery | null;
+}
+
+export interface Placement {
+  readonly transaction: Transaction;
+  readonly idempotency: { readonly key: string; readonly requestHash: string; readonly expiresAt: Date };
+}
+
+export interface TransactionRepository {
+  /** Etiquetas de conflicto: `transaction`, `reference` e `idempotency`. */
+  stagePlacement(batch: WriteBatch, placement: Placement): void;
+  /** Guarda el cobro de la transacción (ya con su `chargeId`). Etiqueta de conflicto: `transaction-version`. */
+  stageChargeRecorded(batch: WriteBatch, transaction: Transaction): void;
+  /** Etiqueta de conflicto: `transaction-version`, si la guardada ya no está en `expectedVersion`. */
+  stageSettlement(
+    batch: WriteBatch,
+    input: { transaction: Transaction; expectedVersion: number; delivery?: Delivery },
+  ): void;
+  /** Lectura fuerte, con la entrega si ya existe. */
+  findById(id: string): Promise<StoredTransaction | null>;
+  findByReference(reference: string): Promise<StoredTransaction | null>;
+  findByChargeId(chargeId: string): Promise<StoredTransaction | null>;
+  findIdempotency(key: string): Promise<{ requestHash: string; transactionId: string } | null>;
+  /** Concede la consulta a la pasarela si pasó `minIntervalMs` desde la última concedida. */
+  claimGatewayCheck(id: string, now: Date, minIntervalMs: number): Promise<boolean>;
+  /** Las pendientes creadas antes de `createdBefore`, de la más vieja a la más nueva. */
+  listPending(createdBefore: Date, limit: number): Promise<Transaction[]>;
+}
