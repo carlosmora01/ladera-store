@@ -105,16 +105,45 @@ function addWorkingTree(cwd, add) {
   }
 }
 
-/** Objetos alcanzables desde cualquier ref: id del objeto -> rutas con las que aparece. */
+// Registro de `git log --raw -z`: ":<modo> <modo nuevo> <id> <id nuevo> <estado>" y luego la ruta.
+const RAW_RECORD = /^:\d{6} \d{6} [0-9a-f]+ ([0-9a-f]+) ([A-Z])\d*$/;
+
+/**
+ * Cada (objeto, ruta) que alguna vez estuvo en el árbol de un commit, directorios incluidos. `rev-list
+ * --objects` imprime cada objeto una sola vez, con la primera ruta que ve: un renombre o un archivo
+ * idéntico a otro quedarían con un solo nombre. Con `-m` también se ven los merges. Lo que se borra
+ * ya apareció antes como alta o cambio, así que se omiten las bajas.
+ */
+function treeEntries(cwd) {
+  const args = ['log', '--all', '--root', '-m', '--raw', '-t', '--no-renames', '--no-abbrev', '-z'];
+  const tokens = git(cwd, [...args, '--no-show-signature', '--format=']).split('\0');
+  const entries = [];
+  for (let index = 0; index < tokens.length; index += 1) {
+    const token = tokens[index].replace(/^\n+/, '');
+    if (token === '') continue;
+    const record = RAW_RECORD.exec(token);
+    const path = tokens[index + 1];
+    if (record === null || path === undefined)
+      throw new Error(`Unexpected git log output: ${token.slice(0, 60)}`);
+    index += 1;
+    if (record[2] !== 'D') entries.push({ id: record[1], path });
+  }
+  return entries;
+}
+
+/** Objetos alcanzables desde cualquier ref: id del objeto -> todas las rutas con las que apareció. */
 function reachableObjects(cwd) {
   const objects = new Map();
+  const remember = (id, path) => {
+    if (!objects.has(id)) objects.set(id, new Set());
+    if (path !== undefined) objects.get(id).add(path);
+  };
   for (const line of git(cwd, ['rev-list', '--objects', '--all']).split('\n')) {
     if (line === '') continue;
     const space = line.indexOf(' ');
-    const id = space === -1 ? line : line.slice(0, space);
-    if (!objects.has(id)) objects.set(id, new Set());
-    if (space !== -1) objects.get(id).add(line.slice(space + 1));
+    remember(space === -1 ? line : line.slice(0, space), space === -1 ? undefined : line.slice(space + 1));
   }
+  for (const { id, path } of treeEntries(cwd)) remember(id, path);
   return objects;
 }
 

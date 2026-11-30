@@ -134,6 +134,65 @@ describe('collectEntries', () => {
     assert.deepEqual(findingSources(repo), ['history:<blob>:notes.txt', `path:old-${WORD}.txt`]);
   });
 
+  test('finds the old names of a renamed file and of a renamed directory', () => {
+    const repo = newRepo();
+    writeFiles(repo, { [`${WORD}-plan.md`]: 'plan\n', [`${WORD}-dir/file.txt`]: 'file\n' });
+    commitAll(repo, 'chore: add plan');
+    git(repo, 'mv', `${WORD}-plan.md`, 'plan.md');
+    git(repo, 'mv', `${WORD}-dir`, 'acme-dir');
+    commitAll(repo, 'chore: rename plan');
+
+    assert.deepEqual(findingSources(repo), [
+      `path:${WORD}-dir`,
+      `path:${WORD}-dir/file.txt`,
+      `path:${WORD}-plan.md`,
+    ]);
+  });
+
+  test('finds a forbidden path whose blob is identical to one that already exists elsewhere', () => {
+    const repo = newRepo();
+    writeFiles(repo, { 'a.txt': '' });
+    commitAll(repo, 'chore: add an empty file');
+    writeFiles(repo, { [`${WORD}-empty.txt`]: '' });
+    commitAll(repo, 'chore: add another empty file');
+    rmSync(join(repo, `${WORD}-empty.txt`));
+    commitAll(repo, 'chore: remove it');
+
+    assert.deepEqual(findingSources(repo), [`path:${WORD}-empty.txt`]);
+  });
+
+  test('reads a blob whose first path is skipped but that also lived under a text path', () => {
+    const repo = newRepo();
+    writeFiles(repo, { 'logo.png': `${WORD}\n` });
+    commitAll(repo, 'chore: add an image');
+    writeFiles(repo, { 'notes.txt': `${WORD}\n` }); // mismo blob, ahora bajo una ruta de texto
+    commitAll(repo, 'chore: add notes');
+    rmSync(join(repo, 'logo.png'));
+    rmSync(join(repo, 'notes.txt'));
+    commitAll(repo, 'chore: remove both');
+
+    assert.deepEqual(findingSources(repo), ['history:<blob>:notes.txt']);
+  });
+
+  test('sees paths that exist only in a merge commit', () => {
+    const repo = newRepo();
+    writeFiles(repo, { 'readme.txt': 'x\n' });
+    commitAll(repo, 'chore: start');
+    git(repo, 'switch', '-q', '-c', 'side');
+    writeFiles(repo, { 'side.txt': 'side\n' });
+    commitAll(repo, 'chore: side');
+    git(repo, 'switch', '-q', 'main');
+    writeFiles(repo, { 'main.txt': 'main\n' });
+    commitAll(repo, 'chore: main');
+    git(repo, 'merge', '-q', '--no-ff', '--no-commit', 'side');
+    writeFiles(repo, { [`${WORD}-merge.txt`]: 'main\n' }); // mismo blob que main.txt, solo en el merge
+    commitAll(repo, 'chore: merge side');
+    rmSync(join(repo, `${WORD}-merge.txt`));
+    commitAll(repo, 'chore: drop it');
+
+    assert.deepEqual(findingSources(repo), [`path:${WORD}-merge.txt`]);
+  });
+
   test('scans every reachable ref: other branches, tags and annotated tag messages', () => {
     const repo = newRepo();
     writeFiles(repo, { 'readme.txt': 'clean\n' });
