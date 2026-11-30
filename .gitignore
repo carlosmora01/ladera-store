@@ -1,0 +1,25 @@
+# Dependencias y builds
+node_modules/
+dist/
+build/
+*.tsbuildinfo
+
+# Pruebas
+coverage/
+
+# Infraestructura (CDK)
+cdk.out/
+cdk.context.json
+
+# Secretos y configuración local: las llaves de la pasarela nunca entran al repo
+.env
+.env.*
+!.env.example
+
+# Sistema y editores
+.DS_Store
+Thumbs.db
+*.log
+.idea/
+.vscode/*
+!.vscode/extensions.json
