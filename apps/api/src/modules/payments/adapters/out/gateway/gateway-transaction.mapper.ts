@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import type { GatewayTransaction } from '../../../application/ports/gateway-api.port.js';
 import { GATEWAY_STATUSES } from '../../../domain/charge-status.mapping.js';
+import { cardOf } from '../../../domain/charge.value-object.js';
 
 const transactionSchema = z.object({
   id: z.string().min(1),
@@ -41,9 +42,8 @@ function translate({
   status,
   payment_method: paymentMethod,
 }: RawTransaction): GatewayTransaction {
-  const brand = paymentMethod?.extra?.brand;
-  const last4 = paymentMethod?.extra?.last_four;
-  return { id, reference, status, ...(brand && last4 ? { card: { brand, last4 } } : {}) };
+  const card = cardOf(paymentMethod?.extra?.brand, paymentMethod?.extra?.last_four);
+  return { id, reference, status, ...(card === undefined ? {} : { card }) };
 }
 
 export function toGatewayTransaction(raw: unknown): GatewayTransaction {

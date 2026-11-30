@@ -1,5 +1,5 @@
 import { err, ok, type Result } from '../../../shared/domain/result.js';
-import type { CardSummary } from './charge.value-object.js';
+import { cardOf, type CardSummary } from './charge.value-object.js';
 import { invalidEvent, type InvalidEvent } from './payments.errors.js';
 
 type Data = Readonly<Record<string, unknown>>;
@@ -99,9 +99,8 @@ export function transactionUpdateOf(data: Data): Result<TransactionUpdate, Inval
     return err(invalidEvent('data.transaction'));
 
   const extra = isRecord(paymentMethod) ? paymentMethod.extra : undefined;
-  const brand = isRecord(extra) ? extra.brand : undefined;
-  const last4 = isRecord(extra) ? extra.last_four : undefined;
-  const card = isText(brand) && isText(last4) ? { card: { brand, last4 } } : {};
+  const found = isRecord(extra) ? cardOf(extra.brand, extra.last_four) : undefined;
+  const card = found === undefined ? {} : { card: found };
   const message = isText(statusMessage) ? { statusMessage } : {};
   return ok({ chargeId: id, reference, status, ...card, ...message });
 }
