@@ -120,6 +120,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/checkout/terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The terms to accept before paying, with single-use tokens: every call asks the gateway for new ones. */
+        get: operations["AcceptanceTermsController_terms"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/webhooks/payment-gateway": {
         parameters: {
             query?: never;
@@ -912,6 +929,55 @@ export interface operations {
             };
             /** @description TRANSACTION_NOT_FOUND */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details?: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    AcceptanceTermsController_terms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The terms. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        endUserPolicy: {
+                            token: string;
+                            /** Format: uri */
+                            permalink: string;
+                        };
+                        personalDataAuth: {
+                            token: string;
+                            /** Format: uri */
+                            permalink: string;
+                        };
+                    };
+                };
+            };
+            /** @description PAYMENT_GATEWAY_UNAVAILABLE */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

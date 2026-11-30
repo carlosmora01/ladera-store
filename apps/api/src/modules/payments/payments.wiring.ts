@@ -14,6 +14,7 @@ import type { PaymentResults } from './application/ports/payment-results.port.js
 import { ChargeCard } from './application/use-cases/charge-card.use-case.js';
 import { FetchCharge } from './application/use-cases/fetch-charge.use-case.js';
 import { FindChargeByReference } from './application/use-cases/find-charge-by-reference.use-case.js';
+import { GetAcceptanceTerms } from './application/use-cases/get-acceptance-terms.use-case.js';
 import { HandleGatewayEvent } from './application/use-cases/handle-gateway-event.use-case.js';
 
 export interface PaymentsAdapters {
@@ -22,6 +23,7 @@ export interface PaymentsAdapters {
 }
 
 export interface PaymentsUseCases {
+  readonly getAcceptanceTerms: GetAcceptanceTerms;
   readonly chargeCard: ChargeCard;
   readonly fetchCharge: FetchCharge;
   readonly findChargeByReference: FindChargeByReference;
@@ -39,7 +41,12 @@ export function createPaymentsAdapters(
       : new EnvGatewaySecrets(gateway.secrets);
   if (gateway.mode === 'fake') return { gatewayApi: new FakeGatewayApi(deps.clock), secrets };
   if (gateway.baseUrl === undefined) throw new Error('PAYMENT_GATEWAY_BASE_URL is required in live mode.');
-  return { gatewayApi: new HttpGatewayApi({ baseUrl: gateway.baseUrl, secrets }), secrets };
+  if (gateway.publicKey === undefined)
+    throw new Error('PAYMENT_GATEWAY_PUBLIC_KEY is required in live mode.');
+  return {
+    gatewayApi: new HttpGatewayApi({ baseUrl: gateway.baseUrl, publicKey: gateway.publicKey, secrets }),
+    secrets,
+  };
 }
 
 export function buildPaymentsUseCases(
@@ -52,6 +59,7 @@ export function buildPaymentsUseCases(
 ): PaymentsUseCases {
   const { gatewayApi, secrets, hasher, logger, results, environment } = deps;
   return {
+    getAcceptanceTerms: new GetAcceptanceTerms(gatewayApi, logger),
     chargeCard: new ChargeCard(gatewayApi, secrets, hasher, logger),
     fetchCharge: new FetchCharge(gatewayApi, logger),
     findChargeByReference: new FindChargeByReference(gatewayApi, logger),

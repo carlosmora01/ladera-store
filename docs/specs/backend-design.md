@@ -238,7 +238,7 @@ Lo que en otros proyectos se llama «helper» aquí siempre es algo más preciso
   | Ventana de entrega | de 2 a 4 días hábiles después de aprobado; hábil = lunes a viernes, sin festivos |
 - **`payments`**: la capa anticorrupción de la pasarela. Es el único lugar que conoce su vocabulario
   (centavos, firma de integridad, tokens de aceptación, estados, eventos). Casos de uso: `ChargeCard`,
-  `FetchCharge`, `HandleGatewayEvent`. `checkout` lo usa por su puerto `PaymentGateway`, y el webhook le
+  `FetchCharge`, `HandleGatewayEvent` y `GetAcceptanceTerms`. `checkout` lo usa por su puerto `PaymentGateway`, y el webhook le
   pasa los resultados a `checkout` por el puerto `PaymentResults`, que responde `{ found }`: la composición lo
   implementa con `SettleTransaction` y traduce `TRANSACTION_NOT_FOUND` a `found: false`.
 
@@ -423,6 +423,7 @@ Base: `/api/v1`. Llega por la misma CloudFront que sirve la SPA (mismo origen: s
 | `GET /products` | Catálogo con stock | 200 |
 | `GET /products/{productId}` | Un café | 200 · 404 `PRODUCT_NOT_FOUND` |
 | `POST /checkout/quotes` | Cotiza un pedido: líneas, productos, tarifa base, envío, total | 200 · 400 · 404 `PRODUCT_NOT_FOUND` · 409 `OUT_OF_STOCK` |
+| `GET /checkout/terms` | Los términos que se aceptan antes de pagar, con fichas nuevas de un solo uso | 200 · 503 `PAYMENT_GATEWAY_UNAVAILABLE` |
 | `POST /transactions` | Crea la transacción `PENDING`, aparta el stock y cobra | 201 · 200 (repetición) · 400 · 404 · 409 `OUT_OF_STOCK` · 409 `AMOUNT_MISMATCH` · 422 `IDEMPOTENCY_KEY_REUSED` |
 | `GET /transactions/{transactionId}` | Estado de una transacción (consulta la pasarela si sigue pendiente) | 200 · 404 `TRANSACTION_NOT_FOUND` |
 | `POST /transactions/lookup` | «Mi pedido»: por referencia y correo | 200 · 404 `TRANSACTION_NOT_FOUND` (igual si el correo no coincide) |
@@ -588,6 +589,27 @@ revisar a las más nuevas. Una que falla se registra y las demás siguen.
 - **Doble para desarrollo y pruebas**: `fake-gateway.api.ts` responde como el sandbox según la tarjeta
   (token terminado en `4242` aprueba, `1111` rechaza, `0002` queda `PENDING` 45 s y luego aprueba, cualquier
   otro termina en `ERROR`). La configuración elige entre el doble y la pasarela real.
+
+### Los términos de aceptación (`GET /checkout/terms`)
+
+La ruta oficial de la pasarela para las fichas de aceptación es `GET /merchants/info` con la cabecera
+`x-merchant-public-key`. Un navegador no puede llamarla: esa cabecera propia obliga a una consulta previa
+CORS que la pasarela no responde con cabeceras CORS. Por eso la llama el backend, desde el servidor, y la
+SPA lee `GET /checkout/terms` en su mismo origen.
+
+1. `GetAcceptanceTerms` pide los términos a la pasarela con la llave pública (`PAYMENT_GATEWAY_PUBLIC_KEY`: no
+   es un secreto, es obligatoria con `PAYMENT_GATEWAY_MODE=live` y nunca va a los logs). La consulta no lleva
+   `Authorization`.
+2. El adaptador valida el cuerpo con Zod: la ficha y el enlace de `presigned_acceptance` (reglamento) y de
+   `presigned_personal_data_auth` (datos personales); los enlaces deben ser `https://`.
+3. Responde `{ endUserPolicy: { token, permalink }, personalDataAuth: { token, permalink } }`.
+4. Las fichas son de un solo uso y un `422` también las consume: cada llamada pide unas nuevas y el API nunca
+   las guarda en caché (`Cache-Control: no-store`).
+5. Pasarela caída, tiempo límite, 4xx o 5xx, o un cuerpo que no se puede leer: `503 PAYMENT_GATEWAY_UNAVAILABLE`
+   con un mensaje fijo, sin texto de la pasarela.
+
+El doble (`fake-gateway.api.ts`) entrega fichas falsas nuevas en cada llamada (`fake-end-user-policy-<n>`,
+`fake-personal-data-auth-<n>`) y enlaces `https://` de ejemplo.
 
 ### El webhook
 

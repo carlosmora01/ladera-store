@@ -30,6 +30,7 @@ export const envSchema = z.object({
   DYNAMODB_ENDPOINT: optionalUrl,
   PAYMENT_GATEWAY_MODE: choice(['fake', 'live'], 'fake'),
   PAYMENT_GATEWAY_BASE_URL: optionalUrl,
+  PAYMENT_GATEWAY_PUBLIC_KEY: optionalText,
   PAYMENT_GATEWAY_ENVIRONMENT: choice(['test', 'prod'], 'test'),
   PAYMENT_GATEWAY_EVENTS_ENVIRONMENT: optionalText,
   PAYMENT_GATEWAY_SECRETS_SOURCE: choice(['env', 'ssm'], 'env'),

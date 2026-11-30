@@ -35,6 +35,11 @@ class ProbeController {
     return respond(err(domainError('OUT_OF_STOCK', 'unprocessable', 'Not enough bags.', { available: 1 })));
   }
 
+  @Get('unavailable')
+  domainUnavailable(): unknown {
+    return respond(err(domainError('GATEWAY_DOWN', 'unavailable', 'The gateway is down.')));
+  }
+
   @Get('fine')
   fine(): unknown {
     return respond(ok({ fine: true }));
