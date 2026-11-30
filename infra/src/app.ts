@@ -45,6 +45,7 @@ function buildStage(app: App, config: StageDeployConfig): readonly Stack[] {
     settings,
     table: data.table,
     gatewayBaseUrl: config.gatewayBaseUrl,
+    gatewayPublicKey: config.gatewayPublicKey,
     alertEmail: config.alertEmail,
     assets,
     customDomain: config.customDomain,

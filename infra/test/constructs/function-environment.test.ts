@@ -1,12 +1,13 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { buildFunctionEnvironment } from '../../src/constructs/function-environment.js';
-import { TEST_GATEWAY_BASE_URL } from '../support/test-app.js';
+import { TEST_GATEWAY_BASE_URL, TEST_GATEWAY_PUBLIC_KEY } from '../support/test-app.js';
 
 const input = {
   stage: 'dev',
   tableName: 'ladera-store-dev',
   gatewayBaseUrl: TEST_GATEWAY_BASE_URL,
+  gatewayPublicKey: TEST_GATEWAY_PUBLIC_KEY,
   withOriginVerify: true,
 } as const;
 
@@ -18,6 +19,7 @@ describe('function environment', () => {
       TABLE_NAME: 'ladera-store-dev',
       PAYMENT_GATEWAY_MODE: 'live',
       PAYMENT_GATEWAY_BASE_URL: TEST_GATEWAY_BASE_URL,
+      PAYMENT_GATEWAY_PUBLIC_KEY: TEST_GATEWAY_PUBLIC_KEY,
       PAYMENT_GATEWAY_ENVIRONMENT: 'test',
       PAYMENT_GATEWAY_SECRETS_SOURCE: 'ssm',
       PAYMENT_GATEWAY_PRIVATE_KEY_PARAM: '/ladera-store/dev/payment-gateway/private-key',
@@ -32,7 +34,15 @@ describe('function environment', () => {
     const environment = buildFunctionEnvironment({ ...input, withOriginVerify: false });
 
     expect(environment).not.toHaveProperty('ORIGIN_VERIFY_SECRET_PARAM');
-    expect(Object.keys(environment)).toHaveLength(11);
+    expect(Object.keys(environment)).toHaveLength(12);
+  });
+
+  it('gives every function the gateway public key, which is not a secret', () => {
+    for (const withOriginVerify of [true, false]) {
+      expect(buildFunctionEnvironment({ ...input, withOriginVerify }).PAYMENT_GATEWAY_PUBLIC_KEY).toBe(
+        TEST_GATEWAY_PUBLIC_KEY,
+      );
+    }
   });
 
   it('never sets AWS_REGION', () => {

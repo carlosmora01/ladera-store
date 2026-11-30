@@ -17,6 +17,7 @@ export interface ApiStackProps extends StackProps {
   readonly settings: StageSettings;
   readonly table: ITable;
   readonly gatewayBaseUrl: string;
+  readonly gatewayPublicKey: string;
   readonly alertEmail: string;
   readonly assets: LambdaAssets;
   /** Con dominio propio, el API también sirve en `api.<dominio>`. */
@@ -29,10 +30,27 @@ export class ApiStack extends Stack {
   readonly apiDomainName: string;
 
   constructor(scope: Construct, id: string, props: ApiStackProps) {
-    const { stage, settings, table, gatewayBaseUrl, alertEmail, assets, customDomain, ...stackProps } = props;
+    const {
+      stage,
+      settings,
+      table,
+      gatewayBaseUrl,
+      gatewayPublicKey,
+      alertEmail,
+      assets,
+      customDomain,
+      ...stackProps
+    } = props;
     super(scope, id, stackProps);
 
-    const functions = new ApiFunctions(this, 'Functions', { stage, settings, table, gatewayBaseUrl, assets });
+    const functions = new ApiFunctions(this, 'Functions', {
+      stage,
+      settings,
+      table,
+      gatewayBaseUrl,
+      gatewayPublicKey,
+      assets,
+    });
     const publicApi = new PublicHttpApi(this, 'PublicApi', {
       stage,
       settings,
