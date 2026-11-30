@@ -1,10 +1,12 @@
 // Guardia de nombres prohibidos. Solo conoce hashes SHA-256: la palabra nunca se escribe en el repo.
-// Revisa contenido de archivos, rutas, mensajes de commit y nombre de rama.
+// Revisa el árbol de trabajo y TODO el historial: blobs de cualquier ref, rutas que alguna vez existieron,
+// mensajes de commit, tags anotados y nombres de refs.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { dirname, extname, join, resolve } from 'node:path';
+import { readFileSync, realpathSync } from 'node:fs';
+import { basename, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 
 // Los binarios no se leen como texto; su ruta sí se revisa.
 const BINARY_EXTENSIONS = new Set([
@@ -27,6 +29,10 @@ const BINARY_EXTENSIONS = new Set([
   '.mp4',
   '.webm',
 ]);
+// El lockfile tampoco se lee: sus hashes de integridad pueden dar un falso positivo al azar.
+const SKIPPED_FILES = new Set(['package-lock.json']);
+const isContentSkipped = (path) =>
+  BINARY_EXTENSIONS.has(extname(path).toLowerCase()) || SKIPPED_FILES.has(basename(path));
 
 const sha256 = (text) => createHash('sha256').update(text).digest('hex');
 
@@ -73,7 +79,10 @@ export function maskMatch(match) {
 
 export const formatFinding = ({ source, match }) => `${source}: ${maskMatch(match)}`;
 
-const git = (cwd, args) => execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+const MAX_BUFFER = 1024 * 1024 * 1024;
+const git = (cwd, args, input) =>
+  execFileSync('git', args, { cwd, input, encoding: 'utf8', maxBuffer: MAX_BUFFER });
+const gitBuffer = (cwd, args, input) => execFileSync('git', args, { cwd, input, maxBuffer: MAX_BUFFER });
 
 function readText(cwd, path) {
   try {
@@ -85,40 +94,117 @@ function readText(cwd, path) {
   }
 }
 
-/** Arma las entradas del repo: archivos (contenido y ruta), mensajes de commit y rama. */
-export function collectEntries(cwd, env = process.env) {
-  const entries = [];
-
-  const paths = git(cwd, ['ls-files', '-z', '--cached', '--others', '--exclude-standard'])
-    .split('\0')
-    .filter(Boolean);
-  for (const path of new Set(paths)) {
-    entries.push({ source: `path:${path}`, text: path });
-    if (BINARY_EXTENSIONS.has(extname(path).toLowerCase())) continue;
+/** Archivos del árbol de trabajo (rastreados y nuevos sin ignorar): ruta y contenido. */
+function addWorkingTree(cwd, add) {
+  const listing = git(cwd, ['ls-files', '-z', '--cached', '--others', '--exclude-standard']);
+  for (const path of new Set(listing.split('\0').filter(Boolean))) {
+    add(`path:${path}`, path);
+    if (isContentSkipped(path)) continue;
     const text = readText(cwd, path);
-    if (text !== null) entries.push({ source: path, text });
+    if (text !== null) add(path, text);
+  }
+}
+
+/** Objetos alcanzables desde cualquier ref: id del objeto -> rutas con las que aparece. */
+function reachableObjects(cwd) {
+  const objects = new Map();
+  for (const line of git(cwd, ['rev-list', '--objects', '--all']).split('\n')) {
+    if (line === '') continue;
+    const space = line.indexOf(' ');
+    const id = space === -1 ? line : line.slice(0, space);
+    if (!objects.has(id)) objects.set(id, new Set());
+    if (space !== -1) objects.get(id).add(line.slice(space + 1));
+  }
+  return objects;
+}
+
+/** Lee blobs y tags en un solo `git cat-file --batch`: "<id> <tipo> <tamaño>\n<contenido>\n". */
+function readObjects(cwd, ids) {
+  const output = gitBuffer(cwd, ['cat-file', '--batch'], `${ids.join('\n')}\n`);
+  const objects = [];
+  let offset = 0;
+  while (offset < output.length) {
+    const eol = output.indexOf(10, offset);
+    const [id, type, size] = output.toString('utf8', offset, eol).split(' ');
+    if (type === undefined || size === undefined) throw new Error(`Cannot read git object ${id}`);
+    const start = eol + 1;
+    const end = start + Number(size);
+    objects.push({ id, type, text: output.toString('utf8', start, end) });
+    offset = end + 1;
+  }
+  return objects;
+}
+
+/** Todo el historial: rutas, blobs (una vez por id), tags anotados, mensajes de commit y refs. */
+function addHistory(cwd, add) {
+  const reachable = reachableObjects(cwd);
+  for (const paths of reachable.values()) {
+    for (const path of paths) add(`path:${path}`, path);
+  }
+
+  // Se lee el contenido de un blob solo si alguna de sus rutas no está excluida (o si no tiene ruta).
+  const pathsOf = (id) => [...reachable.get(id)].sort();
+  const readable = (id) => {
+    const paths = pathsOf(id);
+    return paths.length === 0 || paths.some((path) => !isContentSkipped(path));
+  };
+  const ids = [...reachable.keys()];
+  const types = git(cwd, ['cat-file', '--batch-check=%(objectname) %(objecttype)'], `${ids.join('\n')}\n`);
+  const wanted = types
+    .split('\n')
+    .map((line) => line.split(' '))
+    .filter(([id, type]) => type === 'tag' || (type === 'blob' && readable(id)))
+    .map(([id]) => id);
+
+  if (wanted.length > 0) {
+    for (const { id, type, text } of readObjects(cwd, wanted)) {
+      const path = pathsOf(id).find((candidate) => !isContentSkipped(candidate));
+      const label = type === 'tag' ? `tag:${id.slice(0, 7)}` : `history:${id.slice(0, 7)}`;
+      add(path === undefined ? label : `${label}:${path}`, text);
+    }
   }
 
   // Formato: "<sha>\0<mensaje>\0" por commit, con un salto de línea entre registros.
-  const log = git(cwd, ['log', '--format=%H%x00%B%x00']).split('\0');
+  const log = git(cwd, ['log', '--all', '--format=%H%x00%B%x00']).split('\0');
   for (let index = 0; index + 1 < log.length; index += 2) {
-    entries.push({ source: `commit:${log[index].trim()}`, text: log[index + 1] });
+    add(`commit:${log[index].trim()}`, log[index + 1]);
   }
+  for (const ref of git(cwd, ['for-each-ref', '--format=%(refname)']).split('\n')) {
+    if (ref !== '') add(`ref:${ref}`, ref);
+  }
+}
 
-  // En un PR el checkout queda desacoplado: la rama real llega por GITHUB_HEAD_REF.
-  const branches = [git(cwd, ['branch', '--show-current']).trim(), env.GITHUB_HEAD_REF ?? ''];
-  for (const branch of new Set(branches.filter(Boolean))) {
-    entries.push({ source: `branch:${branch}`, text: branch });
-  }
+/** Arma las entradas a revisar: árbol de trabajo, historial completo y la rama del PR en CI. */
+export function collectEntries(cwd, env = process.env) {
+  const entries = [];
+  const seen = new Set();
+  const add = (source, text) => {
+    if (seen.has(source)) return;
+    seen.add(source);
+    entries.push({ source, text });
+  };
+
+  addWorkingTree(cwd, add);
+  addHistory(cwd, add);
+  // En un PR el checkout queda desacoplado y la rama real solo llega por GITHUB_HEAD_REF.
+  if (env.GITHUB_HEAD_REF) add(`branch:${env.GITHUB_HEAD_REF}`, env.GITHUB_HEAD_REF);
   return entries;
 }
 
-function main() {
-  const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-  const config = JSON.parse(readFileSync(join(root, 'scripts', 'forbidden-names.json'), 'utf8'));
+/** Uso: `node check-forbidden-names.mjs [--root <repo>] [--config <json>]`. Pone el código de salida. */
+export function main(argv) {
+  const { values } = parseArgs({
+    args: argv,
+    options: { root: { type: 'string' }, config: { type: 'string' } },
+  });
+  const scriptDir = dirname(fileURLToPath(import.meta.url));
+  const root = resolve(values.root ?? join(scriptDir, '..'));
+  const config = JSON.parse(
+    readFileSync(resolve(values.config ?? join(scriptDir, 'forbidden-names.json')), 'utf8'),
+  );
+
   const entries = collectEntries(root);
   const findings = findForbidden(entries, { hashes: config.sha256, lengths: config.lengths });
-
   if (findings.length === 0) {
     console.log(`check:names OK (${entries.length} entries)`);
     return;
@@ -128,4 +214,13 @@ function main() {
   process.exitCode = 1;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
+// `import.meta.url` ya viene con la ruta real; `argv[1]` puede llegar por un enlace simbólico o junction.
+function isEntryPoint() {
+  try {
+    return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url);
+  } catch {
+    return false;
+  }
+}
+
+if (isEntryPoint()) main(process.argv.slice(2));

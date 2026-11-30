@@ -11,6 +11,7 @@
     "apps/*"
   ],
   "scripts": {
+    "prepare": "node scripts/setup-git-hooks.mjs",
     "check:names": "node scripts/check-forbidden-names.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",
