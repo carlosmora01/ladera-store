@@ -2,14 +2,12 @@ import type { App, Stack } from 'aws-cdk-lib';
 
 import type { BootstrapDeployConfig, DeployConfig, StageDeployConfig } from './config/deploy-config.js';
 import { resolveLambdaAssets } from './config/lambda-assets.js';
-import { BOOTSTRAP_STACK_NAME, REGION, stackName } from './config/names.js';
+import { BOOTSTRAP_STACK_NAME, PROJECT_TAG, REGION, stackName } from './config/names.js';
 import { STAGE_SETTINGS } from './config/stage-settings.js';
 import { ApiStack } from './stacks/api.stack.js';
 import { BootstrapStack } from './stacks/bootstrap.stack.js';
 import { DataStack } from './stacks/data.stack.js';
 import { WebStack } from './stacks/web.stack.js';
-
-const PROJECT_TAG = 'ladera-store';
 
 function buildBootstrap(app: App, config: BootstrapDeployConfig): readonly Stack[] {
   const bootstrap = new BootstrapStack(app, BOOTSTRAP_STACK_NAME, {

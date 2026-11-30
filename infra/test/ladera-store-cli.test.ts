@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { afterEach, describe, expect, it, jest } from '@jest/globals';
+import { afterEach, describe, expect, it } from '@jest/globals';
 
 import { STACK_PARTS, stackName } from '../src/config/names.js';
 import {
@@ -74,9 +74,6 @@ const STAGE_ENV = {
   PAYMENT_GATEWAY_BASE_URL: TEST_GATEWAY_BASE_URL,
   LAMBDA_ASSETS_DIR: STUB_ASSETS_DIR,
 };
-
-// Cada caso arranca un proceso con tsx; el último sintetiza tres pilas.
-jest.setTimeout(120_000);
 
 describe('cdk app entry', () => {
   it('prints the configuration problems without a stack trace and exits 1', async () => {

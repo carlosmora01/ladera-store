@@ -33,6 +33,18 @@ function stackOf(stacks: readonly Stack[], part: (typeof STACK_PARTS)[number], s
   return found;
 }
 
+interface OutputReference {
+  StackName: string;
+  OutputName: string;
+}
+
+// Todas las `Fn::GetStackOutput` de una plantilla.
+function referencedOutputs(value: unknown): OutputReference[] {
+  if (typeof value !== 'object' || value === null) return [];
+  if ('Fn::GetStackOutput' in value) return [value['Fn::GetStackOutput'] as OutputReference];
+  return Object.values(value).flatMap(referencedOutputs);
+}
+
 describe('buildLaderaStoreApp', () => {
   it('bootstrap synthesizes only ladera-store-bootstrap', () => {
     const { app, stacks } = build(testBootstrapConfig());
@@ -95,6 +107,29 @@ describe('buildLaderaStoreApp', () => {
         Origins: Match.arrayWith([Match.objectLike({ DomainName: apiDomain })]),
       }),
     });
+  });
+
+  it('every output read from another stack exists in the stack that produces it', () => {
+    for (const customDomain of [undefined, TEST_CUSTOM_DOMAIN]) {
+      const { app } = build(testStageConfig({ customDomain }));
+      const assembly = app.synth();
+      const links = new Set<string>();
+
+      for (const stack of assembly.stacks) {
+        for (const { StackName, OutputName } of referencedOutputs(stack.template)) {
+          const producer = assembly.getStackByName(StackName).template as {
+            Outputs?: Record<string, unknown>;
+          };
+
+          expect(Object.keys(producer.Outputs ?? {})).toContain(OutputName);
+          links.add(`${stack.stackName}->${StackName}`);
+        }
+      }
+      expect([...links].sort()).toEqual([
+        `${stackName('dev', 'api')}->${stackName('dev', 'data')}`,
+        `${stackName('dev', 'web')}->${stackName('dev', 'api')}`,
+      ]);
+    }
   });
 
   it('the table is retained under its own name and the api stack reads it from the data stack', () => {

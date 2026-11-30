@@ -32,6 +32,7 @@ export const ASSUME_CDK_ROLES_POLICY_NAME = 'assume-cdk-bootstrap-roles';
 export const METRICS_NAMESPACE = 'LaderaStore';
 export const ORIGIN_VERIFY_HEADER = 'x-origin-verify';
 export const GSI1 = 'GSI1';
+export const PROJECT_TAG = PREFIX;
 export const WWW_SUBDOMAIN = 'www';
 export const API_SUBDOMAIN = 'api';
 

@@ -18,6 +18,6 @@ export default {
   coverageThreshold: {
     global: { lines: 80, branches: 80, functions: 80, statements: 80 },
   },
-  // Sintetizar una pila es lento en el CI.
-  testTimeout: 30_000,
+  // Sintetizar una pila y arrancar procesos con tsx es lento con la máquina cargada.
+  testTimeout: 120_000,
 };

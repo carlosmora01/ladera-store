@@ -1,12 +1,22 @@
+import { isDeepStrictEqual } from 'node:util';
+
 import { Template } from 'aws-cdk-lib/assertions';
 import { beforeAll, describe, expect, it } from '@jest/globals';
 
 import { resolveLambdaAssets } from '../../src/config/lambda-assets.js';
-import { FUNCTION_PARTS, GSI1, OUTPUTS, REGION, functionName, stackName } from '../../src/config/names.js';
+import {
+  FUNCTION_PARTS,
+  GSI1,
+  OUTPUTS,
+  REGION,
+  functionName,
+  stackName,
+  type FunctionPart,
+} from '../../src/config/names.js';
 import { STAGE_SETTINGS } from '../../src/config/stage-settings.js';
 import { ApiStack } from '../../src/stacks/api.stack.js';
 import { DataStack } from '../../src/stacks/data.stack.js';
-import { iamStatements } from '../support/template-queries.js';
+import { iamStatements, resourcesOfType } from '../support/template-queries.js';
 import {
   STUB_ASSETS_DIR,
   TEST_ACCOUNT,
@@ -40,6 +50,19 @@ beforeAll(() => {
   template = Template.fromStack(api);
 });
 
+// Las sentencias de IAM del rol de una función, por el nombre de la función.
+function statementsOf(part: FunctionPart) {
+  const [fn] = Object.values(
+    template.findResources('AWS::Lambda::Function', {
+      Properties: { FunctionName: functionName('dev', part) },
+    }),
+  ) as { Properties: { Role: { 'Fn::GetAtt': [string, string] } } }[];
+  const roleRef = { Ref: fn?.Properties.Role['Fn::GetAtt'][0] };
+  return iamStatements(template).filter((statement) =>
+    statement.roles.some((role) => isDeepStrictEqual(role, roleRef)),
+  );
+}
+
 describe('api stack', () => {
   it('composes the functions, the HTTP API and the alarms', () => {
     for (const part of FUNCTION_PARTS) {
@@ -58,20 +81,34 @@ describe('api stack', () => {
         OutputName: expect.stringMatching(/^PublishOutputFnGetAtt.*Arn/),
       },
     };
-    const tableStatements = iamStatements(template).filter((statement) =>
-      statement.actions.some((action) => action.startsWith('dynamodb:')),
-    );
+    const indexArn = { 'Fn::Join': ['', [tableArn, `/index/${GSI1}`]] };
+    const expected = { api: [tableArn, indexArn], reconcile: [tableArn, indexArn], seed: [tableArn] };
 
-    // Las tres funciones leen la tabla (y `api` y `reconcile` también su índice) de la pila de datos.
-    expect(tableStatements).toHaveLength(FUNCTION_PARTS.length);
-    for (const statement of tableStatements) {
-      expect(statement.resources[0]).toEqual(tableArn);
-      if (statement.resources.length > 1) {
-        expect(statement.resources[1]).toEqual({ 'Fn::Join': ['', [tableArn, `/index/${GSI1}`]] });
-      }
+    for (const part of FUNCTION_PARTS) {
+      const statements = statementsOf(part).filter((statement) =>
+        statement.actions.some((action) => action.startsWith('dynamodb:')),
+      );
+
+      expect(statements).toHaveLength(1);
+      expect(statements[0]?.resources).toEqual(expected[part]);
     }
-    expect(tableStatements.filter((statement) => statement.resources.length === 2)).toHaveLength(2);
     template.resourceCountIs('AWS::DynamoDB::Table', 0);
+  });
+
+  it('counts PAID_WITHOUT_STOCK only in the api and reconcile log groups', () => {
+    const filters = resourcesOfType(template, 'AWS::Logs::MetricFilter');
+    const groupRef = (part: FunctionPart): unknown => ({
+      Ref: Object.keys(
+        template.findResources('AWS::Logs::LogGroup', {
+          Properties: { LogGroupName: `/aws/lambda/${functionName('dev', part)}` },
+        }),
+      )[0],
+    });
+    const filtered = filters.map((filter) => filter.properties.LogGroupName);
+
+    expect(filtered).toHaveLength(2);
+    expect(filtered).toEqual(expect.arrayContaining([groupRef('api'), groupRef('reconcile')]));
+    expect(filtered).not.toContainEqual(groupRef('seed'));
   });
 
   it('outputs ApiEndpoint, ApiFunctionName, ReconcileFunctionName and AlarmTopicArn', () => {

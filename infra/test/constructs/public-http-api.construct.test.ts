@@ -5,11 +5,11 @@ import { Match, Template } from 'aws-cdk-lib/assertions';
 import { Code, Function as LambdaFunction, Runtime } from 'aws-cdk-lib/aws-lambda';
 import { beforeAll, describe, expect, it } from '@jest/globals';
 
-import { resourceName } from '../../src/config/names.js';
+import { REGION, resourceName } from '../../src/config/names.js';
 import { PublicHttpApi } from '../../src/constructs/public-http-api.construct.js';
 import { STAGE_SETTINGS } from '../../src/config/stage-settings.js';
 import { resourcesOfType } from '../support/template-queries.js';
-import { newTestStack, STUB_ASSETS_DIR } from '../support/test-app.js';
+import { newTestStack, STUB_ASSETS_DIR, TEST_ACCOUNT } from '../support/test-app.js';
 
 const ANY_ROUTE = 'ANY /api/{proxy+}';
 const PAYMENT_ROUTE = 'POST /api/v1/transactions';
@@ -105,7 +105,7 @@ describe('public http api', () => {
     const [api] = resourcesOfType(template, 'AWS::ApiGatewayV2::Api');
     const permissions = resourcesOfType(template, 'AWS::Lambda::Permission');
     const sourceArn = (path: string): unknown => ({
-      'Fn::Join': ['', ['arn:aws:execute-api:us-east-1:123456789012:', { Ref: api?.logicalId }, path]],
+      'Fn::Join': ['', [`arn:aws:execute-api:${REGION}:${TEST_ACCOUNT}:`, { Ref: api?.logicalId }, path]],
     });
 
     expect(permissions).toHaveLength(3);
@@ -137,7 +137,7 @@ describe('public http api', () => {
     const domainName = stack.resolve(publicApi.domainName) as unknown;
 
     expect(domainName).toEqual({
-      'Fn::Join': ['', [{ Ref: api?.logicalId }, '.execute-api.us-east-1.', { Ref: 'AWS::URLSuffix' }]],
+      'Fn::Join': ['', [{ Ref: api?.logicalId }, `.execute-api.${REGION}.`, { Ref: 'AWS::URLSuffix' }]],
     });
   });
 });

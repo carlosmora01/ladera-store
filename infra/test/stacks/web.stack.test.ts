@@ -81,6 +81,14 @@ describe('web stack', () => {
         JSON.stringify(statement.Principal) === JSON.stringify({ Service: 'cloudfront.amazonaws.com' }),
     );
 
+    // Solo CloudFront y el rol del borrado automático de objetos reciben permisos.
+    const [autoDeleteRole] = Object.keys(template.findResources('AWS::IAM::Role')).filter((id) =>
+      id.startsWith('CustomS3AutoDeleteObjectsCustomResourceProviderRole'),
+    );
+    expect(autoDeleteRole).toBeDefined();
+    expect(
+      statements.filter((statement) => statement.Effect === 'Allow').map((statement) => statement.Principal),
+    ).toEqual([{ AWS: { 'Fn::GetAtt': [autoDeleteRole, 'Arn'] } }, { Service: 'cloudfront.amazonaws.com' }]);
     expect(cloudFrontReads).toHaveLength(1);
     expect(cloudFrontReads[0]).toMatchObject({
       Action: 's3:GetObject',

@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
-import { afterEach, describe, expect, it, jest } from '@jest/globals';
+import { afterEach, describe, expect, it } from '@jest/globals';
 
 import { startFakeDeployment } from './fake-deployment.js';
 import type { FakeDeployment, Routes } from './fake-deployment.js';
@@ -43,9 +43,6 @@ async function deployment(site: Routes = {}): Promise<FakeDeployment> {
 afterEach(async () => {
   await Promise.all(started.splice(0).map((fake) => fake.close()));
 });
-
-// Cada caso arranca varios procesos con tsx.
-jest.setTimeout(120_000);
 
 describe('npm run smoke', () => {
   it('exits 1 with the usage when arguments are missing', async () => {
