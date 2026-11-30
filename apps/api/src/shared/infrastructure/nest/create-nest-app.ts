@@ -4,12 +4,15 @@ import type { IncomingMessage } from 'node:http';
 import { Module, type ModuleMetadata } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { SwaggerModule } from '@nestjs/swagger';
 
 import { DomainErrorFilter } from '../../adapters/in/http/domain-error.filter.js';
 import { frameworkErrors } from '../../adapters/in/http/framework-errors.js';
+import { OriginVerifyGuard } from '../../adapters/in/http/origin-verify.guard.js';
 import { logRequestCompleted } from '../../adapters/in/http/request-log.js';
+import { NodeHasher } from '../../adapters/out/node.hasher.js';
 import type { Logger } from '../../application/ports/logger.port.js';
+import { buildOpenApiDocument } from './openapi.document.js';
 
 const REQUEST_ID_HEADER = 'x-request-id';
 const BODY_LIMIT_BYTES = 16_384;
@@ -26,6 +29,8 @@ export interface CreateNestAppOptions {
   swagger: boolean;
   // Lo usan el filtro global de errores y el registro de cada petición.
   logger: Logger;
+  // Con secreto, toda ruta exige `x-origin-verify` con ese valor; sin él (local), no se pide.
+  originVerifySecret?: string;
 }
 
 /** Respeta `x-request-id` si es seguro; si no, crea un UUID. */
@@ -44,9 +49,9 @@ class RootModule {}
 
 function registerRequestHooks(adapter: FastifyAdapter, logger: Logger): void {
   const fastify = adapter.getInstance();
-  // Toda respuesta lleva el id con el que se atendió la petición.
+  // Toda respuesta lleva el id con el que se atendió la petición y `Cache-Control: no-store`.
   fastify.addHook('onRequest', (request, reply, done) => {
-    void reply.header(REQUEST_ID_HEADER, request.id);
+    void reply.header(REQUEST_ID_HEADER, request.id).header('cache-control', 'no-store');
     done();
   });
   // Una línea por petición, con el patrón de la ruta (`unmatched` si ninguna coincidió).
@@ -78,10 +83,12 @@ export async function createNestApp(options: CreateNestAppOptions): Promise<Nest
 
   app.setGlobalPrefix('api/v1');
   app.useGlobalFilters(new DomainErrorFilter(options.logger));
+  if (options.originVerifySecret !== undefined) {
+    app.useGlobalGuards(new OriginVerifyGuard(options.originVerifySecret, new NodeHasher()));
+  }
   registerRequestHooks(adapter, options.logger);
   if (options.swagger) {
-    const config = new DocumentBuilder().setTitle('Ladera Store API').setVersion('1.0').build();
-    SwaggerModule.setup(SWAGGER_PATH, app, SwaggerModule.createDocument(app, config));
+    SwaggerModule.setup(SWAGGER_PATH, app, buildOpenApiDocument(app));
   }
   app.enableShutdownHooks();
   return app;
