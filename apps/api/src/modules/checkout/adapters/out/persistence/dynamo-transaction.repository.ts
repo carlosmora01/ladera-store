@@ -3,7 +3,7 @@ import { GetCommand, QueryCommand, UpdateCommand, type DynamoDBDocumentClient } 
 
 import { asDynamoBatch } from '../../../../../shared/adapters/out/dynamo-write-batch.cast.js';
 import type { WriteBatch } from '../../../../../shared/application/ports/unit-of-work.port.js';
-import { TABLE } from '../../../../../shared/infrastructure/dynamodb/table.constants.js';
+import { ENTITY_TYPES, TABLE } from '../../../../../shared/infrastructure/dynamodb/table.constants.js';
 import type { Item, Key } from '../../../../../shared/infrastructure/dynamodb/table.types.js';
 import { TRANSACTION_WRITE_TAGS } from '../../../application/ports/transaction-repository.constants.js';
 import type {
@@ -15,6 +15,7 @@ import type {
 import type { Delivery } from '../../../domain/delivery.entity.js';
 import type { Transaction } from '../../../domain/transaction.entity.js';
 import { GATEWAY_CHECKED_AT, PENDING_INDEX_PARTITION } from './checkout-persistence.constants.js';
+import type { LinkEntityType } from './checkout-persistence.types.js';
 import {
   chargeKey,
   idempotencyKey,
@@ -107,11 +108,11 @@ export class DynamoTransactionRepository implements TransactionRepository {
   }
 
   findByReference(reference: string): Promise<StoredTransaction | null> {
-    return this.findLinked(referenceKey(reference));
+    return this.findLinked(referenceKey(reference), ENTITY_TYPES.reference);
   }
 
   findByChargeId(chargeId: string): Promise<StoredTransaction | null> {
-    return this.findLinked(chargeKey(chargeId));
+    return this.findLinked(chargeKey(chargeId), ENTITY_TYPES.charge);
   }
 
   async findIdempotency(
@@ -170,9 +171,9 @@ export class DynamoTransactionRepository implements TransactionRepository {
     return (Items ?? []).map((item) => fromTransactionItem(item));
   }
 
-  private async findLinked(key: Key): Promise<StoredTransaction | null> {
+  private async findLinked(key: Key, entityType: LinkEntityType): Promise<StoredTransaction | null> {
     const link = await this.getItem(key);
-    return link === undefined ? null : this.findById(fromLinkItem(link));
+    return link === undefined ? null : this.findById(fromLinkItem(link, entityType));
   }
 
   private async getItem(key: Key): Promise<Item | undefined> {

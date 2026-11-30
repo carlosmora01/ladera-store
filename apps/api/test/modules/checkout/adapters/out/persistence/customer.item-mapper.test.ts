@@ -19,6 +19,7 @@ describe('customer item mapper', () => {
     expect(toCustomerItem(purchase)).toEqual({
       PK: 'CUSTOMER#ana@example.com',
       SK: 'CUSTOMER',
+      entityType: 'Customer',
       customerId: 'CUS-1',
       email: 'ana@example.com',
       fullName: 'Ana Torres',

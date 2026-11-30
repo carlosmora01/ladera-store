@@ -1,4 +1,4 @@
-import { TABLE } from '../../../../../shared/infrastructure/dynamodb/table.constants.js';
+import { ENTITY_TYPES, TABLE } from '../../../../../shared/infrastructure/dynamodb/table.constants.js';
 import type { Item } from '../../../../../shared/infrastructure/dynamodb/table.types.js';
 import { Delivery } from '../../../domain/delivery.entity.js';
 import type { DeliverySnapshot } from '../../../domain/delivery.types.js';
@@ -6,6 +6,7 @@ import type { ShippingAddress } from '../../../domain/shipping-address.value-obj
 import { Transaction } from '../../../domain/transaction.entity.js';
 import type { TransactionSnapshot } from '../../../domain/transaction.types.js';
 import { PENDING_INDEX_PARTITION } from './checkout-persistence.constants.js';
+import type { LinkEntityType } from './checkout-persistence.types.js';
 import {
   chargeKey,
   deliveryKey,
@@ -15,9 +16,10 @@ import {
   transactionKey,
 } from './checkout.keys.js';
 import {
+  chargeSchema,
   deliverySchema,
   idempotencySchema,
-  linkSchema,
+  referenceSchema,
   transactionSchema,
 } from './transaction-item.schemas.js';
 
@@ -32,6 +34,7 @@ export function toTransactionItem(snapshot: TransactionSnapshot): Item {
   const { quote, customer } = snapshot;
   return {
     ...transactionKey(snapshot.id),
+    [TABLE.entityType]: ENTITY_TYPES.transaction,
     ...(snapshot.status === 'PENDING'
       ? {
           [TABLE.gsi1pk]: PENDING_INDEX_PARTITION,
@@ -97,6 +100,7 @@ export function fromTransactionItem(raw: unknown): Transaction {
 export function toDeliveryItem(snapshot: DeliverySnapshot): Item {
   return {
     ...deliveryKey(snapshot.transactionId),
+    [TABLE.entityType]: ENTITY_TYPES.delivery,
     id: snapshot.id,
     transactionId: snapshot.transactionId,
     status: snapshot.status,
@@ -109,19 +113,33 @@ export function toDeliveryItem(snapshot: DeliverySnapshot): Item {
 }
 
 export function fromDeliveryItem(raw: unknown): Delivery {
-  return Delivery.restore(deliverySchema.parse(raw));
+  const item = deliverySchema.parse(raw);
+  return Delivery.restore({
+    id: item.id,
+    transactionId: item.transactionId,
+    status: item.status,
+    address: item.address,
+    approvedAt: item.approvedAt,
+    estimatedFrom: item.estimatedFrom,
+    estimatedTo: item.estimatedTo,
+    updatedAt: item.updatedAt,
+  });
 }
 
 /** La referencia y el cobro apuntan a su transacción. */
 export const toReferenceItem = (reference: string, transactionId: string): Item => ({
   ...referenceKey(reference),
+  [TABLE.entityType]: ENTITY_TYPES.reference,
   transactionId,
 });
 export const toChargeItem = (chargeId: string, transactionId: string): Item => ({
   ...chargeKey(chargeId),
+  [TABLE.entityType]: ENTITY_TYPES.charge,
   transactionId,
 });
-export const fromLinkItem = (raw: unknown): string => linkSchema.parse(raw).transactionId;
+/** El id de la transacción a la que apunta una referencia o un cobro, según el tipo esperado. */
+export const fromLinkItem = (raw: unknown, entityType: LinkEntityType): string =>
+  (entityType === ENTITY_TYPES.reference ? referenceSchema : chargeSchema).parse(raw).transactionId;
 
 /** El TTL de DynamoDB pide segundos de época. */
 export const epochSeconds = (date: Date): number => Math.floor(date.getTime() / 1000);
@@ -134,6 +152,7 @@ export function toIdempotencyItem(input: {
 }): Item {
   return {
     ...idempotencyKey(input.key),
+    [TABLE.entityType]: ENTITY_TYPES.idempotency,
     requestHash: input.requestHash,
     transactionId: input.transactionId,
     [TABLE.ttl]: epochSeconds(input.expiresAt),
