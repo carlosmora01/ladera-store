@@ -22,6 +22,8 @@ export default {
   // Los imports relativos llevan extensión `.js`; Jest los resuelve al archivo `.ts`.
   moduleNameMapper: { '^(\\.{1,2}/.*)\\.js$': '$1' },
   testMatch: ['<rootDir>/test/**/*.test.ts'],
+  // La prueba de humo del paquete necesita `dist/`: corre con `npm run test:bundle` (jest.bundle.config.js).
+  testPathIgnorePatterns: ['/node_modules/', '<rootDir>/test/bundle/'],
   // DynamoDB Local en Docker para las suites de DynamoDB.
   globalSetup: '<rootDir>/test/support/dynamodb-local.ts',
   globalTeardown: '<rootDir>/test/support/dynamodb-local.teardown.ts',

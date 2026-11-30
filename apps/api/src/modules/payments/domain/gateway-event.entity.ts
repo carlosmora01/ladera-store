@@ -1,5 +1,5 @@
 import { err, ok, type Result } from '../../../shared/domain/result.js';
-import type { CardSummary } from './charge.value-object.js';
+import { cardOf, type CardSummary } from './charge.value-object.js';
 import { invalidEvent, type InvalidEvent } from './payments.errors.js';
 
 type Data = Readonly<Record<string, unknown>>;
@@ -19,6 +19,8 @@ export interface TransactionUpdate {
   readonly reference: string;
   readonly status: string;
   readonly card?: CardSummary;
+  /** El motivo que da la pasarela (`status_message`), si lo da. */
+  readonly statusMessage?: string;
 }
 
 const isRecord = (value: unknown): value is Data =>
@@ -80,6 +82,11 @@ export function checksumPayload(event: {
 /** Las rutas que un `transaction.updated` tiene que incluir entre sus propiedades firmadas. */
 export const REQUIRED_SIGNED_PROPERTIES = ['transaction.id', 'transaction.status'] as const;
 
+/** Si el aviso firma la referencia de la transacción, además del id del cobro. */
+export function signsReference(event: GatewayEvent): boolean {
+  return event.signature.properties.includes('transaction.reference');
+}
+
 export function signsTransactionUpdate(event: GatewayEvent): boolean {
   return REQUIRED_SIGNED_PROPERTIES.every((path) => event.signature.properties.includes(path));
 }
@@ -87,13 +94,13 @@ export function signsTransactionUpdate(event: GatewayEvent): boolean {
 export function transactionUpdateOf(data: Data): Result<TransactionUpdate, InvalidEvent> {
   const transaction = data.transaction;
   if (!isRecord(transaction)) return err(invalidEvent('data.transaction'));
-  const { id, reference, status, payment_method: paymentMethod } = transaction;
+  const { id, reference, status, payment_method: paymentMethod, status_message: statusMessage } = transaction;
   if (!isText(id) || !isText(reference) || typeof status !== 'string')
     return err(invalidEvent('data.transaction'));
 
   const extra = isRecord(paymentMethod) ? paymentMethod.extra : undefined;
-  const brand = isRecord(extra) ? extra.brand : undefined;
-  const last4 = isRecord(extra) ? extra.last_four : undefined;
-  const card = isText(brand) && isText(last4) ? { card: { brand, last4 } } : {};
-  return ok({ chargeId: id, reference, status, ...card });
+  const found = isRecord(extra) ? cardOf(extra.brand, extra.last_four) : undefined;
+  const card = found === undefined ? {} : { card: found };
+  const message = isText(statusMessage) ? { statusMessage } : {};
+  return ok({ chargeId: id, reference, status, ...card, ...message });
 }

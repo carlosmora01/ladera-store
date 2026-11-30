@@ -19,7 +19,7 @@ export const RECONCILE_AFTER_MS = 120_000;
 /** El barrido no vuelve a consultar una transacción que revisó hace menos que esto. */
 export const RECONCILE_RECHECK_MS = 300_000;
 /** Una pendiente sin cobro registrado se busca en la pasarela por referencia pasado este tiempo. */
-export const UNCHARGED_LOOKUP_AFTER_MS = 1_800_000;
+export const UNCHARGED_LOOKUP_AFTER_MS = RECONCILE_AFTER_MS;
 /** Solo pasado este tiempo una pendiente sin cobro en la pasarela se cierra como ERROR. */
 export const UNCHARGED_CLOSE_AFTER_MS = 86_400_000;
 /** Cuánto vive una clave de idempotencia. */

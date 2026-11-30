@@ -10,6 +10,8 @@ export interface AppConfig {
     mode: 'fake' | 'live';
     baseUrl?: string;
     environment: 'test' | 'prod';
+    /** El `environment` que deben traer los avisos de la pasarela; por omisión, `environment`. */
+    eventsEnvironment: string;
     secrets:
       | { source: 'env'; privateKey: string; integritySecret: string; eventsSecret: string }
       | { source: 'ssm'; privateKeyParam: string; integritySecretParam: string; eventsSecretParam: string };
@@ -57,6 +59,7 @@ export const envSchema = z.object({
   PAYMENT_GATEWAY_MODE: choice(['fake', 'live'], 'fake'),
   PAYMENT_GATEWAY_BASE_URL: optionalUrl,
   PAYMENT_GATEWAY_ENVIRONMENT: choice(['test', 'prod'], 'test'),
+  PAYMENT_GATEWAY_EVENTS_ENVIRONMENT: optionalText,
   PAYMENT_GATEWAY_SECRETS_SOURCE: choice(['env', 'ssm'], 'env'),
   PAYMENT_GATEWAY_PRIVATE_KEY: optionalText,
   PAYMENT_GATEWAY_INTEGRITY_SECRET: optionalText,

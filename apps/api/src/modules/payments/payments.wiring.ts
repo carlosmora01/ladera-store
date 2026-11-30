@@ -47,7 +47,7 @@ export function buildPaymentsUseCases(
     readonly hasher: Hasher;
     readonly logger: Logger;
     readonly results: PaymentResults;
-    readonly environment: AppConfig['gateway']['environment'];
+    readonly environment: string;
   },
 ): PaymentsUseCases {
   const { gatewayApi, secrets, hasher, logger, results, environment } = deps;

@@ -28,7 +28,13 @@ function checksumOf(
 }
 
 function anEvent(
-  overrides: { event?: string; environment?: string; status?: string; checksum?: string | null } = {},
+  overrides: {
+    event?: string;
+    environment?: string;
+    status?: string;
+    statusMessage?: string;
+    checksum?: string | null;
+  } = {},
 ) {
   const transaction = {
     id: 'charge-1',
@@ -37,6 +43,7 @@ function anEvent(
     amount_in_cents: 32_790_000,
     customer_email: 'ana@example.test',
     payment_method: { type: 'CARD', extra: { brand: 'VISA', last_four: '4242' } },
+    status_message: overrides.statusMessage ?? null,
   };
   const timestamp = 1_764_600_000;
   const checksum = overrides.checksum === undefined ? checksumOf(transaction, timestamp) : overrides.checksum;
@@ -50,14 +57,14 @@ function anEvent(
   };
 }
 
-// Hace de checkout: guarda cada llamada; una referencia desconocida responde found: false.
+// Hace de checkout: guarda cada llamada; solo conoce el cobro charge-1 y su referencia.
 // La repetición contra el SettleTransaction real se prueba en la composición.
 class RecordingPaymentResults implements PaymentResults {
   readonly calls: SettleInput[] = [];
 
   settle(input: SettleInput): Promise<{ found: boolean }> {
     this.calls.push(input);
-    return Promise.resolve({ found: input.reference === REFERENCE });
+    return Promise.resolve({ found: input.chargeId === 'charge-1' || input.reference === REFERENCE });
   }
 }
 
@@ -81,6 +88,30 @@ describe('HandleGatewayEvent', () => {
   it('valid signature settles once', async () => {
     expect(await handle.execute({ body: anEvent() })).toEqual({ ok: true, value: { handled: true } });
 
+    expect(results.calls).toEqual([
+      { chargeId: 'charge-1', status: 'APPROVED', card: { brand: 'VISA', last4: '4242' } },
+    ]);
+  });
+
+  it('settles by the signed charge id and leaves out a reference the event does not sign', async () => {
+    await handle.execute({ body: anEvent() });
+
+    expect(results.calls[0]).not.toHaveProperty('reference');
+  });
+
+  it('passes the reference to settle when the event signs it too', async () => {
+    const signed = anEvent();
+    const properties = [...PROPERTIES, 'transaction.reference'];
+    const { id, status, amount_in_cents, reference } = signed.data.transaction;
+    const payload = `${id}${status}${String(amount_in_cents)}${reference}${String(signed.timestamp)}`;
+    const checksum = createHash('sha256')
+      .update(payload + TEST_SECRETS.eventsSecret)
+      .digest('hex');
+
+    expect(await handle.execute({ body: { ...signed, signature: { properties, checksum } } })).toEqual({
+      ok: true,
+      value: { handled: true },
+    });
     expect(results.calls).toEqual([
       {
         reference: REFERENCE,
@@ -129,6 +160,26 @@ describe('HandleGatewayEvent', () => {
       value: { handled: false },
     });
     expect(results.calls).toEqual([]);
+    expect(logger.at('warn')).toEqual([
+      {
+        level: 'warn',
+        message: 'gateway event from another environment ignored',
+        context: { environment: 'prod' },
+      },
+    ]);
+  });
+
+  it('carries the gateway status message as the reason of a DECLINED or an ERROR', async () => {
+    await handle.execute({ body: anEvent({ status: 'DECLINED', statusMessage: 'Fondos insuficientes' }) });
+    await handle.execute({ body: anEvent({ status: 'ERROR', statusMessage: 'Tarjeta vencida' }) });
+    await handle.execute({ body: anEvent({ status: 'APPROVED', statusMessage: 'Aprobada' }) });
+
+    expect(results.calls.map(({ status, reason }) => ({ status, reason }))).toEqual([
+      { status: 'DECLINED', reason: 'Fondos insuficientes' },
+      { status: 'ERROR', reason: 'Tarjeta vencida' },
+      { status: 'APPROVED', reason: undefined },
+    ]);
+    expect(results.calls[2]).not.toHaveProperty('reason');
   });
 
   it('a pending status is acknowledged and ignored', async () => {

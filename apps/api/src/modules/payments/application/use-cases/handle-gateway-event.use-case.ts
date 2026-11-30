@@ -5,6 +5,7 @@ import { isFinalStatus, toGatewayStatus } from '../../domain/charge-status.mappi
 import {
   checksumPayload,
   parseGatewayEvent,
+  signsReference,
   signsTransactionUpdate,
   transactionUpdateOf,
   type GatewayEvent,
@@ -27,6 +28,7 @@ interface Handled {
 }
 
 const TRANSACTION_UPDATED = 'transaction.updated';
+const MAX_REASON_LENGTH = 300;
 
 /** Verifica un aviso de la pasarela y, si trae un estado final de una transacción, lo pasa a resolver. */
 export class HandleGatewayEvent {
@@ -58,8 +60,13 @@ export class HandleGatewayEvent {
   }
 
   private async settle(event: GatewayEvent): Promise<Result<Handled, InvalidSignature | InvalidEvent>> {
-    if (event.environment !== this.deps.environment || event.event !== TRANSACTION_UPDATED)
+    if (event.environment !== this.deps.environment) {
+      this.deps.logger.warn('gateway event from another environment ignored', {
+        environment: event.environment,
+      });
       return ok({ handled: false });
+    }
+    if (event.event !== TRANSACTION_UPDATED) return ok({ handled: false });
     if (!signsTransactionUpdate(event)) {
       this.deps.logger.warn('gateway event that does not sign the transaction id and status');
       return err(invalidSignature());
@@ -67,7 +74,7 @@ export class HandleGatewayEvent {
 
     const update = transactionUpdateOf(event.data);
     if (!update.ok) return update;
-    const { chargeId, reference, card } = update.value;
+    const { chargeId, reference, card, statusMessage } = update.value;
     const status = toGatewayStatus(update.value.status);
     if (status === null) {
       this.deps.logger.warn('gateway event with an unknown status', { chargeId });
@@ -75,11 +82,15 @@ export class HandleGatewayEvent {
     }
     if (!isFinalStatus(status)) return ok({ handled: false });
 
+    // Solo lo firmado decide qué transacción se resuelve: la referencia, si no va firmada, queda fuera.
     const { found } = await this.deps.results.settle({
-      reference,
+      ...(signsReference(event) ? { reference } : {}),
       chargeId,
       status,
       ...(card === undefined ? {} : { card }),
+      ...(statusMessage !== undefined && (status === 'DECLINED' || status === 'ERROR')
+        ? { reason: statusMessage.slice(0, MAX_REASON_LENGTH) }
+        : {}),
     });
     if (!found) this.deps.logger.warn('gateway event for an unknown transaction', { reference, chargeId });
     return ok({ handled: found });

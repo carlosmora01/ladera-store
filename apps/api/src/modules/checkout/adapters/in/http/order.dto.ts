@@ -1,7 +1,11 @@
 import { z } from 'zod';
 
 import type { DomainError } from '../../../../../shared/domain/domain-error.js';
-import { INSTALLMENTS } from '../../../domain/checkout.constants.js';
+import {
+  INSTALLMENTS,
+  MAX_BAGS_PER_COFFEE,
+  MAX_COFFEES_PER_ORDER,
+} from '../../../domain/checkout.constants.js';
 import { CustomerContact } from '../../../domain/customer-contact.value-object.js';
 import { OrderLine } from '../../../domain/order-line.value-object.js';
 import { checkOrderLines } from '../../../domain/quote.value-object.js';
@@ -14,17 +18,21 @@ function fieldIssue(error: DomainError) {
 }
 
 const orderItemSchema = z
-  .strictObject({ productId: z.string().max(64), quantity: z.int() })
+  .strictObject({ productId: z.string().max(64), quantity: z.int().min(1).max(MAX_BAGS_PER_COFFEE) })
   .superRefine((item, context) => {
     const line = OrderLine.create(item);
     if (!line.ok) context.addIssue(fieldIssue(line.error));
   });
 
 /** De 1 a 6 cafés distintos y de 1 a 5 bolsas de cada uno. */
-export const orderItemsSchema = z.array(orderItemSchema).superRefine((items, context) => {
-  const checked = checkOrderLines(items);
-  if (!checked.ok) context.addIssue({ code: 'custom', message: checked.error.message });
-});
+export const orderItemsSchema = z
+  .array(orderItemSchema)
+  .min(1)
+  .max(MAX_COFFEES_PER_ORDER)
+  .superRefine((items, context) => {
+    const checked = checkOrderLines(items);
+    if (!checked.ok) context.addIssue({ code: 'custom', message: checked.error.message });
+  });
 
 export const quoteRequestSchema = z.strictObject({ items: orderItemsSchema });
 
@@ -57,7 +65,7 @@ const paymentSchema = z.strictObject({
 /** El cuerpo de `POST /transactions`; la clave de idempotencia va en la cabecera. */
 export const placeOrderBodySchema = z.strictObject({
   items: orderItemsSchema,
-  expectedTotalInCents: z.int().positive(),
+  expectedTotalInCents: z.int().min(1),
   customer: customerSchema,
   shipping: shippingSchema,
   payment: paymentSchema,

@@ -24,12 +24,13 @@ const status = z.enum(['PENDING', 'APPROVED', 'DECLINED', 'ERROR', 'VOIDED']);
 const deliveryStatus = z.enum(['PREPARING', 'ON_HOLD', 'SHIPPED', 'DELIVERED', 'CANCELLED']);
 const window = { estimatedFrom: z.iso.datetime(), estimatedTo: z.iso.datetime() };
 
+// La referencia: `LAD-` y diez caracteres del alfabeto de Crockford (sin I, L, O ni U).
 const transactionBase = quoteViewSchema.extend({
   id: z.string(),
-  reference: z.string(),
+  reference: z.string().regex(/^LAD-[0-9A-HJKMNP-TV-Z]{10}$/),
   status,
   installments: z.int(),
-  card: z.strictObject({ brand: z.string(), last4: z.string() }).nullable(),
+  card: z.strictObject({ brand: z.string(), last4: z.string().regex(/^\d{4}$/) }).nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });

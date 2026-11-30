@@ -25,6 +25,22 @@ describe('gateway transaction mapper', () => {
     expect(toGatewayTransaction(withoutCard)).not.toHaveProperty('card');
   });
 
+  it.each(['42', '42a4', '12345', ' 4242'])(
+    'drops the card when last four is %p, not four digits',
+    (lastFour) => {
+      const raw = {
+        ...GATEWAY_TRANSACTION,
+        payment_method: { type: 'CARD', extra: { brand: 'VISA', last_four: lastFour } },
+      };
+
+      expect(toGatewayTransaction(raw)).toEqual({
+        id: 'charge-123',
+        reference: 'LAD-7K2Q9DXM4P',
+        status: 'PENDING',
+      });
+    },
+  );
+
   it('drops the card, and keeps the rest, when the gateway sends a null brand or last four', () => {
     const nullBrand = {
       ...GATEWAY_TRANSACTION,
@@ -69,5 +85,26 @@ describe('gateway transaction mapper', () => {
     expect(rejectionReason(403, { error: { type: 'FORBIDDEN' } })).toBe('FORBIDDEN');
     expect(rejectionReason(400, 'not an object')).toBe('HTTP 400');
     expect(rejectionReason(400, { error: { reason: 'x'.repeat(1_000) } })).toHaveLength(300);
+  });
+
+  it('flattens the nested messages the gateway sends for some 422s', () => {
+    const body = {
+      error: {
+        type: 'INPUT_VALIDATION_ERROR',
+        messages: {
+          payment_method: { messages: { token: ['Formato inválido'] } },
+          customer_data: { phone_number: ['Muy corto', 'Solo números'] },
+          reference: ['Ya existe'],
+        },
+      },
+    };
+
+    expect(rejectionReason(422, body)).toBe(
+      'INPUT_VALIDATION_ERROR: payment_method.token: Formato inválido; ' +
+        'customer_data.phone_number: Muy corto, Solo números; reference: Ya existe',
+    );
+    expect(rejectionReason(422, { error: { type: 'INPUT_VALIDATION_ERROR', messages: { odd: 42 } } })).toBe(
+      'INPUT_VALIDATION_ERROR',
+    );
   });
 });

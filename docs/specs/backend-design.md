@@ -542,9 +542,9 @@ Es idempotente.
 
 ### Pendientes sin cobro registrado
 
-Si el paso 5 no obtuvo respuesta, la transacción queda `PENDING` sin `chargeId`. Lo normal es que el
-webhook la resuelva, porque trae la referencia. Si después de 2 minutos sigue así, el barrido le pregunta
-a la pasarela por la referencia:
+Si el paso 5 no obtuvo respuesta, la transacción queda `PENDING` sin `chargeId`. El webhook solo la resuelve si
+firma la referencia; si no, cuando el barrido la toma (pasados 2 minutos), le
+pregunta a la pasarela por la referencia:
 
 - **La encuentra**: adopta su `chargeId` y su estado.
 - **La pasarela dice que no existe**: la transacción sigue `PENDING` hasta pasadas 24 horas, la ventana en
@@ -573,7 +573,8 @@ falla se registra y las demás siguen.
   guarda en memoria. En local salen de `.env` (ignorado por git). La URL base de la API de la pasarela
   también es configuración, nunca una constante.
 - **Firma de integridad**: SHA-256 de `referencia + montoEnCentavos + moneda + secretoDeIntegridad`.
-- **Tiempo límite** en cada llamada (`AbortSignal.timeout`, 8 s), por debajo del de la función.
+- **Tiempo límite** en cada llamada (`AbortSignal.timeout`, 15 s: en el sandbox el cobro tardó hasta 5 s), por
+  debajo del de la función.
 - **Respuestas validadas** con Zod: una respuesta que no se puede leer cuenta como `unknown` (sin respuesta) y
   se registra sin su cuerpo. El cliente de la pasarela no lanza por problemas de la pasarela: devuelve
   `rejected` (4xx), `unknown` o `unsupported`.
@@ -593,8 +594,8 @@ falla se registra y las demás siguen.
    se fija en el código. Firma inválida: `401` y un registro de advertencia sin el cuerpo.
 3. Comprobar que `environment` corresponde al configurado (en `dev`, solo `test`).
 4. Un tipo de evento que no interesa (todo lo que no sea `transaction.updated`): `200` y nada más.
-5. Traducir y pasar a `checkout` (`PaymentResults.settle`), buscando la transacción por referencia o por
-   `chargeId`.
+5. Traducir y pasar a `checkout` (`PaymentResults.settle`), buscando la transacción por el `chargeId` firmado; la
+   referencia se usa solo si `transaction.reference` está entre las propiedades firmadas.
 6. `200`. Si algo de infraestructura falla, `500`: la pasarela reintenta y el barrido también lo cubre.
 
 No se rechazan avisos por antigüedad del `timestamp`: los reintentos legítimos llegan horas después. La
@@ -632,8 +633,8 @@ el negocio.
   archivo; Node 24, arm64, 512 MB; detrás de un API HTTP de API Gateway (v2). Meta de arranque en frío:
   menos de 1,5 s.
 - **Función `reconcile`**: el mismo código, con un _application context_ de Nest (sin servidor HTTP); la
-  invoca EventBridge Scheduler cada 5 minutos y ejecuta `ReconcilePendingTransactions` con un límite por
-  ronda.
+  invoca EventBridge Scheduler cada 5 minutos y ejecuta `ReconcilePendingTransactions` con un límite de 10
+  por ronda: las consultas van una tras otra, de hasta 15 s cada una (150 s, bajo su tiempo límite de 4 min).
 - **Función `seed`**: recurso personalizado de CloudFormation que siembra el catálogo al crear la pila.
 - **CloudFront**: `/*` a S3 (la SPA) y `/api/*` al API HTTP.
 - **Configuración**: variables de entorno solo para lo no secreto (etapa, nombre de la tabla, nombres de

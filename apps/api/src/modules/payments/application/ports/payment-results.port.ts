@@ -6,6 +6,8 @@ export interface SettleInput {
   readonly chargeId?: string;
   readonly status: FinalGatewayStatus;
   readonly card?: CardSummary;
+  /** El motivo de un DECLINED o un ERROR, según la pasarela. */
+  readonly reason?: string;
 }
 
 /** A dónde van los estados finales que avisa la pasarela. `found: false` si la transacción no existe. */
