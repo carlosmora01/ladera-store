@@ -32,7 +32,7 @@ export interface ApiFunctionsProps {
 const LAMBDA_LOG_GROUP_PREFIX = '/aws/lambda/';
 const MEMORY_MB = 512;
 const TIMEOUTS: Readonly<Record<FunctionPart, Duration>> = {
-  api: Duration.seconds(20),
+  api: Duration.seconds(25),
   reconcile: Duration.minutes(4),
   seed: Duration.minutes(1),
 };

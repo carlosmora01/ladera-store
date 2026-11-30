@@ -32,8 +32,8 @@ describe('api functions', () => {
     }
   });
 
-  it('uses 20 s, 4 min and 1 min timeouts', () => {
-    const timeouts = { api: 20, reconcile: 240, seed: 60 };
+  it('uses 25 s, 4 min and 1 min timeouts', () => {
+    const timeouts = { api: 25, reconcile: 240, seed: 60 };
 
     for (const part of FUNCTION_PARTS) {
       dev.template.hasResourceProperties('AWS::Lambda::Function', {

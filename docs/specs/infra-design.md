@@ -253,14 +253,15 @@ Tabla `ladera-store-<etapa>` (`AWS::DynamoDB::Table`), exactamente la del diseñ
 | Handler | `index.handler` | `index.handler` | `index.handler` |
 | Runtime y arquitectura | `nodejs24.x`, `arm64` | igual | igual |
 | Memoria | 512 MB | 512 MB | 512 MB |
-| Tiempo límite | 20 s | 4 min | 1 min |
+| Tiempo límite | 25 s | 4 min | 1 min |
 | La invoca | El API HTTP | EventBridge Scheduler cada 5 minutos | El Provider de CDK, al desplegar |
 | Reintentos asíncronos | — | 0 | — |
 
 Por qué esos tiempos:
 
-- `api`, 20 s: arranque en frío (meta de 1,5 s), lecturas y la escritura de DynamoDB (3 s cada una como
-  máximo), el cobro (8 s) y la resolución. Queda por debajo de los 30 s del API HTTP y de CloudFront.
+- `api`, 25 s: arranque en frío (meta de 1,5 s), lecturas y escrituras de DynamoDB (3 s cada una como
+  máximo, y un pago hace varias alrededor del cobro), el cobro (hasta 15 s, el tiempo límite de la pasarela en
+  el backend) y la resolución. Queda por debajo de los 30 s del API HTTP y de CloudFront.
 - `reconcile`, 4 min: hasta 25 transacciones por ronda; si la pasarela no responde, 25 × 8 s son 200 s. Es
   menos que el intervalo de 5 minutos, así que dos rondas no se pisan.
 - `seed`, 1 min: seis escrituras.
