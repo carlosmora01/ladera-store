@@ -15,17 +15,18 @@ import type { WriteBatch } from '../../../../../shared/application/ports/unit-of
 import { setAttributes } from '../../../../../shared/infrastructure/dynamodb/item-update.expression.js';
 import { TABLE, type Key } from '../../../../../shared/infrastructure/dynamodb/table.js';
 import type { ProductRepository } from '../../../application/ports/product-repository.port.js';
-import { Product, type ProductSnapshot } from '../../../domain/product.entity.js';
-import type { StockLine } from '../../../domain/stock-line.value-object.js';
-import { PRODUCT_PARTITION, productKey, stockTag } from './catalog.keys.js';
+import { Product } from '../../../domain/product.entity.js';
+import type { ProductSnapshot } from '../../../domain/product.types.js';
+import type { StockLine } from '../../../domain/stock-line.types.js';
+import { PRODUCT_PARTITION } from './catalog.constants.js';
+import { productKey, stockTag } from './catalog.keys.js';
+import {
+  BATCH_GET_ATTEMPTS,
+  BATCH_GET_BASE_WAIT_MS,
+  BATCH_GET_LIMIT,
+  STOCK_NAMES,
+} from './dynamo-product.constants.js';
 import { toProduct, toProductItem } from './product.item-mapper.js';
-
-// Límite de llaves de BatchGetItem, y cuántas veces se piden las que DynamoDB deja sin procesar.
-const BATCH_GET_LIMIT = 100;
-const BATCH_GET_ATTEMPTS = 5;
-const BATCH_GET_BASE_WAIT_MS = 25;
-
-const STOCK_NAMES = { '#stock': 'stock', '#version': 'version' } as const;
 
 export class DynamoProductRepository implements ProductRepository {
   constructor(

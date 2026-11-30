@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { COFFEE_PROCESSES, PRODUCT_IMAGE_PATTERN } from '../../../domain/product.entity.js';
+import { COFFEE_PROCESSES, PRODUCT_IMAGE_PATTERN } from '../../../domain/catalog.constants.js';
 
 export const productIdSchema = z
   .string()

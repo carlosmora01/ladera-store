@@ -4,33 +4,11 @@ import type {
   GatewayCreateTransaction,
   GatewayTransaction,
 } from '../../../application/ports/gateway-api.port.js';
-import type { GatewaySecrets } from '../../../application/ports/gateway-secrets.port.js';
-import {
-  fromTransactionListResponse,
-  fromTransactionResponse,
-  rejectionReason,
-} from './gateway-transaction.mapper.js';
-
-export interface HttpGatewayApiOptions {
-  /** La URL base de la API de la pasarela; siempre llega por configuración. */
-  readonly baseUrl: string;
-  readonly secrets: Pick<GatewaySecrets, 'privateKey'>;
-  readonly timeoutMs?: number;
-}
-
-const DEFAULT_TIMEOUT_MS = 15_000;
-
-type Answer =
-  | { readonly kind: 'answered'; readonly status: number; readonly body: unknown }
-  | { readonly kind: 'unavailable' };
-
-function parseJson(text: string): unknown {
-  try {
-    return JSON.parse(text) as unknown;
-  } catch {
-    return undefined;
-  }
-}
+import { rejectionReason } from './gateway-rejection.format.js';
+import { fromTransactionListResponse, fromTransactionResponse } from './gateway-transaction.mapper.js';
+import { DEFAULT_TIMEOUT_MS } from './http-gateway.constants.js';
+import type { Answer, HttpGatewayApiOptions } from './http-gateway.types.js';
+import { parseJson } from './json-body.parser.js';
 
 /** La API real de la pasarela sobre `fetch`, con tiempo límite y respuestas validadas. */
 export class HttpGatewayApi implements GatewayApi {

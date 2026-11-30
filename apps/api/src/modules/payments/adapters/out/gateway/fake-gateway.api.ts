@@ -5,33 +5,9 @@ import type {
   GatewayCreateTransaction,
   GatewayTransaction,
 } from '../../../application/ports/gateway-api.port.js';
-import type { CardSummary } from '../../../domain/charge.value-object.js';
-import type { FinalGatewayStatus } from '../../../domain/charge-status.mapping.js';
-
-// La tarjeta lenta queda PENDING este tiempo y después se aprueba.
-const SLOW_CARD_PENDING_MS = 45_000;
-
-interface FakeCharge {
-  readonly id: string;
-  readonly reference: string;
-  readonly createdAt: number;
-  readonly slow: boolean;
-  readonly status: FinalGatewayStatus;
-  readonly card?: CardSummary;
-}
-
-function finalStatusFor(last4: string | undefined): { status: FinalGatewayStatus; slow: boolean } {
-  switch (last4) {
-    case '4242':
-      return { status: 'APPROVED', slow: false };
-    case '1111':
-      return { status: 'DECLINED', slow: false };
-    case '0002':
-      return { status: 'APPROVED', slow: true };
-    default:
-      return { status: 'ERROR', slow: false };
-  }
-}
+import { SLOW_CARD_PENDING_MS } from './fake-gateway.constants.js';
+import { finalStatusFor } from './fake-gateway.rules.js';
+import type { FakeCharge } from './fake-gateway.types.js';
 
 /** Un doble de la pasarela para desarrollo y pruebas: decide por los últimos cuatro dígitos del token. */
 export class FakeGatewayApi implements GatewayApi {

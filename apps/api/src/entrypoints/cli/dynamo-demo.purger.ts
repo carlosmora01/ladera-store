@@ -7,7 +7,7 @@ import {
   type DynamoDBDocumentClient,
 } from '@aws-sdk/lib-dynamodb';
 
-import { PRODUCT_PARTITION } from '../../modules/catalog/adapters/out/persistence/catalog.keys.js';
+import { PRODUCT_PARTITION } from '../../modules/catalog/adapters/out/persistence/catalog.constants.js';
 import { PENDING_INDEX_PARTITION } from '../../modules/checkout/adapters/out/persistence/checkout.keys.js';
 import { TABLE, type Key } from '../../shared/infrastructure/dynamodb/table.js';
 

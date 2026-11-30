@@ -1,4 +1,4 @@
-import type { ProductSnapshot } from '../../../src/modules/catalog/domain/product.entity.js';
+import type { ProductSnapshot } from '../../../src/modules/catalog/domain/product.types.js';
 
 export const GEISHA = 'geisha-narino';
 export const SIDRA = 'sidra-antioquia';

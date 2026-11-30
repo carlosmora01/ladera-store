@@ -6,16 +6,9 @@ import { ApiErrors } from '../../../../../shared/adapters/in/http/api-errors.dec
 import { openApiSchema } from '../../../../../shared/adapters/in/http/openapi.schema.js';
 import { respond } from '../../../../../shared/adapters/in/http/result.response.js';
 import { ZodValidationPipe } from '../../../../../shared/adapters/in/http/zod-validation.pipe.js';
-import type { GetProduct } from '../../../application/use-cases/get-product.use-case.js';
-import type { ListProducts } from '../../../application/use-cases/list-products.use-case.js';
 import type { ProductView } from '../../../application/views/product.view.js';
 import { productIdSchema, productViewSchema } from './product.dto.js';
-
-/** Los casos de uso del catálogo que usa este controlador. */
-export interface ProductsUseCases {
-  readonly listProducts: ListProducts;
-  readonly getProduct: GetProduct;
-}
+import type { ProductsUseCases } from './products.controller.types.js';
 
 @ApiTags('products')
 @Controller('products')

@@ -1,15 +1,7 @@
 import { err, ok, type Result } from '../../../shared/domain/result.js';
 import { invalidStockLine, type InvalidStockLine } from './catalog.errors.js';
-
-/** Cuántas bolsas de un café se apartan o se devuelven. */
-export interface StockLine {
-  readonly productId: string;
-  readonly quantity: number;
-}
-
-export function isPositiveQuantity(quantity: number): boolean {
-  return Number.isSafeInteger(quantity) && quantity > 0;
-}
+import { isPositiveQuantity } from './stock-line.rules.js';
+import type { StockLine } from './stock-line.types.js';
 
 /** Cada línea con un café y una cantidad entera positiva, sin repetir café. */
 export function validateStockLines(

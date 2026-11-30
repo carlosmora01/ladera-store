@@ -1,8 +1,9 @@
 import { asInMemoryBatch } from '../../../../../shared/adapters/out/in-memory.unit-of-work.js';
 import type { WriteBatch } from '../../../../../shared/application/ports/unit-of-work.port.js';
 import type { ProductRepository } from '../../../application/ports/product-repository.port.js';
-import { Product, type ProductSnapshot } from '../../../domain/product.entity.js';
-import type { StockLine } from '../../../domain/stock-line.value-object.js';
+import { Product } from '../../../domain/product.entity.js';
+import type { ProductSnapshot } from '../../../domain/product.types.js';
+import type { StockLine } from '../../../domain/stock-line.types.js';
 import { productKey, stockTag } from './catalog.keys.js';
 
 export class InMemoryProductRepository implements ProductRepository {
