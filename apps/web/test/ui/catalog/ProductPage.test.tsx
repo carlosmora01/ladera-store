@@ -6,6 +6,7 @@ import { MemoryRouter } from 'react-router';
 import { ProductPage } from '../../../src/ui/catalog/ProductPage';
 import { GEISHA, PINK_BOURBON, SIDRA, makeProduct } from '../../support/product-fixtures';
 import { money } from '../../support/money-text';
+import { photoVariant } from '../../../src/ui/kit/photo-variant';
 
 const noop = () => undefined;
 
@@ -64,7 +65,7 @@ describe('ProductPage', () => {
   it('shows the photo of the coffee with its stamp', () => {
     const { container } = render(page());
 
-    expect(container.querySelector('main image')).toHaveAttribute('href', GEISHA.image);
+    expect(container.querySelector('main image')).toHaveAttribute('href', photoVariant(GEISHA.image, 640));
     expect(screen.getByRole('img', { name: 'Bolsa de café Geisha, lote 01' })).toBeInTheDocument();
   });
 
@@ -136,12 +137,10 @@ describe('ProductPage', () => {
     const user = userEvent.setup();
     const pink = { ...PINK_BOURBON, stock: 24 };
     const { rerender } = render(page({ product: pink }));
-    const limit = () => document.querySelector('.limit');
-    expect(limit()).toBeEmptyDOMElement();
+    expect(screen.queryByText(/por café/)).not.toBeInTheDocument();
 
     for (let i = 0; i < 4; i += 1) await user.click(add());
-    expect(screen.getByText('Máximo 5 bolsas por café.')).toBeInTheDocument();
-    expect(limit()).toHaveAttribute('aria-live', 'polite');
+    expect(screen.getByText('Máximo 5 bolsas por café.')).toHaveAttribute('aria-live', 'polite');
 
     rerender(page({ product: pink, inCart: 2 }));
     expect(
@@ -160,7 +159,7 @@ describe('ProductPage', () => {
     await user.click(add());
     await user.click(add());
 
-    expect(document.querySelector('.limit')).toBeEmptyDOMElement();
+    expect(screen.queryByText(/por café/)).not.toBeInTheDocument();
   });
 
   it("sold out says 'Lote agotado'", () => {

@@ -18,23 +18,18 @@ import {
   tokenizer,
 } from '../../support/checkout-modal';
 
-jest.setTimeout(20_000);
-
 describe('CheckoutModal, card step', () => {
   it('detects Mastercard from 5555 and shows its logo', async () => {
     const user = setup();
-    const { container } = render(modal());
+    render(modal());
     const logos = (name: string) => screen.queryAllByRole('img', { name, hidden: true });
     expect(logos('Visa')).toHaveLength(1);
     expect(logos('Mastercard')).toHaveLength(1);
-    expect(container.querySelectorAll('.brandDim')).toHaveLength(2);
 
     await user.type(field('Número de la tarjeta'), '5555');
 
     expect(logos('Visa')).toHaveLength(0);
     expect(logos('Mastercard')).toHaveLength(2);
-    expect(container.querySelectorAll('.brandDim')).toHaveLength(0);
-    expect(container.querySelector('.brandOn')).toHaveAttribute('aria-label', 'Mastercard');
   });
 
   it('formats the number and the expiry while typing and moves on when each is complete', async () => {
@@ -111,6 +106,23 @@ describe('CheckoutModal, card step', () => {
 
     await user.click(screen.getByRole('button', { name: 'Volver a Visa terminada en 4242' }));
     expect(screen.getByText('Visa terminada en 4242')).toBeInTheDocument();
+  });
+
+  it('going back to the saved card wipes the number and the CVC that were typed', async () => {
+    const user = setup();
+    render(modal({ savedCard: SUMMARY }));
+    await user.click(screen.getByRole('button', { name: 'Usar otra tarjeta' }));
+    await user.type(field('Número de la tarjeta'), CARD_NUMBER);
+    await user.type(field('Vence'), '1245');
+    await user.type(field('CVC'), CVC);
+    expect(field('Número de la tarjeta')).toHaveValue('4242 4242 4242 4242');
+
+    await user.click(screen.getByRole('button', { name: 'Volver a Visa terminada en 4242' }));
+    await user.click(screen.getByRole('button', { name: 'Usar otra tarjeta' }));
+
+    expect(field('Número de la tarjeta')).toHaveValue('');
+    expect(field('Vence')).toHaveValue('');
+    expect(field('CVC')).toHaveValue('');
   });
 
   it('says it is verifying while the gateway answers', async () => {

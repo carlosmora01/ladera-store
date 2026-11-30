@@ -153,6 +153,13 @@ export function useCheckoutForm({
     }
   }
 
+  /** Vuelve a la tarjeta guardada y borra lo que se había escrito de la otra. */
+  function discardCard() {
+    setCard(EMPTY_CARD);
+    setCardSummary(savedCard);
+    setUseNewCard(false);
+  }
+
   function continueFromDelivery() {
     const firstInvalid = DELIVERY_FIELDS.find(([key]) => deliveryErrors[key]);
     if (firstInvalid || !accepted) {
@@ -216,6 +223,7 @@ export function useCheckoutForm({
     brand: detectBrand(card.number),
     cardSummary,
     setCardSummary,
+    discardCard,
     useNewCard,
     setUseNewCard,
     cvcFocused,

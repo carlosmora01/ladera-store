@@ -40,7 +40,7 @@ async function search(user: ReturnType<typeof userEvent.setup>, ref: string, mai
 
 describe('OrderPage, the form', () => {
   it("an old reference shows 'La referencia tiene la forma LAD-7K2Q9DXM4P y te la mostramos al terminar el pago.'", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const onSearch = jest.fn();
     render(page({ onSearch }));
 
@@ -54,7 +54,7 @@ describe('OrderPage, the form', () => {
   });
 
   it('lad-7k2q9dxm4p searches LAD-7K2Q9DXM4P', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const onSearch = jest.fn();
     render(page({ onSearch }));
 
@@ -66,7 +66,7 @@ describe('OrderPage, the form', () => {
   });
 
   it('reads O, I and L in the code the way Crockford does', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const onSearch = jest.fn();
     render(page({ onSearch }));
 
@@ -76,7 +76,7 @@ describe('OrderPage, the form', () => {
   });
 
   it("a bad email says 'Escribe el correo con el que hiciste la compra.'", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const onSearch = jest.fn();
     render(page({ onSearch }));
 
@@ -170,6 +170,21 @@ describe('OrderPage, the result', () => {
     }
   });
 
+  it('a charged order without a delivery yet never says it was not charged', () => {
+    const transaction = makeTransaction({ status: 'APPROVED', delivery: null });
+    render(page({ result: { kind: 'found', transaction } }));
+
+    expect(screen.getByText('Tu pago está aprobado. Estamos asignando el envío.')).toBeInTheDocument();
+    expect(screen.queryByText(/no se cobró/)).not.toBeInTheDocument();
+  });
+
+  it('puts the delivery under the order as an h3 and does not announce the result twice', () => {
+    render(page({ result: { kind: 'found', transaction: makeTransaction({ status: 'APPROVED' }) } }));
+
+    expect(screen.getByRole('heading', { level: 3, name: 'Tu envío' })).toBeInTheDocument();
+    expect(document.querySelector('[aria-live]')).toBeNull();
+  });
+
   it('shows the delivery on hold', () => {
     const transaction = makeTransaction({ delivery: makeDelivery({ status: 'ON_HOLD' }) });
     render(page({ result: { kind: 'found', transaction } }));
@@ -205,7 +220,7 @@ describe('OrderPage, the result', () => {
 
 describe('OrderPage, the page', () => {
   it('marks Mi pedido as the current page and passes the cart and the pending payment on', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const onOpenCart = jest.fn();
     render(page({ cartCount: 2, paymentPending: true, onOpenCart }));
 
@@ -224,7 +239,7 @@ describe('OrderPage, the page', () => {
   });
 
   it('goes to the catalog from the header', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const onGoToCatalog = jest.fn();
     render(page({ onGoToCatalog }));
 

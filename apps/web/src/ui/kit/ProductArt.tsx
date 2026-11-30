@@ -2,10 +2,11 @@ import { useId } from 'react';
 
 import styles from './ProductArt.module.css';
 import { cx } from './class-names';
+import { photoVariant } from './photo-variant';
 
 interface Props {
   name: string;
-  /** Foto de la bolsa (WebP con fondo transparente, 1024×1024). */
+  /** Foto de la bolsa (WebP con fondo transparente, 1024×1024; se muestra la de 640). */
   image: string;
   lot: string;
   stock: number;
@@ -43,7 +44,7 @@ export function ProductArt({ name, image, lot, stock, lotSize, animateStamp = fa
       />
 
       {/* La bolsa ocupa ~x 210–810, y 60–960 del lienzo de 1024. */}
-      <image href={image} x="-67" y="-17" width="455" height="455" />
+      <image href={photoVariant(image, 640)} x="-67" y="-17" width="455" height="455" />
 
       {/* sello del lote */}
       <g transform="translate(236 330) rotate(-14)">

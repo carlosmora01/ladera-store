@@ -29,7 +29,7 @@ describe('ProductArt', () => {
     const { container } = render(art());
 
     const photo = container.querySelector('image');
-    expect(photo).toHaveAttribute('href', '/products/castillo-honey-tolima.webp');
+    expect(photo).toHaveAttribute('href', '/products/castillo-honey-tolima-640.webp');
     expect(photo?.nextElementSibling?.tagName).toBe('g');
   });
 

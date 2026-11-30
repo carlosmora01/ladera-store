@@ -2,6 +2,7 @@ import { cartCount, type PricedLine } from '../../domain/cart';
 import { MAX_BAGS_PER_COFFEE } from '../../domain/catalog';
 import { formatCOP } from '../../domain/money';
 import { PouchThumb } from '../kit/ProductArt';
+import { photoVariant } from '../kit/photo-variant';
 import { QuantityStepper } from '../kit/QuantityStepper';
 import { useDialog } from '../kit/use-dialog';
 import styles from './CartPanel.module.css';
@@ -89,7 +90,14 @@ export function CartPanel({
                 return (
                   <li key={line.productId} className={styles.line}>
                     <div className={styles.thumb}>
-                      <img src={product.image} alt="" />
+                      <img
+                        src={photoVariant(product.image, 192)}
+                        alt=""
+                        width="72"
+                        height="72"
+                        loading="lazy"
+                        decoding="async"
+                      />
                     </div>
                     <div className={styles.lineInfo}>
                       <div className={styles.lineTop}>

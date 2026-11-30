@@ -71,7 +71,7 @@ export function validateDelivery(delivery: DeliveryForm): Errors<DeliveryForm> {
     errors.fullName = tooLongMessage(FIELD_MAX_LENGTH.fullName);
   }
 
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(delivery.email.trim())) {
+  if (!isEmail(delivery.email)) {
     errors.email = 'Escribe un correo válido, como nombre@correo.com.';
   } else if (tooLong(delivery.email, FIELD_MAX_LENGTH.email)) {
     errors.email = tooLongMessage(FIELD_MAX_LENGTH.email);
@@ -103,5 +103,8 @@ export function validateDelivery(delivery: DeliveryForm): Errors<DeliveryForm> {
 
   return errors;
 }
+
+/** Un correo con forma de `nombre@dominio.ext`. */
+export const isEmail = (value: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value.trim());
 
 export const hasErrors = (errors: object): boolean => Object.keys(errors).length > 0;

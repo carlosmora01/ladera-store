@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { ProductCard, listNotes, stockLabel } from '../../../src/ui/catalog/ProductCard';
 import { GEISHA, makeProduct } from '../../support/product-fixtures';
 import { money } from '../../support/money-text';
+import { photoVariant } from '../../../src/ui/kit/photo-variant';
 
 const noop = () => undefined;
 
@@ -14,9 +15,9 @@ const card = (props: Partial<Parameters<typeof ProductCard>[0]> = {}) => (
 
 describe('ProductCard', () => {
   it("badges 'Agotado' and offers no quick add when sold out", () => {
-    const { container } = render(card({ product: makeProduct({ stock: 0 }), onQuickAdd: noop }));
+    render(card({ product: makeProduct({ stock: 0 }), onQuickAdd: noop }));
 
-    expect(container.querySelector('.badge')).toHaveTextContent('Agotado');
+    expect(screen.getAllByText('Agotado')).toHaveLength(2);
     expect(screen.queryByRole('button', { name: /Agregar una bolsa/ })).not.toBeInTheDocument();
   });
 
@@ -91,7 +92,7 @@ describe('ProductCard', () => {
   it('shows the photo of the coffee', () => {
     const { container } = render(card({ product: GEISHA }));
 
-    expect(container.querySelector('image')).toHaveAttribute('href', GEISHA.image);
+    expect(container.querySelector('image')).toHaveAttribute('href', photoVariant(GEISHA.image, 640));
   });
 
   it('animates the stamp only after a purchase', () => {

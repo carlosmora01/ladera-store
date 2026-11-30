@@ -24,10 +24,10 @@ describe('CartButton', () => {
   });
 
   it('has no badge at 0', () => {
-    const { container } = render(<CartButton count={0} onClick={() => undefined} />);
+    render(<CartButton count={0} onClick={() => undefined} />);
 
-    expect(screen.getByRole('button', { name: 'Abrir el carrito, 0 bolsas' })).toBeInTheDocument();
-    expect(container.querySelector('.badge')).toBeNull();
+    const button = screen.getByRole('button', { name: 'Abrir el carrito, 0 bolsas' });
+    expect(button).toHaveTextContent('');
   });
 
   it('calls onClick', async () => {

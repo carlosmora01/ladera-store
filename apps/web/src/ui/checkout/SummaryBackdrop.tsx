@@ -1,12 +1,13 @@
 import { useState } from 'react';
 
 import { BRAND_LABEL } from '../../domain/card';
-import type { Product } from '../../domain/catalog';
+import { formatPresentation, type Product } from '../../domain/catalog';
 import type { CardSummary, Quote } from '../../domain/checkout';
 import { formatCOP } from '../../domain/money';
 import type { DeliveryForm } from '../../domain/validation';
 import { BrandLogo } from '../kit/BrandLogo';
 import { cx } from '../kit/class-names';
+import { photoVariant } from '../kit/photo-variant';
 import { StepIndicator } from '../kit/StepIndicator';
 import { useDialog } from '../kit/use-dialog';
 import styles from './SummaryBackdrop.module.css';
@@ -16,7 +17,7 @@ interface Props {
   quote: Quote | null;
   quoteError: boolean;
   onRetryQuote: () => void;
-  /** Para los colores de las miniaturas. */
+  /** Para las fotos de las miniaturas. */
   products: readonly Product[];
   delivery: DeliveryForm;
   card: CardSummary;
@@ -43,6 +44,9 @@ export function SummaryBackdrop({
   const [frontOpen, setFrontOpen] = useState(true);
   const lines = quote?.lines ?? [];
   const bags = quote ? `${quote.bags} ${quote.bags === 1 ? 'bolsa' : 'bolsas'}` : '';
+  // Todos los cafés vienen en la misma presentación.
+  const grams = products.find((product) => product.id === quote?.lines[0]?.productId)?.presentationGrams;
+  const presentation = grams === undefined ? null : formatPresentation(grams);
   const total = quote ? formatCOP(quote.totalInCents) : null;
 
   return (
@@ -85,7 +89,14 @@ export function SummaryBackdrop({
                       <li key={line.productId} className={styles.item}>
                         {product && (
                           <span className={styles.itemThumb}>
-                            <img src={product.image} alt="" />
+                            <img
+                              src={photoVariant(product.image, 192)}
+                              alt=""
+                              width="24"
+                              height="24"
+                              loading="lazy"
+                              decoding="async"
+                            />
                           </span>
                         )}
                         {line.quantity} × {line.name}
@@ -162,7 +173,9 @@ export function SummaryBackdrop({
                     <div>
                       <dt>
                         Productos
-                        <span className={styles.sub}>{bags} de 340 g</span>
+                        <span className={styles.sub}>
+                          {presentation ? `${bags} de ${presentation}` : bags}
+                        </span>
                       </dt>
                       <dd>{formatCOP(quote.productsInCents)}</dd>
                     </div>

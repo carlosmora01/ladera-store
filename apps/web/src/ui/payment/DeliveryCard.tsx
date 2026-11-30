@@ -33,20 +33,23 @@ interface Props {
   delivery: TransactionDelivery;
   /** Muestra la línea de tiempo completa (en "Mi pedido"). */
   withTimeline?: boolean;
+  /** Nivel del título: 2 en el estado del pago; 3 dentro de «Mi pedido». */
+  headingLevel?: 2 | 3;
 }
 
 /** La entrega que el backend asignó al cliente al aprobarse el pago. */
-export function DeliveryCard({ delivery, withTimeline = false }: Props) {
+export function DeliveryCard({ delivery, withTimeline = false, headingLevel = 2 }: Props) {
   const titleId = useId();
+  const Heading = headingLevel === 3 ? 'h3' : 'h2';
   const { status, city, region, address, addressDetail } = delivery;
   const place = region ? `${city}, ${region}` : city;
 
   return (
     <section className={styles.card} aria-labelledby={titleId}>
       <div className={styles.head}>
-        <h2 id={titleId} className={styles.title}>
+        <Heading id={titleId} className={styles.title}>
           Tu envío
-        </h2>
+        </Heading>
         <span className={styles.chip}>{STATUS_LABEL[status]}</span>
       </div>
       <p className={styles.address}>

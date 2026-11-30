@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router';
 
 import { CatalogPage } from '../../../src/ui/catalog/CatalogPage';
 import { CATURRA_NATURAL, GEISHA, PINK_BOURBON, SIDRA, makeProduct } from '../../support/product-fixtures';
+import { photoVariant } from '../../../src/ui/kit/photo-variant';
 
 const HONEY = makeProduct({
   id: 'castillo-honey-tolima',
@@ -119,7 +120,7 @@ describe('CatalogPage', () => {
     render(page());
 
     const featured = screen.getByRole('article', { name: 'Geisha, Nariño' });
-    expect(featured.querySelector('image')).toHaveAttribute('href', GEISHA.image);
+    expect(featured.querySelector('image')).toHaveAttribute('href', photoVariant(GEISHA.image, 640));
   });
 
   it('opens the featured lot', async () => {

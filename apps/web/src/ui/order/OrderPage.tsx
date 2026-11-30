@@ -5,6 +5,7 @@ import { formatDateTime } from '../../domain/dates';
 import { DELIVERY_FEE_IN_CENTS, formatCOP } from '../../domain/money';
 import { isReference, normalizeReference } from '../../domain/reference';
 import type { Transaction, TransactionStatus } from '../../domain/transaction';
+import { isEmail } from '../../domain/validation';
 import { cx } from '../kit/class-names';
 import { Field, fieldInputClass } from '../kit/Field';
 import { StoreFooter } from '../kit/StoreFooter';
@@ -26,8 +27,6 @@ interface Props {
   onOpenOrder: () => void;
   paymentPending: boolean;
 }
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 const STATUS_TEXT: Record<TransactionStatus, string> = {
   APPROVED: 'Pago aprobado',
@@ -80,7 +79,7 @@ export function OrderPage({
       focusById('o-ref');
       return;
     }
-    if (!EMAIL_PATTERN.test(email.trim())) {
+    if (!isEmail(email)) {
       setFormError('Escribe el correo con el que hiciste la compra.');
       focusById('o-email');
       return;
@@ -146,7 +145,7 @@ export function OrderPage({
           </button>
         </form>
 
-        <div ref={resultRef} tabIndex={-1} className={styles.result} aria-live="polite">
+        <div ref={resultRef} tabIndex={-1} className={styles.result}>
           {result.kind === 'missing' && (
             <p className={styles.missing}>
               No encontramos un pedido con esa referencia y ese correo. Revisa los dos datos e inténtalo de
@@ -167,6 +166,13 @@ export function OrderPage({
       <StoreFooter onOpenOrder={onOpenOrder} deliveryFeeText={formatCOP(DELIVERY_FEE_IN_CENTS)} />
     </div>
   );
+}
+
+function noDeliveryText(status: TransactionStatus): string {
+  if (status === 'PENDING')
+    return 'Estamos confirmando el pago con tu banco. El envío se asigna apenas se apruebe.';
+  if (status === 'APPROVED') return 'Tu pago está aprobado. Estamos asignando el envío.';
+  return 'Este pedido no se cobró, así que no tiene envío.';
 }
 
 function OrderSummary({ transaction }: { transaction: Transaction }) {
@@ -202,13 +208,9 @@ function OrderSummary({ transaction }: { transaction: Transaction }) {
       </ul>
 
       {delivery ? (
-        <DeliveryCard delivery={delivery} withTimeline />
+        <DeliveryCard delivery={delivery} withTimeline headingLevel={3} />
       ) : (
-        <p className={styles.noDelivery}>
-          {status === 'PENDING'
-            ? 'Estamos confirmando el pago con tu banco. El envío se asigna apenas se apruebe.'
-            : 'Este pedido no se cobró, así que no tiene envío.'}
-        </p>
+        <p className={styles.noDelivery}>{noDeliveryText(status)}</p>
       )}
     </article>
   );

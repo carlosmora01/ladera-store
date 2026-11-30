@@ -11,8 +11,6 @@ import {
   setup,
 } from '../../support/checkout-modal';
 
-jest.setTimeout(20_000);
-
 describe('CheckoutModal, dialog', () => {
   it('Escape calls onClose', async () => {
     const user = setup();

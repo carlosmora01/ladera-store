@@ -13,8 +13,6 @@ import {
   type User,
 } from '../../support/checkout-modal';
 
-jest.setTimeout(20_000);
-
 describe('CheckoutModal, delivery step', () => {
   const toDelivery = async (user: User) => {
     await user.click(continueButton('Continuar a la entrega'));

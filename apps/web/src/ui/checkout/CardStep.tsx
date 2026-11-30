@@ -208,14 +208,7 @@ export function CardStep({ form, savedCard }: Props) {
       </Field>
 
       {savedCard && (
-        <button
-          type="button"
-          className={styles.linkBtn}
-          onClick={() => {
-            form.setCardSummary(savedCard);
-            form.setUseNewCard(false);
-          }}
-        >
+        <button type="button" className={styles.linkBtn} onClick={form.discardCard}>
           Volver a {BRAND_LABEL[savedCard.brand]} terminada en {savedCard.last4}
         </button>
       )}

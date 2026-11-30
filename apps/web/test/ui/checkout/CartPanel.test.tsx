@@ -6,6 +6,7 @@ import type { PricedLine } from '../../../src/domain/cart';
 import { CartPanel } from '../../../src/ui/checkout/CartPanel';
 import { GEISHA, PINK_BOURBON } from '../../support/product-fixtures';
 import { money } from '../../support/money-text';
+import { photoVariant } from '../../../src/ui/kit/photo-variant';
 
 const noop = () => undefined;
 
@@ -66,9 +67,13 @@ describe('CartPanel', () => {
 
     const photos = container.querySelectorAll('li img');
     expect(photos).toHaveLength(2);
-    expect(photos[0]).toHaveAttribute('src', GEISHA.image);
-    expect(photos[1]).toHaveAttribute('src', PINK_BOURBON.image);
+    expect(photos[0]).toHaveAttribute('src', photoVariant(GEISHA.image, 192));
+    expect(photos[1]).toHaveAttribute('src', photoVariant(PINK_BOURBON.image, 192));
     expect(photos[0]).toHaveAttribute('alt', '');
+    expect(photos[0]).toHaveAttribute('width', '72');
+    expect(photos[0]).toHaveAttribute('height', '72');
+    expect(photos[0]).toHaveAttribute('loading', 'lazy');
+    expect(photos[0]).toHaveAttribute('decoding', 'async');
   });
 
   it('shows each line with its price and the subtotal, from cents', () => {

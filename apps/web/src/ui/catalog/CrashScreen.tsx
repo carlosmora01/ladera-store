@@ -8,9 +8,7 @@ export function CrashScreen({ onReload }: Props) {
   return (
     <main className={styles.page}>
       <h1 className={styles.title}>Algo salió mal</h1>
-      <p className={styles.text}>
-        Tu carrito y tus datos siguen guardados. Recarga la página para volver a la tienda.
-      </p>
+      <p className={styles.text}>Tu carrito sigue guardado. Recarga la página para volver a la tienda.</p>
       <button type="button" className="btn btn-primary" onClick={onReload}>
         Recargar la página
       </button>

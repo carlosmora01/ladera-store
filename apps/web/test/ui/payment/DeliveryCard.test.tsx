@@ -5,6 +5,15 @@ import { DeliveryCard } from '../../../src/ui/payment/DeliveryCard';
 import { makeDelivery } from '../../support/transaction-view-fixtures';
 
 describe('DeliveryCard', () => {
+  it('uses an h2 for its title and an h3 when it sits inside another section', () => {
+    const { rerender } = render(<DeliveryCard delivery={makeDelivery()} />);
+    expect(screen.getByRole('heading', { level: 2, name: 'Tu envío' })).toBeInTheDocument();
+
+    rerender(<DeliveryCard delivery={makeDelivery()} headingLevel={3} />);
+    expect(screen.getByRole('heading', { level: 3, name: 'Tu envío' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 2 })).not.toBeInTheDocument();
+  });
+
   it('shows the window in Bogotá time', () => {
     render(
       <DeliveryCard

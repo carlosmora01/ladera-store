@@ -10,6 +10,8 @@ import { StockMeter } from '../kit/StockMeter';
 import { StoreFooter } from '../kit/StoreFooter';
 import { StoreHeader } from '../kit/StoreHeader';
 import { Toast } from '../kit/Toast';
+import { BagPlusIcon, CardIcon } from './ProductIcons';
+import { limitHint } from './limit-hint';
 import { ProductCard } from './ProductCard';
 import styles from './ProductPage.module.css';
 
@@ -74,18 +76,6 @@ export function ProductPage({
 
   const addLabel = addable === 0 && !soldOut ? 'Ya tienes el máximo en el carrito' : 'Agregar al carrito';
 
-  /** Aviso del tope por café; con menos stock que el tope lo explica el medidor. */
-  function limitHint(): string | null {
-    if (product.stock < MAX_BAGS_PER_COFFEE) return null;
-    if (inCart >= MAX_BAGS_PER_COFFEE) {
-      return `Ya tienes ${MAX_BAGS_PER_COFFEE} en el carrito, el máximo por café.`;
-    }
-    if (inCart > 0 && quantity > addable) {
-      return `Tienes ${inCart} en el carrito: puedes agregar ${addable} más. Máximo ${MAX_BAGS_PER_COFFEE} por café.`;
-    }
-    if (quantity >= MAX_BAGS_PER_COFFEE) return `Máximo ${MAX_BAGS_PER_COFFEE} bolsas por café.`;
-    return null;
-  }
   const payLabel = soldOut
     ? 'Lote agotado'
     : paymentPending
@@ -219,7 +209,7 @@ export function ProductPage({
               {!soldOut && <QuantityStepper value={quantity} max={max} onChange={setQuantity} />}
             </div>
             <p className={styles.limit} aria-live="polite">
-              {limitHint()}
+              {limitHint({ stock: product.stock, inCart, quantity, addable })}
             </p>
             <div className={styles.actions}>
               <button
@@ -284,42 +274,5 @@ export function ProductPage({
 
       <StoreFooter onOpenOrder={onOpenOrder} deliveryFeeText={formatCOP(DELIVERY_FEE_IN_CENTS)} />
     </div>
-  );
-}
-
-function CardIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      width="20"
-      height="20"
-      aria-hidden="true"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-    >
-      <rect x="2.5" y="5" width="19" height="14" rx="2.5" />
-      <path d="M2.5 9.5h19M6 15h4" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function BagPlusIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="20"
-      height="20"
-      aria-hidden="true"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M5 8h14l-1.2 11.2a1.5 1.5 0 0 1-1.5 1.3H7.7a1.5 1.5 0 0 1-1.5-1.3L5 8z" />
-      <path d="M9 10V6.5a3 3 0 0 1 6 0V10M12 12.5v5M9.5 15h5" />
-    </svg>
   );
 }

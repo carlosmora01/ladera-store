@@ -99,8 +99,18 @@ describe('SummaryBackdrop', () => {
 
     const photos = container.querySelectorAll('li img');
     expect(photos).toHaveLength(2);
-    expect(photos[0]).toHaveAttribute('src', '/products/geisha-narino.webp');
+    expect(photos[0]).toHaveAttribute('src', '/products/geisha-narino-192.webp');
     expect(photos[0]).toHaveAttribute('alt', '');
+    expect(photos[0]).toHaveAttribute('width', '24');
+    expect(photos[0]).toHaveAttribute('height', '24');
+    expect(photos[0]).toHaveAttribute('loading', 'lazy');
+    expect(photos[0]).toHaveAttribute('decoding', 'async');
+  });
+
+  it('takes the presentation from the catalog and not from a fixed text', () => {
+    render(backdrop({ products: [{ ...GEISHA, presentationGrams: 250 }, PINK_BOURBON] }));
+
+    expect(screen.getByText('3 bolsas de 250 g')).toBeInTheDocument();
   });
 
   it('draws no thumbnail for a product the catalog does not have', () => {

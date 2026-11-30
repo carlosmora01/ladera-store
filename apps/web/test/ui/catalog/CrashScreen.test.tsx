@@ -11,7 +11,7 @@ describe('CrashScreen', () => {
     render(<CrashScreen onReload={onReload} />);
 
     expect(screen.getByRole('heading', { level: 1, name: 'Algo salió mal' })).toBeInTheDocument();
-    expect(screen.getByText(/Tu carrito y tus datos siguen guardados/)).toBeInTheDocument();
+    expect(screen.getByText(/Tu carrito sigue guardado\./)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Recargar la página' }));
     expect(onReload).toHaveBeenCalledTimes(1);

@@ -147,9 +147,6 @@ function approvedLead(delivery: TransactionDelivery | null): string {
   if (delivery.status === 'ON_HOLD') {
     return 'Tu pago está aprobado. Estamos confirmando que tengamos tus bolsas y te contamos en Mi pedido.';
   }
-  if (delivery.status === 'CANCELLED') {
-    return 'Tu pago quedó aprobado, pero el envío se canceló. Los detalles están en Mi pedido.';
-  }
   return `Ya estamos preparando tu café para enviarlo a ${delivery.city}.`;
 }
 

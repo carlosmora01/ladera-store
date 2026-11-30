@@ -4,6 +4,7 @@ import {
   FIELD_MAX_LENGTH,
   hasErrors,
   validateCard,
+  isEmail,
   validateDelivery,
   type CardForm,
   type DeliveryForm,
@@ -137,6 +138,16 @@ describe('validateDelivery', () => {
       addressDetail: 120,
       city: 60,
     });
+  });
+});
+
+describe('isEmail', () => {
+  it('accepts name@domain.ext, trimmed, and nothing else', () => {
+    expect(isEmail('ana@correo.com')).toBe(true);
+    expect(isEmail('  ana@correo.com ')).toBe(true);
+    for (const wrong of ['ana', 'ana@', 'ana@correo', 'ana@correo.c', 'a na@correo.com', '@correo.com', '']) {
+      expect(isEmail(wrong)).toBe(false);
+    }
   });
 });
 

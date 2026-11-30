@@ -82,7 +82,7 @@ describe('PaymentStatus, result', () => {
     expect(screen.getByRole('region', { name: 'Tu envío' })).toBeInTheDocument();
   });
 
-  it('words the approved payment while the delivery is on hold, cancelled or missing', () => {
+  it('words the approved payment while the delivery is on hold or missing', () => {
     const { rerender } = render(
       status({ transaction: makeTransaction({ delivery: makeDelivery({ status: 'ON_HOLD' }) }) }),
     );
@@ -92,11 +92,7 @@ describe('PaymentStatus, result', () => {
       ),
     ).not.toHaveLength(0);
 
-    rerender(status({ transaction: makeTransaction({ delivery: makeDelivery({ status: 'CANCELLED' }) }) }));
-    expect(
-      screen.getByText('Tu pago quedó aprobado, pero el envío se canceló. Los detalles están en Mi pedido.'),
-    ).toBeInTheDocument();
-
+    expect(screen.queryByText(/el envío se canceló/)).not.toBeInTheDocument();
     rerender(status({ transaction: makeTransaction({ delivery: null }) }));
     expect(screen.getByText('Ya estamos preparando tu café.')).toBeInTheDocument();
   });
