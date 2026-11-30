@@ -12,7 +12,7 @@ import { useCheckoutForm, type SubmittedDetails } from './use-checkout-form';
 
 export type { SubmittedDetails } from './use-checkout-form';
 
-/** Deja a la vista el campo que recibe el foco, también cuando el teclado del celular achica el espacio. */
+/** Deja entero a la vista el campo que recibe el foco. */
 function revealFocused(event: FocusEvent<HTMLFormElement>): void {
   event.target.scrollIntoView({ block: 'nearest' });
 }

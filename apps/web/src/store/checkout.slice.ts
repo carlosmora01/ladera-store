@@ -13,7 +13,7 @@ export interface CheckoutAttempt {
   request: PlaceOrderRequest;
   source: CheckoutSource;
   card: { brand: CardBrand; last4: string };
-  /** Cuándo se creó (ms); el intento vence 24 h después, sin importar cuántas veces se guarde el progreso. */
+  /** Cuándo se creó (ms); vence 24 h después. */
   createdAt: number;
   /** `true` mientras el API no haya respondido. */
   inFlight: boolean;

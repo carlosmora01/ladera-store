@@ -69,7 +69,7 @@ function configSchema(mode: string) {
     const invalid = (name: VariableName) => {
       ctx.addIssue({ code: 'custom', path: [name], message: 'Invalid variable' });
     };
-    // Todo se valida en este paso, así que todas las variables inválidas se reportan juntas.
+    // Reporta todas las variables inválidas juntas.
     const adapter = (name: VariableName, value: string | undefined, fallback: AdapterKind): AdapterKind => {
       if (value === undefined) return fallback;
       if (value === 'http' || value === 'fake') return value;

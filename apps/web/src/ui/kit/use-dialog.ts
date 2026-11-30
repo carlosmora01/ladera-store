@@ -8,7 +8,7 @@ export function useDialog<T extends HTMLElement>(onEscape?: () => void): RefObje
   const ref = useRef<T>(null);
   const escapeRef = useRef(onEscape);
   escapeRef.current = onEscape;
-  // Se toma al renderizar: al montarse, la página de atrás queda `inert` y suelta el foco.
+  // Se toma al renderizar, antes de que la página de atrás quede `inert`.
   const [opener] = useState(() =>
     document.activeElement instanceof HTMLElement ? document.activeElement : null,
   );

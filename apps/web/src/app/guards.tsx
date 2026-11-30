@@ -29,10 +29,7 @@ export function RequirePaymentIdle({ children }: { children: ReactNode }): React
   return current ? redirect(paymentPath(current.transactionId)) : <>{children}</>;
 }
 
-/**
- * Sin nada que pagar se vuelve al carrito, o al café en una compra directa. Si el pedido quedó vacío
- * porque su pago se aprobó antes de que terminara la navegación, se va al resultado.
- */
+/** Sin nada que pagar: al resultado de un pago recién resuelto, al café de una compra directa o al carrito. */
 export function RequireCheckoutLines({ children }: { children: ReactNode }): ReactElement {
   const redirect = useRedirect();
   const lines = useAppSelector(selectCheckoutLines);
@@ -42,10 +39,7 @@ export function RequireCheckoutLines({ children }: { children: ReactNode }): Rea
   return redirect(unseenResult ?? (source.type === 'direct' ? productPath(source.productId) : '/carrito'));
 }
 
-/**
- * Sin entrega, tarjeta vigente y aceptación no hay resumen: se vuelve a los datos. Un pago que se
- * resolvió antes de terminar la navegación limpia la tarjeta: se va a su resultado.
- */
+/** Sin entrega, tarjeta vigente y aceptación: al resultado de un pago recién resuelto o a los datos. */
 export function RequireCheckoutReady({ children }: { children: ReactNode }): ReactElement {
   const redirect = useRedirect();
   const now = useNow();

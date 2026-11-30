@@ -6,7 +6,7 @@ import { renderPayment } from '../support/payment-app';
 
 const pathname = (router: { state: { location: { pathname: string } } }) => router.state.location.pathname;
 
-// Sondeo de un segundo: con 5 ms, avanzar 45 s correría miles de consultas.
+// Sondeo de un segundo.
 const SLOW_CARD = { cardLast4: '0002', timing: { normalMs: 1_000, slowMs: 1_000 } } as const;
 
 afterEach(() => {
@@ -67,7 +67,7 @@ describe('a slow payment', () => {
     expect(pathname(router)).toBe(`/pago/${transaction.id}`);
     await act(() => router.navigate('/'));
 
-    // El fake aprueba a los 45 s; el aviso dura 9 s y aquí aún está.
+    // El doble aprueba a los 45 s; el aviso aún está.
     await advance(45_000 - PAYMENT_TIMING.slowAfterMs + 2_000);
     const toast = (await screen.findByText(/quedó aprobado/)).closest('[role="status"]');
     if (!(toast instanceof HTMLElement)) throw new Error('The settled notice is missing');

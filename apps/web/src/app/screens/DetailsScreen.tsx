@@ -25,13 +25,13 @@ export function DetailsScreen(): ReactElement | null {
   const { data: legal, isError: legalError, refetch } = api.endpoints.getLegalTerms.useQuery();
   api.endpoints.listProducts.useQuery();
 
-  // La tarjeta guardada que venció se descarta al llegar aquí, y la persona sabe por qué.
+  // La tarjeta vencida se descarta al llegar y se avisa.
   const [cardExpired] = useState(() => checkout.card !== null && !isCardUsable(checkout.card, now()));
   useEffect(() => {
     if (cardExpired) dispatch(checkoutActions.cardDiscarded());
   }, [cardExpired, dispatch]);
 
-  // Sin el catálogo no hay nombres que mostrar en el resumen del pedido.
+  // Sin el catálogo no hay nombres para el resumen.
   if (lines.length === 0) return null;
 
   return (

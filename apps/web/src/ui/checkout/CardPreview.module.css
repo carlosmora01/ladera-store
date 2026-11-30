@@ -34,7 +34,7 @@
     visibility 0s linear 280ms;
 }
 
-/* Cada cara se oculta con visibility: algunos motores ignoran backface-visibility. */
+/* Cada cara se oculta con visibility. */
 .back,
 .flipped .front {
   visibility: hidden;

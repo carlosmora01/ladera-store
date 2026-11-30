@@ -58,7 +58,7 @@ describe('addBusinessDays', () => {
   });
 
   it('counts the days in Colombia time, not in the time zone of the machine', () => {
-    // Viernes 22:00 en Bogotá; contar en UTC daría otro día.
+    // Viernes 22:00 en Bogotá.
     expect(addBusinessDays(new Date('2026-11-28T03:00:00Z'), 1).toISOString()).toBe(
       '2026-12-01T03:00:00.000Z',
     );

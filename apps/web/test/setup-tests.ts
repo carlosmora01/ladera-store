@@ -3,15 +3,14 @@ import '@testing-library/jest-dom/jest-globals';
 import { configure } from '@testing-library/react';
 import { afterEach, jest } from '@jest/globals';
 
-// Con la máquina cargada (varias suites a la vez) los flujos largos necesitan más margen.
+// Tiempo de sobra para los flujos largos.
 jest.setTimeout(30_000);
 configure({ asyncUtilTimeout: 10_000 });
 
 // Ninguna prueba sale a la red: los adaptadores reciben su propio `fetch`.
 globalThis.fetch = () => Promise.reject(new Error('Network access in tests: inject a fetch'));
 
-// jest-fixed-jsdom pone el FormData de Node, que no acepta un <form> de jsdom. React lo usa al enviar un
-// formulario dentro de una transición (como la navegación del router).
+// FormData que acepta un <form> de jsdom (el de jest-fixed-jsdom no).
 const NodeFormData = globalThis.FormData;
 globalThis.FormData = class extends NodeFormData {
   constructor(form?: HTMLFormElement) {

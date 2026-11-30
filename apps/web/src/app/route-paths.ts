@@ -8,7 +8,7 @@ export const PAGE_PATHS = {
   payment: '/pago/:transactionId',
 } as const;
 
-/** Todos los patrones de la SPA; ninguno termina en un segmento con punto (CloudFront). */
+/** Todos los patrones de la SPA. */
 export const ROUTE_PATTERNS: readonly string[] = [...Object.values(PAGE_PATHS), ...OVERLAY_PATHS, '*'];
 
 export const isOverlayPath = (pathname: string): boolean => OVERLAY_PATHS.some((path) => path === pathname);

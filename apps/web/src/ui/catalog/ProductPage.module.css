@@ -225,7 +225,7 @@
   gap: var(--s2);
 }
 
-/* Más específico que el .btn global, que trae 24 px de relleno lateral. */
+/* Más específico que el .btn global. */
 .actions .payBtn {
   flex: 1;
   padding-inline: var(--s4);

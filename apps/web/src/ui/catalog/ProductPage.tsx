@@ -216,7 +216,7 @@ export function ProductPage({
                 type="button"
                 className={cx('btn btn-ghost', styles.addBtn)}
                 onClick={add}
-                // Solo con mouse o teclado: en táctil el "hover" se queda pegado tras tocar.
+                // El "hover" solo cuenta con mouse o teclado.
                 onPointerEnter={(event) => {
                   if (event.pointerType === 'mouse') setPreviewing(true);
                 }}

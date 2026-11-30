@@ -15,7 +15,7 @@ interface Props {
   animateStamp?: boolean;
 }
 
-/** Foto de la bolsa con el sello del lote encima: el stock cambia en vivo, por eso el sello va en SVG. */
+/** Foto de la bolsa con el sello del lote encima, dibujado en SVG. */
 export function ProductArt({ name, image, lot, stock, lotSize, animateStamp = false }: Props) {
   const shadowId = `${useId()}-shadow`;
   const soldOut = stock === 0;

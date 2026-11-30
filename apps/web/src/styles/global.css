@@ -62,7 +62,7 @@ select {
   box-shadow: none;
 }
 
-/* El atributo hidden debe ganar siempre, aunque una clase declare display. */
+/* El atributo hidden gana a display. */
 [hidden] {
   display: none !important;
 }

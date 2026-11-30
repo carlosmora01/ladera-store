@@ -9,7 +9,7 @@ import { CheckoutModal } from '../../src/ui/checkout/CheckoutModal';
 export type Props = Parameters<typeof CheckoutModal>[0];
 export type User = ReturnType<typeof userEvent.setup>;
 
-// Sin pausas entre teclas: el formulario vuelve a validarse en cada una.
+// Sin pausas entre teclas.
 export const setup = () => userEvent.setup({ delay: null });
 
 export const noop = () => undefined;

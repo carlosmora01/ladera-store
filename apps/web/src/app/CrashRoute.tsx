@@ -6,7 +6,7 @@ const reloadPage = () => {
   window.location.reload();
 };
 
-/** La pantalla de un error de render: lo guardado no se pierde al recargar. */
+/** La pantalla de un error de render. */
 export function CrashRoute({ reload = reloadPage }: { reload?: () => void }): ReactElement {
   return <CrashScreen onReload={reload} />;
 }

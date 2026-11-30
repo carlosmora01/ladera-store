@@ -17,7 +17,7 @@ export function CartScreen(): ReactElement | null {
   const cartNotice = useAppSelector((state) => state.cart.notice);
   const current = useAppSelector(selectCurrentPayment);
 
-  // Sin el catálogo no se pueden poner precios: se espera para no mostrar un carrito vacío de más.
+  // Sin el catálogo no hay precios: se espera a que llegue.
   if (!products && !isError && rawLines.length > 0) return null;
 
   return (

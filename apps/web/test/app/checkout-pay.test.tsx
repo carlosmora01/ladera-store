@@ -21,7 +21,7 @@ const PAYMENT_PATH = /^\/pago\/[0-9a-f-]{36}$/;
 const payButton = (total: string) =>
   screen.findByRole('button', { name: new RegExp(`^Pagar \\$\\s*${total}$`) });
 
-/** Un doble que tarda en resolver el pago: así la persona llega a su página antes de que se apruebe. */
+/** Un doble que tarda en resolver el pago. */
 function fakeApi(storage: MemoryStorage, now: () => number = Date.now): FakeStoreApi {
   return createFakeStoreApi({ storage, latencyMs: 0, processingMs: 2_000, now });
 }

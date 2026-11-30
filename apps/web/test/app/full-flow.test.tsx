@@ -16,7 +16,7 @@ const PAYMENT_PATH = /^\/pago\/[0-9a-f-]{36}$/;
 const payButton = () => screen.findByRole('button', { name: /^Pagar \$/ });
 const SLOW_CARD = '4000000000000002';
 
-// Un doble que tarda en resolver: así la persona llega a su página antes de que se apruebe.
+// Un doble que tarda en resolver el pago.
 const fakeApi = (storage: MemoryStorage) =>
   createFakeStoreApi({ storage, latencyMs: 0, processingMs: 2_000 });
 

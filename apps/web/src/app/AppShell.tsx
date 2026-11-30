@@ -52,7 +52,7 @@ export function AppShell(): ReactElement {
 
   const toastPending = settled?.toastPending === true;
   const onItsOwnPage = settled !== null && location.pathname === paymentPath(settled.transactionId);
-  // En su propia página el resultado ya se ve: el aviso no hace falta.
+  // El aviso no sale en la página del propio pago.
   useEffect(() => {
     if (toastPending && onItsOwnPage) dispatch(paymentActions.settledToastDismissed());
   }, [dispatch, toastPending, onItsOwnPage]);

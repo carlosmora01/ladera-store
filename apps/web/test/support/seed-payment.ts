@@ -10,10 +10,7 @@ import { checkoutActions } from '../../src/store/checkout.slice';
 import { requestFor } from './fake-store-harness';
 import { saveSeed } from './progress-seeds';
 
-/**
- * Crea la transacción directamente en el doble del API y guarda el progreso de un navegador que ya la tenía en curso,
- * sin pasar por el resumen. Con una compra desde el carrito, el carrito guarda las mismas líneas.
- */
+/** Crea la transacción en el doble del API y guarda el progreso de un navegador que ya la tenía en curso. */
 export async function seedPayment(options: {
   storeApi: FakeStoreApi;
   storage: MemoryStorage;

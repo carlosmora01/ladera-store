@@ -33,7 +33,7 @@ export interface PaymentState {
   current: CurrentPayment | null;
   lastSettled: SettledPayment | null;
   lastPurchase: LastPurchase | null;
-  /** El `requestId` del último fallo que el API no explicó (código desconocido o 5xx), para depurar. */
+  /** El `requestId` del último fallo que el API no explicó (código desconocido o 5xx). */
   lastFailureRequestId: string | null;
 }
 

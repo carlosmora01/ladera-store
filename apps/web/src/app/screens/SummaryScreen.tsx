@@ -46,7 +46,7 @@ export function SummaryScreen(): ReactElement | null {
   api.endpoints.listProducts.useQuery();
   const quoteResult = api.endpoints.quoteOrder.useQuery(lines);
 
-  // Una cotización rechazada por stock o por un café que ya no existe ajusta el pedido: sin callejón en Reintentar.
+  // Una cotización rechazada por stock o por un café que ya no existe ajusta el pedido.
   const quoteError = quoteResult.error;
   const handled = useRef<unknown>(null);
   useEffect(() => {

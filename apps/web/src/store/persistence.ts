@@ -79,7 +79,7 @@ function restoreCheckout(
   };
 }
 
-/** Reescribe lo guardado con solo el carrito: lo demás no se queda en el dispositivo pasadas las 24 h. */
+/** Reescribe lo guardado con solo el carrito. */
 function keepOnlyTheCart(storage: KeyValueStorage, lines: Progress['cart']['lines'], now: number): void {
   const { source } = checkoutSlice.getInitialState();
   const cartOnly: Progress = {
