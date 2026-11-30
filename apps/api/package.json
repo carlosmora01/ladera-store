@@ -1,0 +1,32 @@
+{
+  "name": "@ladera/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Ladera Store API: NestJS on Fastify, hexagonal modules wired by hand.",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test": "node scripts/run-jest.mjs",
+    "test:cov": "node scripts/run-jest.mjs --coverage",
+    "depcruise": "depcruise src --config .dependency-cruiser.cjs",
+    "verify": "npm run typecheck && npm run lint && npm run depcruise && npm run test:cov"
+  },
+  "dependencies": {
+    "@nestjs/common": "12.6.3",
+    "@nestjs/core": "12.6.3",
+    "@nestjs/platform-fastify": "12.6.3",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2"
+  },
+  "devDependencies": {
+    "@jest/globals": "30.5.2",
+    "@swc/core": "1.16.22",
+    "@swc/jest": "0.2.39",
+    "@types/node": "24.19.4",
+    "dependency-cruiser": "18.9.0",
+    "jest": "30.5.2",
+    "tsx": "4.23.15"
+  }
+}

@@ -1,0 +1,6 @@
+#!/bin/sh
+# Hook versionado (core.hooksPath=.githooks): bloquea el push si la guardia de nombres encuentra algo.
+if ! npm run --silent check:names; then
+  echo "pre-push: forbidden name found, push aborted." >&2
+  exit 1
+fi
