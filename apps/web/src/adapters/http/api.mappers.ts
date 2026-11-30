@@ -34,8 +34,7 @@ export function toProduct(dto: ProductDto): Product {
     lotSize: dto.lotSize,
     stock: dto.stock,
     priceInCents: dto.price.amountInCents,
-    color: dto.palette.color,
-    colorDeep: dto.palette.colorDeep,
+    image: dto.image,
     isNewLot: dto.isNewLot,
   };
 }

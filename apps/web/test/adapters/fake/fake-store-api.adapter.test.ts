@@ -27,6 +27,9 @@ describe('catalog and quotes', () => {
     expect(products.find((product) => product.id === CATURRA)?.stock).toBe(0);
     expect(products.find((product) => product.id === PINK)?.priceInCents).toBe(6_800_000);
     expect(products).toEqual(FAKE_CATALOG);
+    expect(products.map((product) => product.image)).toEqual(
+      products.map((product) => `/products/${product.id}.webp`),
+    );
   });
 
   it('quotes 2 Pink Bourbon and 1 Geisha at 24 390 000 cents', async () => {

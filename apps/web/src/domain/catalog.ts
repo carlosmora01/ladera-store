@@ -14,8 +14,8 @@ export interface Product {
   lotSize: number;
   stock: number;
   priceInCents: number;
-  color: string;
-  colorDeep: string;
+  /** Ruta de la foto del café. */
+  image: string;
   isNewLot: boolean;
 }
 

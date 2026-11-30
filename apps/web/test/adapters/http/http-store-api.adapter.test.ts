@@ -14,7 +14,7 @@ import {
 } from '../../support/store-api-views';
 
 describe('listProducts', () => {
-  it('lists products mapping price.amountInCents and palette', async () => {
+  it('lists products mapping price.amountInCents and image', async () => {
     const { api, fetchFn } = setup([{ json: [productView] }]);
 
     const products = await api.listProducts();
@@ -34,8 +34,7 @@ describe('listProducts', () => {
         lotSize: 60,
         stock: 24,
         priceInCents: 6_800_000,
-        color: '#f0b23a',
-        colorDeep: '#c98a17',
+        image: '/products/pink-bourbon-huila.webp',
         isNewLot: false,
       },
     ]);
@@ -51,6 +50,37 @@ describe('listProducts', () => {
 
     expect(error).toBeInstanceOf(ConnectionError);
     expect(error).toMatchObject({ reason: 'invalid-response' });
+  });
+
+  it('an image that is not a relative /products/<name>.webp path is invalid-response', async () => {
+    const images = [
+      'https://cdn.example.com/products/pink-bourbon-huila.webp',
+      '//cdn.example.com/products/pink-bourbon-huila.webp',
+      'javascript:alert(1)',
+      'data:image/webp;base64,AAAA',
+      '/products/../secret.webp',
+      '/products/pink-bourbon-huila.png',
+      '/products/Pink.webp',
+      '/products/pink-bourbon-huila.webp?x=1',
+      'products/pink-bourbon-huila.webp',
+      '',
+    ];
+
+    for (const image of images) {
+      const { api } = setup([{ json: [{ ...productView, image }] }]);
+      await expect(api.listProducts()).rejects.toMatchObject({ reason: 'invalid-response' });
+    }
+  });
+
+  it('a product without image or with the old palette is invalid-response', async () => {
+    const withoutImage = Object.fromEntries(Object.entries(productView).filter(([key]) => key !== 'image'));
+    const { api } = setup([
+      { json: [withoutImage] },
+      { json: [{ ...withoutImage, palette: { color: '#f0b23a', colorDeep: '#c98a17' } }] },
+    ]);
+
+    await expect(api.listProducts()).rejects.toMatchObject({ reason: 'invalid-response' });
+    await expect(api.listProducts()).rejects.toMatchObject({ reason: 'invalid-response' });
   });
 
   it('a body that is not a list of products is invalid-response', async () => {

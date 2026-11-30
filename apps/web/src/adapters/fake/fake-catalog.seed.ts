@@ -16,8 +16,7 @@ export const FAKE_CATALOG: readonly Product[] = [
     lotSize: 60,
     stock: 24,
     priceInCents: 6_800_000,
-    color: '#f0b23a',
-    colorDeep: '#c98a17',
+    image: '/products/pink-bourbon-huila.webp',
     isNewLot: false,
   },
   {
@@ -35,8 +34,7 @@ export const FAKE_CATALOG: readonly Product[] = [
     lotSize: 30,
     stock: 3,
     priceInCents: 9_600_000,
-    color: '#f2a7b8',
-    colorDeep: '#d47a90',
+    image: '/products/geisha-narino.webp',
     isNewLot: false,
   },
   {
@@ -54,8 +52,7 @@ export const FAKE_CATALOG: readonly Product[] = [
     lotSize: 80,
     stock: 41,
     priceInCents: 5_200_000,
-    color: '#5fb8a5',
-    colorDeep: '#3d8f7e',
+    image: '/products/castillo-honey-tolima.webp',
     isNewLot: false,
   },
   {
@@ -73,8 +70,7 @@ export const FAKE_CATALOG: readonly Product[] = [
     lotSize: 40,
     stock: 0,
     priceInCents: 6_100_000,
-    color: '#3b3760',
-    colorDeep: '#25223f',
+    image: '/products/caturra-natural-cauca.webp',
     isNewLot: false,
   },
   {
@@ -92,8 +88,7 @@ export const FAKE_CATALOG: readonly Product[] = [
     lotSize: 100,
     stock: 57,
     priceInCents: 4_800_000,
-    color: '#7ea6e0',
-    colorDeep: '#527fc0',
+    image: '/products/tipica-sierra-nevada.webp',
     isNewLot: false,
   },
   {
@@ -111,8 +106,7 @@ export const FAKE_CATALOG: readonly Product[] = [
     lotSize: 40,
     stock: 12,
     priceInCents: 8_400_000,
-    color: '#e9dcc0',
-    colorDeep: '#c9b48a',
+    image: '/products/sidra-antioquia.webp',
     isNewLot: true,
   },
 ];

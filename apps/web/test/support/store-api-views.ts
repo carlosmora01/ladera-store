@@ -19,7 +19,7 @@ export const productView = {
   lotSize: 60,
   stock: 24,
   price: money(6_800_000),
-  palette: { color: '#f0b23a', colorDeep: '#c98a17' },
+  image: '/products/pink-bourbon-huila.webp',
   isNewLot: false,
   description: 'Un lote pequeño.',
 };

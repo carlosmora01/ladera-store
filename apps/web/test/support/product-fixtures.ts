@@ -15,8 +15,7 @@ export function makeProduct(overrides: Partial<Product> = {}): Product {
     lotSize: 50,
     stock: 10,
     priceInCents: 5_000_000,
-    color: '#f0b23a',
-    colorDeep: '#c98a17',
+    image: '/products/test-coffee.webp',
     isNewLot: false,
     ...overrides,
   };

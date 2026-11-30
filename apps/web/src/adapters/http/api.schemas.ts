@@ -23,7 +23,7 @@ export const productSchema = z.object({
   lotSize: countSchema,
   stock: countSchema,
   price: moneySchema,
-  palette: z.object({ color: z.string(), colorDeep: z.string() }),
+  image: z.string().regex(/^\/products\/[a-z0-9-]+\.webp$/),
   isNewLot: z.boolean(),
 });
 
