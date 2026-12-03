@@ -39,7 +39,7 @@ describe('Transaction.place', () => {
     expect(transaction.version).toBe(1);
     expect(transaction.reference.value).toBe('LAD-7K2Q9DXM4P');
     expect(transaction.installments).toBe(3);
-    expect(transaction.quote.total.amountInCents).toBe(32_790_000);
+    expect(transaction.quote.total.amountInCents).toBe(38_794_000);
     expect(transaction.customer.customerId).toBe('CUS-1a2b3c4d5e6f7a8b9c0d');
     expect(transaction.customer.email).toBe('ana@example.com');
     expect(transaction.shipping.region).toBe('Bogotá D. C.');
@@ -133,7 +133,7 @@ describe('Transaction snapshot', () => {
         region: 'Bogotá D. C.',
       },
     });
-    expect(snapshot.quote.totalInCents).toBe(32_790_000);
+    expect(snapshot.quote.totalInCents).toBe(38_794_000);
     expect(snapshot.quote.lines).toHaveLength(3);
   });
 

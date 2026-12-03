@@ -41,7 +41,8 @@ describe('checkout over HTTP (in-memory adapters)', () => {
 
     expect(response.statusCode).toBe(200);
     const quote = quoteViewSchema.parse(response.json());
-    expect(quote.total).toEqual({ amountInCents: 24_390_000, currency: 'COP' });
+    expect(quote.vat).toEqual({ amountInCents: 4_408_000, currency: 'COP' });
+    expect(quote.total).toEqual({ amountInCents: 28_798_000, currency: 'COP' });
     expect(quote.bags).toBe(3);
   });
 
@@ -147,7 +148,7 @@ describe('checkout over HTTP (in-memory adapters)', () => {
       api,
       anOrderBody({
         items: [{ productId: PINK_BOURBON, quantity: 1 }],
-        expectedTotalInCents: 6_800_000 + 1_190_000,
+        expectedTotalInCents: 6_800_000 + 1_292_000 + 1_190_000,
       }),
       headers,
     );
@@ -173,7 +174,7 @@ describe('checkout over HTTP (in-memory adapters)', () => {
   it("two parallel payments for Geisha's last 3 bags: one 201, one 409 OUT_OF_STOCK", async () => {
     const threeBags = anOrderBody({
       items: [{ productId: GEISHA, quantity: 3 }],
-      expectedTotalInCents: 3 * 9_600_000 + 1_190_000,
+      expectedTotalInCents: 3 * 9_600_000 + 5_472_000 + 1_190_000,
     });
 
     const responses = await Promise.all([pay(api, threeBags), pay(api, threeBags)]);

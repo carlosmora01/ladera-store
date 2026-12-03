@@ -349,6 +349,11 @@ export interface operations {
                             /** @enum {string} */
                             currency: "COP";
                         };
+                        vat: {
+                            amountInCents: number;
+                            /** @enum {string} */
+                            currency: "COP";
+                        };
                         baseFee: {
                             amountInCents: number;
                             /** @enum {string} */
@@ -492,6 +497,11 @@ export interface operations {
                             /** @enum {string} */
                             currency: "COP";
                         };
+                        vat: {
+                            amountInCents: number;
+                            /** @enum {string} */
+                            currency: "COP";
+                        };
                         baseFee: {
                             amountInCents: number;
                             /** @enum {string} */
@@ -567,6 +577,11 @@ export interface operations {
                         }[];
                         bags: number;
                         productAmount: {
+                            amountInCents: number;
+                            /** @enum {string} */
+                            currency: "COP";
+                        };
+                        vat: {
                             amountInCents: number;
                             /** @enum {string} */
                             currency: "COP";
@@ -740,6 +755,11 @@ export interface operations {
                             /** @enum {string} */
                             currency: "COP";
                         };
+                        vat: {
+                            amountInCents: number;
+                            /** @enum {string} */
+                            currency: "COP";
+                        };
                         baseFee: {
                             amountInCents: number;
                             /** @enum {string} */
@@ -864,6 +884,11 @@ export interface operations {
                         }[];
                         bags: number;
                         productAmount: {
+                            amountInCents: number;
+                            /** @enum {string} */
+                            currency: "COP";
+                        };
+                        vat: {
                             amountInCents: number;
                             /** @enum {string} */
                             currency: "COP";

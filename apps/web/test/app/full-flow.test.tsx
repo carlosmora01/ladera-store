@@ -127,7 +127,7 @@ describe('a purchase from start to end', () => {
 
     expect(await screen.findByText('Pago aprobado', { selector: 'header span' })).toBeInTheDocument();
     expect(screen.getByText(reference)).toBeInTheDocument();
-    expect(screen.getByText(money('147.900'), { selector: 'strong, span, dd, p' })).toBeInTheDocument();
+    expect(screen.getByText(money('173.740'), { selector: 'strong, span, dd, p' })).toBeInTheDocument();
   });
 });
 

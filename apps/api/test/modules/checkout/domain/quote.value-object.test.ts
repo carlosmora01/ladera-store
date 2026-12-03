@@ -14,14 +14,15 @@ import {
 } from './checkout.fixtures.js';
 
 describe('Quote', () => {
-  it('2 Pink Bourbon, 1 Geisha and 1 Sidra total 32 790 000 cents', () => {
+  it('2 Pink Bourbon, 1 Geisha and 1 Sidra total 38 794 000 cents, with 19 % VAT on the products', () => {
     const quote = unwrap(Quote.calculate([line(PINK_BOURBON, 2), line(GEISHA, 1), line(SIDRA, 1)], CATALOG));
 
     expect(quote.bags).toBe(4);
     expect(quote.productAmount.amountInCents).toBe(31_600_000);
+    expect(quote.vat.amountInCents).toBe(6_004_000);
     expect(quote.baseFee.amountInCents).toBe(290_000);
     expect(quote.deliveryFee.amountInCents).toBe(900_000);
-    expect(quote.total.amountInCents).toBe(32_790_000);
+    expect(quote.total.amountInCents).toBe(38_794_000);
     expect(quote.total.currency).toBe('COP');
   });
 
@@ -42,7 +43,7 @@ describe('Quote', () => {
 
     expect(fiveBags.baseFee.amountInCents).toBe(oneBag.baseFee.amountInCents);
     expect(fiveBags.deliveryFee.amountInCents).toBe(oneBag.deliveryFee.amountInCents);
-    expect(fiveBags.total.amountInCents - oneBag.total.amountInCents).toBe(4 * 6_800_000);
+    expect(fiveBags.total.amountInCents - oneBag.total.amountInCents).toBe(4 * 6_800_000 + 5_168_000);
   });
 
   it('reports every shortage', () => {
@@ -88,7 +89,9 @@ describe('Quote', () => {
     }));
     const lines = items.map((item) => line(item.productId, 1));
 
-    expect(unwrap(Quote.calculate(lines, items)).total.amountInCents).toBe(6_000_000 + 290_000 + 900_000);
+    expect(unwrap(Quote.calculate(lines, items)).total.amountInCents).toBe(
+      6_000_000 + 1_140_000 + 290_000 + 900_000,
+    );
   });
 
   it('rejects an empty order', () => {
@@ -130,9 +133,10 @@ describe('Quote', () => {
       ],
       bags: 3,
       productAmountInCents: 22_000_000,
+      vatInCents: 4_180_000,
       baseFeeInCents: 290_000,
       deliveryFeeInCents: 900_000,
-      totalInCents: 23_190_000,
+      totalInCents: 27_370_000,
     });
 
     // Los montos congelados no se recalculan: si cambiara la tarifa, el pedido viejo conserva la suya.

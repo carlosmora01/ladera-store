@@ -15,6 +15,7 @@ export const quoteViewSchema = z.strictObject({
   ),
   bags: z.int(),
   productAmount: money,
+  vat: money,
   baseFee: money,
   deliveryFee: money,
   total: money,

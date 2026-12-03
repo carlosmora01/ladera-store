@@ -88,7 +88,7 @@ export async function setUpCheckout(options: HarnessOptions = {}) {
 export type CheckoutHarness = Awaited<ReturnType<typeof setUpCheckout>>;
 
 /** 2 Geisha: 2 × 96.000 más tarifa base y envío. */
-export const GEISHA_ORDER_TOTAL = 2 * 9_600_000 + 290_000 + 900_000;
+export const GEISHA_ORDER_TOTAL = 2 * 9_600_000 + 3_648_000 + 290_000 + 900_000;
 
 export function anOrder(overrides: Partial<PlaceOrderInput> = {}): PlaceOrderInput {
   return {

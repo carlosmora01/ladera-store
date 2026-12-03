@@ -10,7 +10,7 @@ export const GEISHA = 'geisha-narino';
 export const card = makeCardSummary();
 export const request = {
   items: [{ productId: PINK, quantity: 2 }],
-  expectedTotalInCents: 14_790_000,
+  expectedTotalInCents: 17_374_000,
   customer: { fullName: 'Ana Gómez', email: 'ana@example.com', phone: '3112345678' },
   shipping: { address: 'Calle 10 # 5-20', city: 'Medellín', region: 'Antioquia' },
   payment: { cardToken: card.token, installments: 3, acceptanceToken: 'a', personalAuthToken: 'p' },

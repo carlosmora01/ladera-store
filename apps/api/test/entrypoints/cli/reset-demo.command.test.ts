@@ -163,7 +163,7 @@ describeWithDynamo('reset-demo on DynamoDB Local', () => {
     await container.checkout.placeOrder.execute(
       anOrder({
         items: [{ productId: 'sidra-antioquia', quantity: 1 }],
-        expectedTotalInCents: 8_400_000 + 290_000 + 900_000,
+        expectedTotalInCents: 8_400_000 + 1_596_000 + 290_000 + 900_000,
       }),
     );
     const before = await partitions();

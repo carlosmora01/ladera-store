@@ -19,9 +19,10 @@ export const STUB_QUOTE: Quote = {
   ],
   bags: 2,
   productsInCents: 13_600_000,
+  vatInCents: 2_584_000,
   baseFeeInCents: 290_000,
   deliveryFeeInCents: 900_000,
-  totalInCents: 14_790_000,
+  totalInCents: 17_374_000,
 };
 
 export const STUB_LEGAL_TERMS: LegalTerms = {

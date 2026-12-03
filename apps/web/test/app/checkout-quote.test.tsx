@@ -38,7 +38,7 @@ describe('the quote of the summary', () => {
     expect(
       await screen.findByText('Ajustamos tu pedido: de Pink Bourbon solo queda 1 bolsa.'),
     ).toBeInTheDocument();
-    expect(await payButton('79\\.900')).toBeEnabled();
+    expect(await payButton('92\\.820')).toBeEnabled();
     expect(store.getState().cart.lines).toEqual([{ productId: PINK, quantity: 1 }]);
     expect(screen.queryByText('No pudimos calcular el total.')).not.toBeInTheDocument();
   });
@@ -55,7 +55,7 @@ describe('the quote of the summary', () => {
     expect(screen.getByRole('button', { name: 'Pagar' })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'Reintentar' }));
 
-    expect(await payButton('147\\.900')).toBeEnabled();
+    expect(await payButton('173\\.740')).toBeEnabled();
   });
 
   it('a coffee that no longer exists explains it and Reintentar quotes again', async () => {
@@ -81,6 +81,6 @@ describe('the quote of the summary', () => {
     ).toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: 'Reintentar' }));
 
-    expect(await payButton('147\\.900')).toBeEnabled();
+    expect(await payButton('173\\.740')).toBeEnabled();
   });
 });

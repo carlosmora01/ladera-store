@@ -30,6 +30,8 @@ export const transactionSchema = z.object({
   ),
   bags: integer,
   productAmountInCents: integer,
+  // Las transacciones anteriores al IVA no lo tienen.
+  vatInCents: integer.default(0),
   baseFeeInCents: integer,
   deliveryFeeInCents: integer,
   totalInCents: integer,

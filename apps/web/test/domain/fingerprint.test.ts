@@ -4,7 +4,7 @@ import { canonicalJson, fingerprintOf } from '../../src/domain/fingerprint';
 
 const body = {
   items: [{ productId: 'pink-bourbon-huila', quantity: 2 }],
-  expectedTotalInCents: 14_790_000,
+  expectedTotalInCents: 17_374_000,
   customer: { fullName: 'Ana Gómez', email: 'ana@example.com', phone: '3112345678' },
 };
 
@@ -30,7 +30,7 @@ describe('fingerprintOf', () => {
   it('is the same for the same body in another key order', () => {
     const reordered = {
       customer: { phone: '3112345678', email: 'ana@example.com', fullName: 'Ana Gómez' },
-      expectedTotalInCents: 14_790_000,
+      expectedTotalInCents: 17_374_000,
       items: [{ quantity: 2, productId: 'pink-bourbon-huila' }],
     };
     expect(fingerprintOf(reordered)).toBe(fingerprintOf(body));

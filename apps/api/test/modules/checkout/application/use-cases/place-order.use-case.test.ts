@@ -21,7 +21,7 @@ import {
 const VISA = { brand: 'VISA', last4: '4242' } as const;
 const ONE_GEISHA = {
   items: [{ productId: GEISHA, quantity: 1 }],
-  expectedTotalInCents: 9_600_000 + 1_190_000,
+  expectedTotalInCents: 9_600_000 + 1_824_000 + 1_190_000,
 };
 
 describe('PlaceOrder', () => {
@@ -100,7 +100,7 @@ describe('PlaceOrder', () => {
       await harness.placeOrder.execute(
         anOrder({
           items: [{ productId: GEISHA, quantity: 5 }],
-          expectedTotalInCents: 5 * 9_600_000 + 1_190_000,
+          expectedTotalInCents: 5 * 9_600_000 + 9_120_000 + 1_190_000,
         }),
       ),
     );

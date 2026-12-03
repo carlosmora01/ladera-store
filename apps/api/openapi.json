@@ -316,6 +316,15 @@
                       "required": ["amountInCents", "currency"],
                       "additionalProperties": false
                     },
+                    "vat": {
+                      "type": "object",
+                      "properties": {
+                        "amountInCents": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "currency": { "type": "string", "enum": ["COP"] }
+                      },
+                      "required": ["amountInCents", "currency"],
+                      "additionalProperties": false
+                    },
                     "baseFee": {
                       "type": "object",
                       "properties": {
@@ -344,7 +353,7 @@
                       "additionalProperties": false
                     }
                   },
-                  "required": ["lines", "bags", "productAmount", "baseFee", "deliveryFee", "total"],
+                  "required": ["lines", "bags", "productAmount", "vat", "baseFee", "deliveryFee", "total"],
                   "additionalProperties": false
                 }
               }
@@ -591,6 +600,15 @@
                       "required": ["amountInCents", "currency"],
                       "additionalProperties": false
                     },
+                    "vat": {
+                      "type": "object",
+                      "properties": {
+                        "amountInCents": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "currency": { "type": "string", "enum": ["COP"] }
+                      },
+                      "required": ["amountInCents", "currency"],
+                      "additionalProperties": false
+                    },
                     "baseFee": {
                       "type": "object",
                       "properties": {
@@ -698,6 +716,7 @@
                     "lines",
                     "bags",
                     "productAmount",
+                    "vat",
                     "baseFee",
                     "deliveryFee",
                     "total",
@@ -778,6 +797,15 @@
                       "required": ["amountInCents", "currency"],
                       "additionalProperties": false
                     },
+                    "vat": {
+                      "type": "object",
+                      "properties": {
+                        "amountInCents": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "currency": { "type": "string", "enum": ["COP"] }
+                      },
+                      "required": ["amountInCents", "currency"],
+                      "additionalProperties": false
+                    },
                     "baseFee": {
                       "type": "object",
                       "properties": {
@@ -885,6 +913,7 @@
                     "lines",
                     "bags",
                     "productAmount",
+                    "vat",
                     "baseFee",
                     "deliveryFee",
                     "total",
@@ -1097,6 +1126,15 @@
                       "required": ["amountInCents", "currency"],
                       "additionalProperties": false
                     },
+                    "vat": {
+                      "type": "object",
+                      "properties": {
+                        "amountInCents": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "currency": { "type": "string", "enum": ["COP"] }
+                      },
+                      "required": ["amountInCents", "currency"],
+                      "additionalProperties": false
+                    },
                     "baseFee": {
                       "type": "object",
                       "properties": {
@@ -1204,6 +1242,7 @@
                     "lines",
                     "bags",
                     "productAmount",
+                    "vat",
                     "baseFee",
                     "deliveryFee",
                     "total",
@@ -1355,6 +1394,15 @@
                       "required": ["amountInCents", "currency"],
                       "additionalProperties": false
                     },
+                    "vat": {
+                      "type": "object",
+                      "properties": {
+                        "amountInCents": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "currency": { "type": "string", "enum": ["COP"] }
+                      },
+                      "required": ["amountInCents", "currency"],
+                      "additionalProperties": false
+                    },
                     "baseFee": {
                       "type": "object",
                       "properties": {
@@ -1442,6 +1490,7 @@
                     "lines",
                     "bags",
                     "productAmount",
+                    "vat",
                     "baseFee",
                     "deliveryFee",
                     "total",

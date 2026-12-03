@@ -57,9 +57,10 @@ describe('catalog and quotes', () => {
       ],
       bags: 3,
       productsInCents: 23_200_000,
+      vatInCents: 4_408_000,
       baseFeeInCents: 290_000,
       deliveryFeeInCents: 900_000,
-      totalInCents: 24_390_000,
+      totalInCents: 28_798_000,
     });
   });
 
@@ -149,7 +150,7 @@ describe('placeOrder', () => {
     expect(transaction.reference).toMatch(REFERENCE_PATTERN);
     expect(transaction).toMatchObject({
       bags: 2,
-      totalInCents: 14_790_000,
+      totalInCents: 17_374_000,
       installments: 3,
       card: null,
       delivery: null,
@@ -169,7 +170,7 @@ describe('placeOrder', () => {
     expect(error).toMatchObject({
       code: 'AMOUNT_MISMATCH',
       status: 409,
-      details: { quote: { totalInCents: 15_190_000, productsInCents: 14_000_000 } },
+      details: { quote: { totalInCents: 17_850_000, productsInCents: 14_000_000 } },
     });
     expect(await stockOf(api, PINK)).toBe(24);
     expect(api.transactions()).toEqual([]);

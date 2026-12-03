@@ -4,6 +4,8 @@
 export const BASE_FEE_IN_CENTS = 290_000;
 /** Envío, una vez por pedido sin importar cuántas bolsas lleve: 9.000 COP. */
 export const DELIVERY_FEE_IN_CENTS = 900_000;
+/** IVA sobre los productos, en porcentaje. */
+export const VAT_RATE_PERCENT = 19;
 export const MAX_BAGS_PER_COFFEE = 5;
 export const MAX_COFFEES_PER_ORDER = 6;
 export const INSTALLMENTS = { min: 1, max: 36 } as const;

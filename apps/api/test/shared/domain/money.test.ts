@@ -43,6 +43,17 @@ describe('Money', () => {
     expect(() => huge.times(2)).toThrow(RangeError);
   });
 
+  it('percent rounds to the nearest cent', () => {
+    expect(Money.ofCents(22_000_000).percent(19).amountInCents).toBe(4_180_000);
+    expect(Money.ofCents(1_050).percent(19).amountInCents).toBe(200);
+    expect(Money.ofCents(1_000).percent(0).equals(Money.zero)).toBe(true);
+  });
+
+  it('rejects a negative or fractional rate in percent', () => {
+    expect(() => Money.ofCents(100).percent(-1)).toThrow(RangeError);
+    expect(() => Money.ofCents(100).percent(0.5)).toThrow(RangeError);
+  });
+
   it('equals compares amount', () => {
     expect(Money.ofCents(100).equals(Money.ofCents(100))).toBe(true);
     expect(Money.ofCents(100).equals(Money.ofCents(101))).toBe(false);

@@ -35,7 +35,7 @@ describe('PaymentStatus, processing', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Procesando tu pago' })).toBeInTheDocument();
     expect(screen.getByText('Cobrando a Visa terminada en 4242')).toBeInTheDocument();
     expect(screen.getByText('txn-test-0001')).toBeInTheDocument();
-    expect(screen.getByText(money('271.900'))).toBeInTheDocument();
+    expect(screen.getByText(money('321.300'))).toBeInTheDocument();
     expect(screen.getByRole('list', { name: 'Paso 4 de 4' })).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
@@ -76,7 +76,7 @@ describe('PaymentStatus, result', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Pago aprobado' })).toBeInTheDocument();
     expect(screen.getByText('Ya estamos preparando tu café para enviarlo a Medellín.')).toBeInTheDocument();
     expect(screen.getByText('Bolsas').nextElementSibling).toHaveTextContent('3');
-    expect(screen.getByText('Total pagado').nextElementSibling).toHaveTextContent(money('271.900'));
+    expect(screen.getByText('Total pagado').nextElementSibling).toHaveTextContent(money('321.300'));
     expect(screen.getByText('Referencia').nextElementSibling).toHaveTextContent('LAD-7K2Q9DXM4P');
     expect(screen.getByText('Tarjeta').nextElementSibling).toHaveTextContent('Visa terminada en 4242');
     expect(screen.getByRole('region', { name: 'Tu envío' })).toBeInTheDocument();
@@ -131,7 +131,7 @@ describe('PaymentStatus, result', () => {
     );
 
     expect(screen.getByRole('heading', { level: 1, name: 'Pago rechazado' })).toBeInTheDocument();
-    expect(screen.getByText('Total').nextElementSibling).toHaveTextContent(money('271.900'));
+    expect(screen.getByText('Total').nextElementSibling).toHaveTextContent(money('321.300'));
 
     await user.click(screen.getByRole('button', { name: 'Intentar con otra tarjeta' }));
     await user.click(screen.getByRole('button', { name: 'Volver a la tienda' }));

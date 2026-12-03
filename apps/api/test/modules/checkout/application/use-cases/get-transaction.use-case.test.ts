@@ -88,7 +88,7 @@ describe('GetTransaction', () => {
       await harness.placeOrder.execute(
         anOrder({
           items: [{ productId: PINK_BOURBON, quantity: 1 }],
-          expectedTotalInCents: 6_800_000 + 1_190_000,
+          expectedTotalInCents: 6_800_000 + 1_292_000 + 1_190_000,
         }),
       ),
     );

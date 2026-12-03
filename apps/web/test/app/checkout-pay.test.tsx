@@ -42,7 +42,7 @@ describe('the summary screen', () => {
     });
 
     await reachSummary(user);
-    await user.click(await payButton('147\\.900'));
+    await user.click(await payButton('173\\.740'));
     await waitFor(() => {
       expect(storeApi.transactions()).toHaveLength(1);
     });
@@ -71,7 +71,7 @@ describe('the summary screen', () => {
     const { user, router } = renderApp({ path: '/carrito', storage, storeApi });
     await reachSummary(user);
 
-    await user.click(await payButton('147\\.900'));
+    await user.click(await payButton('173\\.740'));
 
     await waitFor(() => {
       expect(pathname(router)).toMatch(PAYMENT_PATH);
@@ -86,14 +86,14 @@ describe('the summary screen', () => {
     const { user } = renderApp({ path: '/carrito', storage, storeApi });
     await reachSummary(user);
 
-    await user.dblClick(await payButton('147\\.900'));
+    await user.dblClick(await payButton('173\\.740'));
 
     await waitFor(() => {
       expect(storeApi.transactions()).toHaveLength(1);
     });
   });
 
-  it("stock drops to 1 before paying: 'Ajustamos tu pedido: de Pink Bourbon solo queda 1 bolsa.' and 'Pagar $ 79.900'", async () => {
+  it("stock drops to 1 before paying: 'Ajustamos tu pedido: de Pink Bourbon solo queda 1 bolsa.' and 'Pagar $ 92.820'", async () => {
     const storage = memoryStorage();
     seedCart(storage, Date.now());
     const storeApi = fakeApi(storage);
@@ -101,12 +101,12 @@ describe('the summary screen', () => {
     await reachSummary(user);
 
     storeApi.setStock(PINK, 1);
-    await user.click(await payButton('147\\.900'));
+    await user.click(await payButton('173\\.740'));
 
     expect(
       await screen.findByText('Ajustamos tu pedido: de Pink Bourbon solo queda 1 bolsa.'),
     ).toBeInTheDocument();
-    expect(await payButton('79\\.900')).toBeEnabled();
+    expect(await payButton('92\\.820')).toBeEnabled();
     expect(store.getState().cart.lines).toEqual([{ productId: PINK, quantity: 1 }]);
     expect(storeApi.transactions()).toHaveLength(0);
   });
@@ -123,7 +123,7 @@ describe('the summary screen', () => {
     await user.click(screen.getByRole('button', { name: 'Continuar a la entrega' }));
     await fillDelivery(user);
     await user.click(screen.getByRole('button', { name: 'Continuar al resumen' }));
-    const pay = await payButton('215\.900');
+    const pay = await payButton('254\.660');
 
     storeApi.setStock(PINK, 2);
     await user.click(pay);
@@ -131,7 +131,7 @@ describe('the summary screen', () => {
     expect(
       await screen.findByText('Ajustamos tu pedido: de Pink Bourbon solo quedan 2 bolsas.'),
     ).toBeInTheDocument();
-    expect(await payButton('147\.900')).toBeEnabled();
+    expect(await payButton('173.740')).toBeEnabled();
     expect(store.getState().checkout.source).toEqual({ type: 'direct', productId: PINK, quantity: 2 });
     expect(store.getState().cart.lines).toEqual([]);
   });
@@ -142,7 +142,7 @@ describe('the summary screen', () => {
     seedReadyCheckout(storage, now, { productId: GEISHA, quantity: 2 });
     const storeApi = fakeApi(storage, () => now);
     const { user, router } = renderApp({ path: '/pago/resumen', storage, storeApi, now: () => now });
-    const pay = await payButton('203\\.900');
+    const pay = await payButton('240\\.380');
 
     storeApi.setStock(GEISHA, 0);
     await user.click(pay);
@@ -163,12 +163,12 @@ describe('the summary screen', () => {
     const placeOrder = jest.spyOn(storeApi, 'placeOrder');
 
     storeApi.setPrice(PINK, 7_000_000);
-    await user.click(await payButton('147\\.900'));
+    await user.click(await payButton('173\\.740'));
 
     expect(
-      await screen.findByText(/El total cambió: ahora es \$\s*151\.900\. Revísalo y vuelve a pagar\./),
+      await screen.findByText(/El total cambió: ahora es \$\s*178\.500\. Revísalo y vuelve a pagar\./),
     ).toBeInTheDocument();
-    await user.click(await payButton('151\\.900'));
+    await user.click(await payButton('178\\.500'));
 
     await waitFor(() => {
       expect(pathname(router)).toMatch(PAYMENT_PATH);
@@ -176,7 +176,7 @@ describe('the summary screen', () => {
     expect(placeOrder).toHaveBeenCalledTimes(2);
     expect(placeOrder.mock.calls[0]?.[1]).not.toBe(placeOrder.mock.calls[1]?.[1]);
     expect(storeApi.transactions()).toHaveLength(1);
-    expect(storeApi.transactions()[0]?.totalInCents).toBe(15_190_000);
+    expect(storeApi.transactions()[0]?.totalInCents).toBe(17_850_000);
   });
 
   it('a failure after the backend created it: retrying reaches /pago/{id} with one transaction', async () => {
@@ -187,11 +187,11 @@ describe('the summary screen', () => {
     await reachSummary(user);
     storeApi.failNext('placeOrderAfterCommit');
 
-    await user.click(await payButton('147\\.900'));
+    await user.click(await payButton('173\\.740'));
     expect(
       await screen.findByText('No pudimos crear la transacción. Revisa la conexión e inténtalo de nuevo.'),
     ).toBeInTheDocument();
-    await user.click(await payButton('147\\.900'));
+    await user.click(await payButton('173\\.740'));
 
     await waitFor(() => {
       expect(pathname(router)).toMatch(PAYMENT_PATH);
@@ -206,7 +206,7 @@ describe('the summary screen', () => {
     const storeApi = fakeApi(storage, () => now);
     const first = renderApp({ path: '/pago/resumen', storage, storeApi, now: () => now });
     storeApi.failNext('placeOrderAfterCommit');
-    await first.user.click(await payButton('299\\.900'));
+    await first.user.click(await payButton('354\\.620'));
     expect(await screen.findByText(/No pudimos crear la transacción/)).toBeInTheDocument();
     expect(first.store.getState().checkout.attempt?.inFlight).toBe(true);
     first.unmount();
@@ -229,7 +229,7 @@ describe('the summary screen', () => {
       storage,
       now: () => clock.now,
     });
-    const button = await payButton('147\\.900');
+    const button = await payButton('173\\.740');
 
     clock.now += 31 * 60_000;
     await user.click(button);
@@ -261,7 +261,7 @@ describe('the summary screen', () => {
       };
       const { user, store } = renderApp({ path: '/pago/resumen', storage, storeApi, now: () => now });
 
-      await user.click(await payButton('147\.900'));
+      await user.click(await payButton('173.740'));
 
       expect(await screen.findByText(text)).toBeInTheDocument();
       expect(store.getState().checkout.attempt).toBeNull();

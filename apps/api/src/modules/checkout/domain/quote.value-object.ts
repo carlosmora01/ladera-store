@@ -1,7 +1,7 @@
 // La cotización de un pedido con los precios del catálogo; al pagar queda congelada.
 import { Money } from '../../../shared/domain/money.value-object.js';
 import { err, ok, type Result } from '../../../shared/domain/result.js';
-import { BASE_FEE_IN_CENTS, DELIVERY_FEE_IN_CENTS } from './checkout.constants.js';
+import { BASE_FEE_IN_CENTS, DELIVERY_FEE_IN_CENTS, VAT_RATE_PERCENT } from './checkout.constants.js';
 import {
   outOfStock,
   productNotFound,
@@ -19,6 +19,7 @@ export class Quote {
     readonly lines: readonly QuoteLine[],
     readonly bags: number,
     readonly productAmount: Money,
+    readonly vat: Money,
     readonly baseFee: Money,
     readonly deliveryFee: Money,
     readonly total: Money,
@@ -50,6 +51,7 @@ export class Quote {
     if (shortages.length > 0) return err(outOfStock(shortages));
 
     const productAmount = quoted.reduce((sum, quotedLine) => sum.add(quotedLine.lineTotal), Money.zero);
+    const vat = productAmount.percent(VAT_RATE_PERCENT);
     const baseFee = Money.ofCents(BASE_FEE_IN_CENTS);
     const deliveryFee = Money.ofCents(DELIVERY_FEE_IN_CENTS);
     const bags = quoted.reduce((sum, quotedLine) => sum + quotedLine.quantity, 0);
@@ -58,9 +60,10 @@ export class Quote {
         quoted,
         bags,
         productAmount,
+        vat,
         baseFee,
         deliveryFee,
-        productAmount.add(baseFee).add(deliveryFee),
+        productAmount.add(vat).add(baseFee).add(deliveryFee),
       ),
     );
   }
@@ -77,6 +80,7 @@ export class Quote {
       })),
       snapshot.bags,
       Money.ofCents(snapshot.productAmountInCents),
+      Money.ofCents(snapshot.vatInCents),
       Money.ofCents(snapshot.baseFeeInCents),
       Money.ofCents(snapshot.deliveryFeeInCents),
       Money.ofCents(snapshot.totalInCents),
@@ -94,6 +98,7 @@ export class Quote {
       })),
       bags: this.bags,
       productAmountInCents: this.productAmount.amountInCents,
+      vatInCents: this.vat.amountInCents,
       baseFeeInCents: this.baseFee.amountInCents,
       deliveryFeeInCents: this.deliveryFee.amountInCents,
       totalInCents: this.total.amountInCents,

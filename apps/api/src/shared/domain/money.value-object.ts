@@ -31,6 +31,14 @@ export class Money {
     return Money.ofCents(this.cents * factor);
   }
 
+  /** El porcentaje de este monto, redondeado al centavo más cercano. */
+  percent(rate: number): Money {
+    if (!Number.isSafeInteger(rate) || rate < 0) {
+      throw new RangeError(`Rate must be a non-negative safe integer, got ${String(rate)}`);
+    }
+    return Money.ofCents(Math.round((this.cents * rate) / 100));
+  }
+
   equals(other: Money): boolean {
     return this.cents === other.cents;
   }

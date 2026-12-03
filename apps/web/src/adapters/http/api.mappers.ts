@@ -53,6 +53,7 @@ export function toQuote(dto: QuoteDto): Quote {
     lines: dto.lines.map(toLine),
     bags: dto.bags,
     productsInCents: dto.productAmount.amountInCents,
+    vatInCents: dto.vat.amountInCents,
     baseFeeInCents: dto.baseFee.amountInCents,
     deliveryFeeInCents: dto.deliveryFee.amountInCents,
     totalInCents: dto.total.amountInCents,

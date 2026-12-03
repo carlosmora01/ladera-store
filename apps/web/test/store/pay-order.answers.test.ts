@@ -116,7 +116,7 @@ describe('payOrder: answers of the API', () => {
   it('AMOUNT_MISMATCH replaces the cached quote', async () => {
     const { store, stub } = makeTestStore();
     await prepareCheckout(store);
-    const newQuote: Quote = { ...STUB_QUOTE, productsInCents: 14_000_000, totalInCents: 15_190_000 };
+    const newQuote: Quote = { ...STUB_QUOTE, productsInCents: 14_000_000, totalInCents: 17_850_000 };
     stub.storeApi.placeOrder.mockRejectedValueOnce(
       new StoreApiError('AMOUNT_MISMATCH', 409, { quote: newQuote }),
     );
@@ -129,7 +129,7 @@ describe('payOrder: answers of the API', () => {
 
     await store.dispatch(payOrder());
     const [secondRequest, secondKey] = stub.storeApi.placeOrder.mock.calls[1] ?? [];
-    expect(secondRequest?.expectedTotalInCents).toBe(15_190_000);
+    expect(secondRequest?.expectedTotalInCents).toBe(17_850_000);
     expect(secondKey).not.toBe(stub.storeApi.placeOrder.mock.calls[0]?.[1]);
   });
 
