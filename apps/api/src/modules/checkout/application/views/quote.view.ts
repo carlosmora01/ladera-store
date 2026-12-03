@@ -17,6 +17,7 @@ export function toQuoteView(quote: Quote): QuoteView {
     })),
     bags: quote.bags,
     productAmount: toMoneyView(quote.productAmount),
+    vat: toMoneyView(quote.vat),
     baseFee: toMoneyView(quote.baseFee),
     deliveryFee: toMoneyView(quote.deliveryFee),
     total: toMoneyView(quote.total),

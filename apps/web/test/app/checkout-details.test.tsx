@@ -48,7 +48,7 @@ describe('the details screen', () => {
     expect(await screen.findByRole('heading', { name: 'Tu carrito' })).toBeInTheDocument();
   });
 
-  it('4242 and a valid delivery reach /pago/resumen with Pagar $ 147.900 from the quote', async () => {
+  it('4242 and a valid delivery reach /pago/resumen with Pagar $ 173.740 from the quote', async () => {
     const storage = memoryStorage();
     seedCart(storage, Date.now());
     const { user, router, store } = renderApp({ path: '/carrito', storage });
@@ -56,7 +56,7 @@ describe('the details screen', () => {
     await reachSummary(user);
 
     expect(pathname(router)).toBe('/pago/resumen');
-    expect(await screen.findByRole('button', { name: /^Pagar \$\s*147\.900$/ })).toBeEnabled();
+    expect(await screen.findByRole('button', { name: /^Pagar \$\s*173.740$/ })).toBeEnabled();
     expect(store.getState().checkout.card?.last4).toBe('4242');
     expect(store.getState().checkout.delivery?.city).toBe('Medellín');
   });

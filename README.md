@@ -57,6 +57,7 @@ Reglas del negocio (`checkout.constants.ts`):
 
 | Regla                                             | Valor                                                                     |
 | ------------------------------------------------- | ------------------------------------------------------------------------- |
+| IVA, sobre los productos                          | 19 %, guardado en la transacción (`vatInCents`)                           |
 | Tarifa base, una vez por pedido                   | 2.900 COP                                                                 |
 | Envío, una vez por pedido sin importar las bolsas | 9.000 COP                                                                 |
 | Bolsas por café / cafés distintos por pedido      | de 1 a 5 / de 1 a 6                                                       |

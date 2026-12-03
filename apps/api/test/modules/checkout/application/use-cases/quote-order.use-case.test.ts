@@ -18,9 +18,10 @@ describe('QuoteOrder', () => {
 
     expect(quote.bags).toBe(3);
     expect(quote.productAmount).toEqual({ amountInCents: 23_200_000, currency: 'COP' });
+    expect(quote.vat).toEqual({ amountInCents: 4_408_000, currency: 'COP' });
     expect(quote.baseFee).toEqual({ amountInCents: 290_000, currency: 'COP' });
     expect(quote.deliveryFee).toEqual({ amountInCents: 900_000, currency: 'COP' });
-    expect(quote.total).toEqual({ amountInCents: 24_390_000, currency: 'COP' });
+    expect(quote.total).toEqual({ amountInCents: 28_798_000, currency: 'COP' });
     expect(quote.lines[0]).toEqual({
       productId: PINK_BOURBON,
       name: 'Pink Bourbon',

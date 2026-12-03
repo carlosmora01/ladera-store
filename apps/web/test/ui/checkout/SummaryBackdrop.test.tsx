@@ -29,9 +29,10 @@ const QUOTE: Quote = {
   ],
   bags: 3,
   productsInCents: 26_000_000,
+  vatInCents: 4_940_000,
   baseFeeInCents: 290_000,
   deliveryFeeInCents: 900_000,
-  totalInCents: 27_190_000,
+  totalInCents: 32_130_000,
 };
 
 const DELIVERY: DeliveryForm = {
@@ -85,9 +86,10 @@ describe('SummaryBackdrop', () => {
 
     expect(screen.getByText('2 × Geisha')).toBeInTheDocument();
     expect(screen.getByText('1 × Pink Bourbon')).toBeInTheDocument();
+    expect(screen.getByText('IVA (19 %)').parentElement).toHaveTextContent(money('49.400'));
     expect(screen.getByText('Tarifa base').parentElement).toHaveTextContent(money('2.900'));
     expect(screen.getByText('Envío').parentElement).toHaveTextContent(money('9.000'));
-    expect(screen.getByText('Total').parentElement).toHaveTextContent(money('271.900'));
+    expect(screen.getByText('Total').parentElement).toHaveTextContent(money('321.300'));
     expect(screen.getByText('3 bolsas de 340 g').parentElement?.parentElement).toHaveTextContent(
       money('260.000'),
     );
@@ -137,7 +139,7 @@ describe('SummaryBackdrop', () => {
     const onPay = jest.fn();
     render(backdrop({ onPay }));
 
-    await user.click(screen.getByRole('button', { name: /^Pagar \$\s*271\.900$/ }));
+    await user.click(screen.getByRole('button', { name: /^Pagar \$\s*321.300$/ }));
 
     expect(onPay).toHaveBeenCalledTimes(1);
   });

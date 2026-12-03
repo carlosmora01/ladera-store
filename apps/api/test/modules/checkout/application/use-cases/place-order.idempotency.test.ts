@@ -49,7 +49,7 @@ describe('PlaceOrder idempotency', () => {
     const other = anOrder({
       idempotencyKey: order.idempotencyKey,
       items: [{ productId: PINK_BOURBON, quantity: 1 }],
-      expectedTotalInCents: 6_800_000 + 1_190_000,
+      expectedTotalInCents: 6_800_000 + 1_292_000 + 1_190_000,
     });
     const error = unwrapErr(await harness.placeOrder.execute(other));
 
@@ -134,7 +134,7 @@ describe('PlaceOrder idempotency', () => {
     const second = anOrder({
       idempotencyKey: key,
       items: [{ productId: GEISHA, quantity: 1 }],
-      expectedTotalInCents: GEISHA_ORDER_TOTAL - 9_600_000,
+      expectedTotalInCents: GEISHA_ORDER_TOTAL - 9_600_000 - 1_824_000,
     });
 
     const results = await Promise.all([

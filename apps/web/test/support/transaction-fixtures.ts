@@ -18,7 +18,7 @@ export function makeTransaction(overrides: Partial<Transaction> = {}): Transacti
       },
     ],
     bags: 2,
-    totalInCents: 14_790_000,
+    totalInCents: 17_374_000,
     installments: 3,
     card: null,
     customer: { email: 'a***@example.com', fullName: null },

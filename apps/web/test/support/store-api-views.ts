@@ -43,9 +43,10 @@ export const quoteView = {
   ],
   bags: 3,
   productAmount: money(23_200_000),
+  vat: money(4_408_000),
   baseFee: money(290_000),
   deliveryFee: money(900_000),
-  total: money(24_390_000),
+  total: money(28_798_000),
 };
 
 // Lo que comparten las dos vistas de la transacción, como las manda el API.
@@ -75,9 +76,10 @@ const transactionBase = {
   ],
   bags: 3,
   productAmount: money(22_000_000),
+  vat: money(4_180_000),
   baseFee: money(290_000),
   deliveryFee: money(900_000),
-  total: money(23_190_000),
+  total: money(27_370_000),
 };
 
 const window = { estimatedFrom: '2026-12-01T15:00:00.000Z', estimatedTo: '2026-12-03T15:00:00.000Z' };
@@ -98,7 +100,7 @@ export const publicTransactionView = {
 
 export const placeRequest: PlaceOrderRequest = {
   items: [{ productId: 'pink-bourbon-huila', quantity: 2 }],
-  expectedTotalInCents: 14_790_000,
+  expectedTotalInCents: 17_374_000,
   customer: { fullName: 'Ana Gómez', email: 'ana@example.com', phone: '3112345678' },
   shipping: { address: 'Calle 10 # 5-20', city: 'Medellín', region: 'Antioquia' },
   payment: {

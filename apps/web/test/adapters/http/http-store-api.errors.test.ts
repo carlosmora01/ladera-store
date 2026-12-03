@@ -69,7 +69,9 @@ describe('placeOrder', () => {
     expect(error).toMatchObject({
       code: 'AMOUNT_MISMATCH',
       status: 409,
-      details: { quote: { totalInCents: 24_390_000, productsInCents: 23_200_000, bags: 3 } },
+      details: {
+        quote: { totalInCents: 28_798_000, productsInCents: 23_200_000, vatInCents: 4_408_000, bags: 3 },
+      },
     });
   });
 

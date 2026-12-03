@@ -17,7 +17,7 @@ export const GEISHA = 'geisha-narino';
 export const PINK_BOURBON = 'pink-bourbon-huila';
 export const START = new Date('2026-12-01T15:00:00.000Z');
 /** 2 Geisha: 2 × 96.000 más tarifa base y envío. */
-export const GEISHA_ORDER_TOTAL = 2 * 9_600_000 + 290_000 + 900_000;
+export const GEISHA_ORDER_TOTAL = 2 * 9_600_000 + 3_648_000 + 290_000 + 900_000;
 
 export interface Api {
   readonly app: NestFastifyApplication;

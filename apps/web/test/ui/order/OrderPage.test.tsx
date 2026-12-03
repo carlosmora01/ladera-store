@@ -114,7 +114,7 @@ describe('OrderPage, the result', () => {
     ).toBeInTheDocument();
     expect(within(order).getByText('2 × Geisha').nextElementSibling).toHaveTextContent(money('192.000'));
     expect(within(order).getByText('1 × Pink Bourbon').nextElementSibling).toHaveTextContent(money('68.000'));
-    expect(within(order).getByText('Total pagado').nextElementSibling).toHaveTextContent(money('271.900'));
+    expect(within(order).getByText('Total pagado').nextElementSibling).toHaveTextContent(money('321.300'));
     expect(within(order).getByRole('region', { name: 'Tu envío' })).toBeInTheDocument();
     expect(within(order).getByRole('listitem', { current: 'step' })).toHaveTextContent('Preparando envío');
   });
@@ -148,7 +148,7 @@ describe('OrderPage, the result', () => {
     render(page({ result: { kind: 'found', transaction } }));
 
     expect(screen.getByText('Pago en proceso')).toBeInTheDocument();
-    expect(screen.getByText('Total').nextElementSibling).toHaveTextContent(money('271.900'));
+    expect(screen.getByText('Total').nextElementSibling).toHaveTextContent(money('321.300'));
     expect(
       screen.getByText('Estamos confirmando el pago con tu banco. El envío se asigna apenas se apruebe.'),
     ).toBeInTheDocument();

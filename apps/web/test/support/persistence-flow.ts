@@ -15,7 +15,7 @@ export const attemptStart = (store: TestStore) => {
   const lines = [{ productId: PINK, quantity: 2 }];
   const request = {
     items: lines,
-    expectedTotalInCents: 14_790_000,
+    expectedTotalInCents: 17_374_000,
     customer: { fullName: DELIVERY.fullName, email: DELIVERY.email, phone: DELIVERY.phone },
     shipping: { address: DELIVERY.address, city: DELIVERY.city, region: DELIVERY.region },
     payment: {

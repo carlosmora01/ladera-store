@@ -5,6 +5,7 @@ import { DELIVERY_FEE_IN_CENTS } from '../../domain/money';
 import { StoreApiError } from '../../ports/port.errors';
 
 export const BASE_FEE_IN_CENTS = 290_000;
+export const VAT_RATE_PERCENT = 19;
 
 /** Cotiza con las reglas del backend: de 1 a 6 cafés distintos, de 1 a 5 bolsas, con stock. */
 export function buildQuote(catalog: readonly Product[], items: readonly CartLine[]): Quote {
@@ -39,12 +40,14 @@ export function buildQuote(catalog: readonly Product[], items: readonly CartLine
     lineTotalInCents: product.priceInCents * quantity,
   }));
   const productsInCents = lines.reduce((sum, line) => sum + line.lineTotalInCents, 0);
+  const vatInCents = Math.round((productsInCents * VAT_RATE_PERCENT) / 100);
   return {
     lines,
     bags: lines.reduce((sum, line) => sum + line.quantity, 0),
     productsInCents,
+    vatInCents,
     baseFeeInCents: BASE_FEE_IN_CENTS,
     deliveryFeeInCents: DELIVERY_FEE_IN_CENTS,
-    totalInCents: productsInCents + BASE_FEE_IN_CENTS + DELIVERY_FEE_IN_CENTS,
+    totalInCents: productsInCents + vatInCents + BASE_FEE_IN_CENTS + DELIVERY_FEE_IN_CENTS,
   };
 }

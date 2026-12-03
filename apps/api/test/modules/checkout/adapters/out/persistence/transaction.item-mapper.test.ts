@@ -44,13 +44,22 @@ describe('transaction item mapper', () => {
     expect(item).not.toHaveProperty('GSI1SK');
   });
 
+  it('reads a transaction stored before VAT as VAT 0', () => {
+    const legacy: Record<string, unknown> = { ...toTransactionItem(aPendingTransaction().toSnapshot()) };
+    delete legacy.vatInCents;
+
+    expect(fromTransactionItem(legacy).quote.vat.amountInCents).toBe(0);
+  });
+
   it('writes the frozen quote, the customer, the shipping address and dates as ISO text', () => {
     const item = toTransactionItem(aPendingTransaction().toSnapshot());
 
     expect(item).toMatchObject({
       reference: 'LAD-7K2Q9DXM4P',
       status: 'PENDING',
-      totalInCents: 32_790_000,
+      productAmountInCents: 31_600_000,
+      vatInCents: 6_004_000,
+      totalInCents: 38_794_000,
       baseFeeInCents: 290_000,
       deliveryFeeInCents: 900_000,
       bags: 4,

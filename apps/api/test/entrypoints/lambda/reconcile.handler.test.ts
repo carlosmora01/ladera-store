@@ -26,7 +26,8 @@ async function placeSlowOrder(
 ): Promise<void> {
   const order = anOrder({
     items: [{ productId: product.id, quantity: 1 }],
-    expectedTotalInCents: product.priceInCents + FEES_IN_CENTS,
+    expectedTotalInCents:
+      product.priceInCents + Math.round((product.priceInCents * 19) / 100) + FEES_IN_CENTS,
     payment: { ...anOrder().payment, cardToken: 'tok_fake_slow_0002' },
   });
   const placed = await container.checkout.placeOrder.execute(order);

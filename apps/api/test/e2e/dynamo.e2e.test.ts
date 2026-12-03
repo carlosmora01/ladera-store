@@ -38,7 +38,7 @@ describeWithDynamo('checkout over HTTP on DynamoDB Local', () => {
     await api.container.catalog.restockCatalog.execute();
     const threeBags = anOrderBody({
       items: [{ productId: GEISHA, quantity: 3 }],
-      expectedTotalInCents: 3 * 9_600_000 + 1_190_000,
+      expectedTotalInCents: 3 * 9_600_000 + 5_472_000 + 1_190_000,
     });
 
     const responses = await Promise.all([pay(api, threeBags), pay(api, threeBags)]);

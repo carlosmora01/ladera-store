@@ -134,9 +134,10 @@ describe('quoteOrder', () => {
       ],
       bags: 3,
       productsInCents: 23_200_000,
+      vatInCents: 4_408_000,
       baseFeeInCents: 290_000,
       deliveryFeeInCents: 900_000,
-      totalInCents: 24_390_000,
+      totalInCents: 28_798_000,
     });
     const [call] = fetchFn.calls;
     expect(call?.url).toBe('/api/v1/checkout/quotes');
@@ -240,7 +241,7 @@ describe('transactions', () => {
         },
       ],
       bags: 3,
-      totalInCents: 23_190_000,
+      totalInCents: 27_370_000,
       installments: 3,
       card: { brand: 'VISA', last4: '4242' },
       customer: { email: 'ana@example.com', fullName: 'Ana Gómez' },

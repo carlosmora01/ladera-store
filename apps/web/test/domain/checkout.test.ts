@@ -23,9 +23,10 @@ const quote: Quote = {
   ],
   bags: 2,
   productsInCents: 13_600_000,
+  vatInCents: 2_584_000,
   baseFeeInCents: 290_000,
   deliveryFeeInCents: 900_000,
-  totalInCents: 14_790_000,
+  totalInCents: 17_374_000,
 };
 
 const card: CardSummary = {
@@ -60,7 +61,7 @@ describe('buildPlaceOrderRequest', () => {
 
     expect(request).toEqual({
       items: [{ productId: 'pink-bourbon-huila', quantity: 2 }],
-      expectedTotalInCents: 14_790_000,
+      expectedTotalInCents: 17_374_000,
       customer: { fullName: 'Ana Gómez', email: 'ana@example.com', phone: '3112345678' },
       shipping: {
         address: 'Calle 10 # 5-20',

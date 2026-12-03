@@ -56,7 +56,7 @@ describe('payments wired into checkout (memory mode, fake gateway)', () => {
         ? {
             ...order,
             items: [{ productId: 'sidra-antioquia', quantity: 1 }],
-            expectedTotalInCents: 8_400_000 + 1_190_000,
+            expectedTotalInCents: 8_400_000 + 1_596_000 + 1_190_000,
           }
         : order,
     );

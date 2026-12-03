@@ -46,6 +46,7 @@ export interface Quote {
   lines: readonly QuoteLine[];
   bags: number;
   productsInCents: number;
+  vatInCents: number;
   baseFeeInCents: number;
   deliveryFeeInCents: number;
   totalInCents: number;

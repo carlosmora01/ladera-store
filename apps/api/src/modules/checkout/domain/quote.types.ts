@@ -28,6 +28,7 @@ export interface QuoteSnapshot {
   readonly lines: readonly QuoteLineSnapshot[];
   readonly bags: number;
   readonly productAmountInCents: number;
+  readonly vatInCents: number;
   readonly baseFeeInCents: number;
   readonly deliveryFeeInCents: number;
   readonly totalInCents: number;

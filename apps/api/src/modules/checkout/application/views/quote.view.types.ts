@@ -15,6 +15,7 @@ export interface QuoteView {
   readonly lines: readonly QuoteLineView[];
   readonly bags: number;
   readonly productAmount: MoneyView;
+  readonly vat: MoneyView;
   readonly baseFee: MoneyView;
   readonly deliveryFee: MoneyView;
   readonly total: MoneyView;

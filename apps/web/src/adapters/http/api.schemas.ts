@@ -43,6 +43,7 @@ export const quoteSchema = z.object({
   lines: z.array(pricedLineSchema),
   bags: countSchema,
   productAmount: moneySchema,
+  vat: moneySchema,
   baseFee: moneySchema,
   deliveryFee: moneySchema,
   total: moneySchema,

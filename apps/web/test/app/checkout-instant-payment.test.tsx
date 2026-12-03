@@ -30,7 +30,7 @@ describe('paying with a double that settles at once', () => {
     const { user, router, store } = renderApp({ path: '/carrito', storage, storeApi });
     await reachSummary(user);
 
-    await user.click(await payButton('147\.900'));
+    await user.click(await payButton('173.740'));
     await settleTime();
 
     expect(pathname(router)).toMatch(PAYMENT_PATH);
@@ -45,7 +45,7 @@ describe('paying with a double that settles at once', () => {
     const { user, router, store } = renderApp({ path: '/carrito', storage, storeApi: instantApi(storage) });
     await reachSummary(user, { card: '4111111111111111' });
 
-    await user.click(await payButton('147\.900'));
+    await user.click(await payButton('173.740'));
     await settleTime();
 
     expect(pathname(router)).toMatch(PAYMENT_PATH);
@@ -66,7 +66,7 @@ describe('paying with a double that settles at once', () => {
     await fillDelivery(user);
     await user.click(screen.getByRole('button', { name: 'Continuar al resumen' }));
 
-    await user.click(await payButton('79\.900'));
+    await user.click(await payButton('92\.820'));
     await settleTime();
 
     expect(pathname(router)).toMatch(PAYMENT_PATH);

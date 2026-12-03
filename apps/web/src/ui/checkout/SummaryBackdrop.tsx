@@ -180,6 +180,10 @@ export function SummaryBackdrop({
                       <dd>{formatCOP(quote.productsInCents)}</dd>
                     </div>
                     <div>
+                      <dt>IVA (19 %)</dt>
+                      <dd>{formatCOP(quote.vatInCents)}</dd>
+                    </div>
+                    <div>
                       <dt>Tarifa base</dt>
                       <dd>{formatCOP(quote.baseFeeInCents)}</dd>
                     </div>
